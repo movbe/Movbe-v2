@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// oembed.ts imports the Firestore-backed VideoService; stub it so no Firebase app is created
-vi.mock('@/lib/services/VideoService', () => ({ VideoService: class {} }))
+import { safeSourceVideoUrl } from '@/lib/shares/oembed'
 
-const { safeSourceVideoUrl } = await import('@/lib/shares/oembed')
+// oembed.ts imports the Firestore-backed VideoService; stub it so no Firebase app is created.
+// vi.mock is hoisted above the imports by vitest.
+vi.mock('@/lib/services/VideoService', () => ({ VideoService: class {} }))
 
 describe('safeSourceVideoUrl (C2 clip source allowlist)', () => {
   it('allows https Firebase / Google Storage URLs', () => {
