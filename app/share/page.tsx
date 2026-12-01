@@ -8,6 +8,8 @@ import { Suspense, useEffect, useState } from 'react'
 import HeaderDynamic from '@/components/HeaderDynamic'
 import Sidebar from '@/components/Sidebar'
 import { AudioRecorder } from '@/components/share/AudioRecorder'
+import { FragmentSuggestions } from '@/components/share/FragmentSuggestions'
+import { RecipientVariantsPanel } from '@/components/share/RecipientVariantsPanel'
 import { ShareAnalyticsPanel } from '@/components/share/ShareAnalyticsPanel'
 import { VideoScrubber } from '@/components/share/VideoScrubber'
 import { Badge } from '@/components/ui/badge'
@@ -16,9 +18,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useAuth } from '@/contexts/AuthContext'
+import { authFetch } from '@/lib/auth/authFetch'
 import { useToast } from '@/lib/hooks/use-toast'
 import type { VideoOEmbedMetadata } from '@/lib/shares/oembed'
-import type { AudioTemplateRecord } from '@/lib/shares/shareStore'
+import { SHARE_TONES, type ShareTone } from '@/lib/shares/quotas'
+import type { AudioTemplateRecord, ShareQuotaStatus } from '@/lib/shares/shareStore'
 import { useAppDispatch } from '@/lib/store/hooks'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
 
@@ -38,11 +43,39 @@ interface ShareResult {
     gif: number
     jpgWaveform: number
   }
+  usedSourceClip?: boolean
+  usedFfmpeg?: boolean
+  expiresAt?: string | null
+  maxViews?: number | null
 }
+
+const TONE_LABELS: Record<ShareTone, string> = {
+  profesional: '💼 Profesional',
+  casual: '🙂 Casual',
+  familiar: '💛 Familiar',
+}
+
+const EXPIRY_OPTIONS = [
+  { value: '', label: 'Nunca' },
+  { value: '1', label: '1 hora' },
+  { value: '24', label: '24 horas' },
+  { value: '168', label: '7 días' },
+]
+
+const VIEW_LIMIT_OPTIONS = [
+  { value: '', label: 'Sin límite' },
+  { value: '1', label: 'Una sola vez' },
+  { value: '3', label: '3 veces' },
+  { value: '10', label: '10 veces' },
+]
+
+const selectClass =
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function SharePageInner() {
   const dispatch = useAppDispatch()
   const { toast } = useToast()
+  const { user, loading: authLoading } = useAuth()
   const searchParams = useSearchParams()
 
   const [videoUrl, setVideoUrl] = useState(searchParams.get('url') || '')
@@ -61,16 +94,29 @@ function SharePageInner() {
   const [selectedTemplateUrl, setSelectedTemplateUrl] = useState<string | null>(null)
   const [templates, setTemplates] = useState<AudioTemplateRecord[]>([])
 
+  const [tone, setTone] = useState<ShareTone>('casual')
+  const [expiresInHours, setExpiresInHours] = useState('')
+  const [maxViews, setMaxViews] = useState('')
+  const [plan, setPlan] = useState<ShareQuotaStatus | null>(null)
+
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<ShareResult | null>(null)
   const [copied, setCopied] = useState(false)
 
+  const features = plan?.features
+  const maxAudioSeconds = plan?.maxAudioSeconds ?? 15
+
   useEffect(() => {
-    fetch('/api/v1/voice-library')
-      .then(r => r.json())
+    if (authLoading || !user) return
+    authFetch('/api/v1/plan')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => setPlan(d?.plan ?? null))
+      .catch(() => {})
+    authFetch('/api/v1/voice-library')
+      .then(r => (r.ok ? r.json() : { templates: [] }))
       .then(d => setTemplates(d.templates || []))
       .catch(() => {})
-  }, [])
+  }, [authLoading, user])
 
   const lookupUrl = async (raw: string) => {
     if (!raw.trim()) return
@@ -104,11 +150,18 @@ function SharePageInner() {
     fd.append('title', tplTitle)
     fd.append('durationSec', String(durationSec))
     fd.append('audio', blob, 'intro.webm')
-    const res = await fetch('/api/v1/voice-library', { method: 'POST', body: fd })
+    const res = await authFetch('/api/v1/voice-library', { method: 'POST', body: fd })
     if (res.ok) {
       const { template } = (await res.json()) as { template: AudioTemplateRecord }
       setTemplates(prev => [template, ...prev])
       toast({ title: 'Guardado en Voice Library', description: template.title })
+    } else {
+      const data = await res.json().catch(() => ({}))
+      toast({
+        title: 'No se pudo guardar en Voice Library',
+        description: data.error || `Error ${res.status}`,
+        variant: 'destructive',
+      })
     }
   }
 
@@ -133,8 +186,15 @@ function SharePageInner() {
       fd.append('title', title.trim())
       fd.append('description', description.trim())
       fd.append('audioDurationSec', String(audioDurationSec || 8))
-      if (ctaLabel.trim()) fd.append('ctaLabel', ctaLabel.trim())
-      if (ctaUrl.trim()) fd.append('ctaUrl', ctaUrl.trim())
+      fd.append('tone', tone)
+      if (features?.verticalCtaEnabled) {
+        if (ctaLabel.trim()) fd.append('ctaLabel', ctaLabel.trim())
+        if (ctaUrl.trim()) fd.append('ctaUrl', ctaUrl.trim())
+      }
+      if (features?.expiringPreviewsEnabled) {
+        if (expiresInHours) fd.append('expiresInHours', expiresInHours)
+        if (maxViews) fd.append('maxViews', maxViews)
+      }
       if (parentShareId) fd.append('parentShareId', parentShareId)
 
       if (audioBlob) {
@@ -143,7 +203,7 @@ function SharePageInner() {
         fd.append('existingAudioUrl', selectedTemplateUrl)
       }
 
-      const res = await fetch('/api/v1/shares', { method: 'POST', body: fd })
+      const res = await authFetch('/api/v1/shares', { method: 'POST', body: fd })
       const data = await res.json()
       if (!res.ok) {
         throw new Error(data.error || 'Error generando preview')
@@ -181,15 +241,46 @@ function SharePageInner() {
         <Sidebar />
         <main className='flex-1 p-4 md:p-8 max-w-4xl mx-auto w-full space-y-6'>
           <div>
-            <Badge variant='secondary' className='mb-2'>
-              Movbe Protocol · MVP (C1–C5 + P5 + P11 + P12)
-            </Badge>
+            {plan && (
+              <Badge variant='secondary' className='mb-2 uppercase'>
+                Plan {plan.planTier}
+                {plan.monthlyLimit !== null
+                  ? ` · ${plan.usedThisMonth}/${plan.monthlyLimit} este mes`
+                  : ''}
+              </Badge>
+            )}
             <h1 className='text-2xl md:text-3xl font-bold'>Comparte un video con tu voz</h1>
             <p className='text-sm text-muted-foreground mt-1'>
               Pega el link, elige el fragmento y graba tu nota de voz. Generamos previews
               multi-formato (&lt;300 KB) listos para WhatsApp, Telegram e iMessage.
             </p>
           </div>
+
+          {!authLoading && !user && (
+            <Card className='border-primary/40'>
+              <CardHeader>
+                <CardTitle className='text-lg'>Inicia sesión para compartir con tu voz</CardTitle>
+                <CardDescription>
+                  Necesitas una cuenta de Movbe para generar previews, guardar intros en tu Voice
+                  Library y ver tus analíticas.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className='flex flex-col sm:flex-row gap-2'>
+                <Button asChild>
+                  <Link href='/auth/login'>Iniciar sesión</Link>
+                </Button>
+                <Button asChild variant='outline'>
+                  <Link href='/auth/register'>Crear cuenta</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {parentShareId && (
+            <div className='rounded-lg border border-primary/40 bg-primary/5 px-4 py-3 text-sm'>
+              Estás re-compartiendo: tu nota de voz se sumará a la cadena de voces de este video.
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className='space-y-6'>
             <Card>
@@ -228,6 +319,14 @@ function SharePageInner() {
                     onChange={setSegment}
                   />
                 )}
+
+                {oembed?.provider === 'movbe' && user && (
+                  <FragmentSuggestions
+                    videoUrl={videoUrl.trim()}
+                    current={segment}
+                    onPick={setSegment}
+                  />
+                )}
               </CardContent>
             </Card>
 
@@ -240,15 +339,23 @@ function SharePageInner() {
               </CardHeader>
               <CardContent className='space-y-4'>
                 <AudioRecorder
+                  key={maxAudioSeconds}
+                  maxSeconds={maxAudioSeconds}
                   onAudioReady={(blob, dur) => {
                     setAudioBlob(blob)
                     setAudioDurationSec(dur)
                     if (blob) setSelectedTemplateUrl(null)
                   }}
-                  onSaveToLibrary={handleSaveToLibrary}
+                  onSaveToLibrary={features?.voiceLibraryEnabled ? handleSaveToLibrary : undefined}
                 />
 
-                {templates.length > 0 && (
+                {features && !features.voiceLibraryEnabled && (
+                  <p className='text-xs text-muted-foreground'>
+                    Voice Library (guardar intros reutilizables) disponible desde el plan Pro.
+                  </p>
+                )}
+
+                {features?.voiceLibraryEnabled && templates.length > 0 && (
                   <div className='space-y-2'>
                     <Label className='flex items-center gap-1.5 text-xs text-muted-foreground'>
                       <Library className='h-3.5 w-3.5' />O elige de tu Voice Library (P12)
@@ -280,9 +387,25 @@ function SharePageInner() {
 
             <Card>
               <CardHeader>
-                <CardTitle className='text-lg'>3. Contexto y CTA vertical (Opcional)</CardTitle>
+                <CardTitle className='text-lg'>3. Contexto, tono y opciones</CardTitle>
               </CardHeader>
               <CardContent className='space-y-3'>
+                <div className='space-y-1.5'>
+                  <Label>Tono</Label>
+                  <div className='flex flex-wrap gap-2'>
+                    {SHARE_TONES.map(t => (
+                      <Button
+                        key={t}
+                        type='button'
+                        size='sm'
+                        variant={tone === t ? 'default' : 'outline'}
+                        onClick={() => setTone(t)}
+                      >
+                        {TONE_LABELS[t]}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
                 <div className='space-y-1.5'>
                   <Label>Título del preview</Label>
                   <Input
@@ -300,28 +423,82 @@ function SharePageInner() {
                     rows={2}
                   />
                 </div>
-                <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1'>
-                  <div className='space-y-1.5'>
-                    <Label>Texto botón CTA (P8)</Label>
-                    <Input
-                      value={ctaLabel}
-                      onChange={e => setCtaLabel(e.target.value)}
-                      placeholder='Ej: Agendar llamada'
-                    />
+                {features?.verticalCtaEnabled ? (
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1'>
+                    <div className='space-y-1.5'>
+                      <Label>Texto botón CTA</Label>
+                      <Input
+                        value={ctaLabel}
+                        onChange={e => setCtaLabel(e.target.value)}
+                        placeholder='Ej: Agendar llamada'
+                      />
+                    </div>
+                    <div className='space-y-1.5'>
+                      <Label>URL del CTA</Label>
+                      <Input
+                        value={ctaUrl}
+                        onChange={e => setCtaUrl(e.target.value)}
+                        placeholder='https://calendly.com/...'
+                      />
+                    </div>
                   </div>
-                  <div className='space-y-1.5'>
-                    <Label>URL del CTA</Label>
-                    <Input
-                      value={ctaUrl}
-                      onChange={e => setCtaUrl(e.target.value)}
-                      placeholder='https://calendly.com/...'
-                    />
+                ) : (
+                  features && (
+                    <p className='text-xs text-muted-foreground'>
+                      Botón CTA (agendar, pagar, comprar) disponible en el plan Business.
+                    </p>
+                  )
+                )}
+
+                {features?.expiringPreviewsEnabled ? (
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1'>
+                    <div className='space-y-1.5'>
+                      <Label htmlFor='expires'>Expira en</Label>
+                      <select
+                        id='expires'
+                        className={selectClass}
+                        value={expiresInHours}
+                        onChange={e => setExpiresInHours(e.target.value)}
+                      >
+                        {EXPIRY_OPTIONS.map(o => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className='space-y-1.5'>
+                      <Label htmlFor='max-views'>Se puede abrir</Label>
+                      <select
+                        id='max-views'
+                        className={selectClass}
+                        value={maxViews}
+                        onChange={e => setMaxViews(e.target.value)}
+                      >
+                        {VIEW_LIMIT_OPTIONS.map(o => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  features && (
+                    <p className='text-xs text-muted-foreground'>
+                      Previews que expiran o se ven una sola vez: plan Enterprise.
+                    </p>
+                  )
+                )}
               </CardContent>
             </Card>
 
-            <Button type='submit' size='lg' className='w-full gap-2' disabled={submitting}>
+            <Button
+              type='submit'
+              size='lg'
+              className='w-full gap-2'
+              disabled={submitting || authLoading || !user}
+            >
               {submitting ? (
                 <>
                   <Loader2 className='h-4 w-4 animate-spin' />
@@ -369,13 +546,21 @@ function SharePageInner() {
                   </div>
                 </div>
 
+                <p className='text-xs text-muted-foreground'>
+                  {result.usedFfmpeg === false
+                    ? 'Preview simplificado: se usó la miniatura del video.'
+                    : result.usedSourceClip
+                      ? 'El preview muestra el fragmento que elegiste.'
+                      : 'El preview anima la miniatura oficial del video (no descargamos videos de terceros).'}
+                </p>
+
                 <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs'>
                   <div className='rounded-lg border p-2.5 bg-background'>
-                    <p className='font-medium'>WebP + Opus</p>
+                    <p className='font-medium'>WebP animado</p>
                     <p className='text-muted-foreground'>{formatKb(result.sizes.webp)}</p>
                   </div>
                   <div className='rounded-lg border p-2.5 bg-background'>
-                    <p className='font-medium'>MP4 H.264</p>
+                    <p className='font-medium'>MP4 + tu voz</p>
                     <p className='text-muted-foreground'>{formatKb(result.sizes.mp4)}</p>
                   </div>
                   <div className='rounded-lg border p-2.5 bg-background'>
@@ -387,6 +572,24 @@ function SharePageInner() {
                     <p className='text-muted-foreground'>{formatKb(result.sizes.jpgWaveform)}</p>
                   </div>
                 </div>
+
+                {(result.expiresAt || result.maxViews) && (
+                  <p className='text-xs text-muted-foreground'>
+                    {result.expiresAt &&
+                      `Expira el ${new Date(result.expiresAt).toLocaleString('es')}. `}
+                    {result.maxViews &&
+                      (result.maxViews === 1
+                        ? 'Se puede abrir una sola vez.'
+                        : `Se puede abrir ${result.maxViews} veces.`)}
+                  </p>
+                )}
+
+                {features?.perRecipientEnabled && (
+                  <RecipientVariantsPanel
+                    shortId={result.shortId}
+                    maxAudioSeconds={maxAudioSeconds}
+                  />
+                )}
               </CardContent>
             </Card>
           )}

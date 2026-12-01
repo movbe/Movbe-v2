@@ -1,9 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getSupabaseAdminClient, getSupabaseServerClient } from '@/lib/supabase/server'
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMITS,
+  rateLimitHeaders,
+} from '@/lib/utils/apiRateLimit'
 
 export async function POST(request: NextRequest) {
   try {
+    const rl = await checkRateLimit(RATE_LIMITS.waitlistIp, getClientIp(request))
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: rateLimitHeaders(rl) }
+      )
+    }
+
     const body = (await request.json()) as {
       name?: string
       email?: string

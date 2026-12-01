@@ -1,29 +1,59 @@
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { listAudioTemplates, saveAudioTemplate } from '@/lib/shares/shareStore'
+import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
+import {
+  ensureProfile,
+  getUserShareQuotaStatus,
+  isLocalStoreMode,
+  listAudioTemplates,
+  saveAudioTemplate,
+} from '@/lib/shares/shareStore'
 import { MAX_AUDIO_UPLOAD_BYTES } from '@/lib/shares/validation'
 import { uploadPreviewAsset } from '@/lib/storage/r2'
-import { getSupabaseServerClient, isSupabaseServerConfigured } from '@/lib/supabase/server'
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMITS,
+  rateLimitHeaders,
+} from '@/lib/utils/apiRateLimit'
 
 export const runtime = 'nodejs'
 
-export async function GET() {
-  const supabase = await getSupabaseServerClient()
-  const authUser = supabase ? (await supabase.auth.getUser()).data.user : null
-  if (isSupabaseServerConfigured() && !authUser) {
+export async function GET(request: NextRequest) {
+  const authUser = await getRequestUser(request)
+  if (!authUser && !isLocalStoreMode()) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  const templates = await listAudioTemplates(authUser?.id)
+  const templates = await listAudioTemplates(authUser?.uid)
   return NextResponse.json({ templates })
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await getSupabaseServerClient()
-    const authUser = supabase ? (await supabase.auth.getUser()).data.user : null
-    if (isSupabaseServerConfigured() && !authUser) {
+    const authUser = await getRequestUser(request)
+    if (!authUser && !isLocalStoreMode()) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    const rl = await checkRateLimit(
+      RATE_LIMITS.voiceLibraryWrite,
+      authUser?.uid ?? `ip:${getClientIp(request)}`
+    )
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: rateLimitHeaders(rl) }
+      )
+    }
+    if (authUser) {
+      await ensureProfile(authUser)
+    }
+    const quota = await getUserShareQuotaStatus(authUser?.uid)
+    if (!quota.features.voiceLibraryEnabled) {
+      return NextResponse.json(
+        { error: 'La Voice Library está disponible desde el plan Pro.', code: 'plan_feature' },
+        { status: 403 }
+      )
     }
 
     const formData = await request.formData()
@@ -54,7 +84,7 @@ export async function POST(request: NextRequest) {
 
     const saved = await saveAudioTemplate({
       id,
-      userId: authUser?.id ?? 'local-dev-user',
+      userId: authUser?.uid ?? 'local-dev-user',
       title,
       audioUrl,
       durationSec,

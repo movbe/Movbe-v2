@@ -1,0 +1,95 @@
+import { customAlphabet } from 'nanoid'
+
+import {
+  composeCanonicalPreviews,
+  trimAudio,
+  type SourceVideoClip,
+} from '@/lib/shares/previewComposer'
+import type { ShareAssets } from '@/lib/shares/shareStore'
+import { transcribeAudioNote } from '@/lib/shares/transcriber'
+import { uploadPreviewAsset } from '@/lib/storage/r2'
+
+const AUDIO_CONTENT_TYPES: Record<string, string> = {
+  webm: 'audio/webm',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+}
+
+/** Unguessable asset key suffix, so knowing a shortId never reveals asset URLs (P9). */
+const assetSuffix = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 16)
+
+export function audioExtFromMime(mime: string): string {
+  if (mime.includes('mp4') || mime.includes('m4a')) return 'm4a'
+  if (mime.includes('ogg')) return 'ogg'
+  if (mime.includes('wav')) return 'wav'
+  return 'webm'
+}
+
+export interface BuiltPreviewAssets {
+  audioUrl: string
+  assets: ShareAssets
+  sizes: { webp: number; mp4: number; gif: number; jpgWaveform: number }
+  usedFfmpeg: boolean
+  usedSourceClip: boolean
+  transcript: string | null
+}
+
+/**
+ * Uploads the sharer's voice note, composes the 4 canonical preview formats (C3 + P11),
+ * and transcribes the note — shared by share creation and P3 recipient variants.
+ */
+export async function buildPreviewAssets(params: {
+  /** Human-readable key prefix, e.g. the shortId */
+  keyPrefix: string
+  thumbnailUrl: string | null
+  sourceVideo: SourceVideoClip | null
+  audioBuffer: Buffer
+  audioExt: string
+  durationSec: number
+  /** Plan limit: the stored voice note is cut to this length */
+  maxAudioSeconds: number
+}): Promise<BuiltPreviewAssets> {
+  const key = `${params.keyPrefix}-${assetSuffix()}`
+  const audioBuffer = await trimAudio(params.audioBuffer, params.audioExt, params.maxAudioSeconds)
+
+  const [audioUrl, composed, transcript] = await Promise.all([
+    uploadPreviewAsset(
+      `audio/${key}.${params.audioExt}`,
+      audioBuffer,
+      AUDIO_CONTENT_TYPES[params.audioExt] ?? 'application/octet-stream'
+    ),
+    composeCanonicalPreviews({
+      thumbnailUrl: params.thumbnailUrl,
+      audioBuffer,
+      audioExt: params.audioExt,
+      durationSec: Math.min(params.durationSec, params.maxAudioSeconds),
+      sourceVideo: params.sourceVideo,
+    }),
+    transcribeAudioNote(audioBuffer, params.audioExt),
+  ])
+
+  const [webp, mp4, gif, jpgWaveform] = await Promise.all([
+    composed.webp
+      ? uploadPreviewAsset(`previews/${key}.webp`, composed.webp, 'image/webp')
+      : Promise.resolve(undefined),
+    composed.mp4
+      ? uploadPreviewAsset(`previews/${key}.mp4`, composed.mp4, 'video/mp4')
+      : Promise.resolve(undefined),
+    composed.gif
+      ? uploadPreviewAsset(`previews/${key}.gif`, composed.gif, 'image/gif')
+      : Promise.resolve(undefined),
+    composed.jpgWaveform
+      ? uploadPreviewAsset(`previews/${key}_wave.jpg`, composed.jpgWaveform, 'image/jpeg')
+      : Promise.resolve(params.thumbnailUrl ?? undefined),
+  ])
+
+  return {
+    audioUrl,
+    assets: { webp, mp4, gif, jpgWaveform },
+    sizes: composed.sizes,
+    usedFfmpeg: composed.usedFfmpeg,
+    usedSourceClip: composed.usedSourceClip,
+    transcript,
+  }
+}

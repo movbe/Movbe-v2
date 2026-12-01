@@ -4,9 +4,16 @@ import os from 'os'
 import path from 'path'
 import { promisify } from 'util'
 
+import { getFfmpegPath } from '@/lib/shares/ffmpegBinary'
+
 const execFileAsync = promisify(execFile)
 
 const MAX_WHATSAPP_BYTES = 300 * 1024 // 300 KB hard compatibility target
+const BASE_SIZE = 480
+const BASE_FPS = 12
+const POSTER_ANIMATION_SEC = 6
+const MIN_CLIP_SEC = 3
+const MAX_CLIP_SEC = 15
 
 export interface ComposedAssetsBuffers {
   webp: Buffer | null
@@ -20,25 +27,48 @@ export interface ComposedAssetsBuffers {
     jpgWaveform: number
   }
   usedFfmpeg: boolean
+  /** True when the preview was cut from the real video fragment (C2), not the thumbnail */
+  usedSourceClip: boolean
 }
 
-async function runFfmpeg(args: string[]): Promise<void> {
-  await execFileAsync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...args], {
-    timeout: 30_000,
+export interface SourceVideoClip {
+  /** Direct video file URL (only for videos Movbe hosts — never third-party bytes) */
+  url: string
+  start: number
+  end: number
+}
+
+async function runFfmpeg(args: string[], timeoutMs = 30_000): Promise<void> {
+  const bin = await getFfmpegPath()
+  await execFileAsync(bin, ['-y', '-hide_banner', '-loglevel', 'error', ...args], {
+    timeout: timeoutMs,
     maxBuffer: 10 * 1024 * 1024,
+    windowsHide: true,
   })
 }
 
-/**
- * Creates a clean 600x600 fallback base image via FFmpeg if no remote thumbnail is available.
- */
-async function createFallbackPoster(outPath: string): Promise<void> {
-  await runFfmpeg(['-f', 'lavfi', '-i', 'color=c=#0f172a:s=600x600:d=1', '-frames:v', '1', outPath])
+async function readNonEmpty(filePath: string): Promise<Buffer> {
+  const buf = await fs.readFile(filePath)
+  if (buf.length < 512) throw new Error(`ffmpeg produced an empty file: ${filePath}`)
+  return buf
 }
 
 /**
- * Downloads remote thumbnail or generates a solid 600x600 poster.
- * Normalizes to 600x600 JPEG so downstream filters have predictable dimensions.
+ * Runs encoder variants from best to smallest quality until one fits under 300 KB.
+ * Returns the last attempt even if still over budget.
+ */
+async function encodeUnderBudget(outPath: string, variants: string[][]): Promise<Buffer> {
+  let buf: Buffer | null = null
+  for (const args of variants) {
+    await runFfmpeg([...args, outPath])
+    buf = await readNonEmpty(outPath)
+    if (buf.length <= MAX_WHATSAPP_BYTES) return buf
+  }
+  return buf as Buffer
+}
+
+/**
+ * Downloads the official thumbnail (or generates a solid poster) normalized to 600x600 JPEG.
  */
 async function prepareBasePoster(thumbnailUrl: string | null, workDir: string): Promise<string> {
   const normalizedPath = path.join(workDir, 'base_600.jpg')
@@ -47,9 +77,8 @@ async function prepareBasePoster(thumbnailUrl: string | null, workDir: string): 
     try {
       const res = await fetch(thumbnailUrl, { signal: AbortSignal.timeout(5000) })
       if (res.ok) {
-        const rawBuf = Buffer.from(await res.arrayBuffer())
         const rawPath = path.join(workDir, 'raw_thumb')
-        await fs.writeFile(rawPath, rawBuf)
+        await fs.writeFile(rawPath, Buffer.from(await res.arrayBuffer()))
         await runFfmpeg([
           '-i',
           rawPath,
@@ -68,69 +97,95 @@ async function prepareBasePoster(thumbnailUrl: string | null, workDir: string): 
     }
   }
 
-  await createFallbackPoster(normalizedPath)
+  await runFfmpeg([
+    '-f',
+    'lavfi',
+    '-i',
+    'color=c=#0f172a:s=600x600:d=1',
+    '-frames:v',
+    '1',
+    normalizedPath,
+  ])
   return normalizedPath
 }
 
-async function generateWebp(
-  posterPath: string,
-  audioPath: string,
-  durationSec: number,
-  outPath: string
-): Promise<Buffer> {
-  const dur = String(Math.min(Math.max(durationSec, 2), 15))
-  // Animated WebP loop (low fps pulse/zoom to stay well under 300KB)
-  await runFfmpeg([
-    '-loop',
-    '1',
-    '-framerate',
-    '4',
-    '-t',
-    dur,
-    '-i',
-    posterPath,
-    '-i',
-    audioPath,
-    '-vf',
-    'scale=480:480',
-    '-c:v',
-    'libwebp',
-    '-lossless',
-    '0',
-    '-q:v',
-    '60',
-    '-loop',
-    '0',
-    '-c:a',
-    'libopus',
-    '-b:a',
-    '24k',
-    '-shortest',
-    outPath,
-  ])
-  return fs.readFile(outPath)
+/**
+ * C2: cuts the sharer-selected fragment from a Movbe-hosted video into a square,
+ * silent base clip. Uses input seeking so only the needed byte ranges are fetched.
+ */
+async function extractSourceClip(clip: SourceVideoClip, outPath: string): Promise<number> {
+  const start = Math.max(0, clip.start)
+  const length = Math.min(Math.max(clip.end - start, MIN_CLIP_SEC), MAX_CLIP_SEC)
+  await runFfmpeg(
+    [
+      '-rw_timeout',
+      '15000000',
+      '-ss',
+      start.toFixed(2),
+      '-t',
+      length.toFixed(2),
+      '-i',
+      clip.url,
+      '-an',
+      '-vf',
+      `fps=${BASE_FPS},scale=${BASE_SIZE}:${BASE_SIZE}:force_original_aspect_ratio=increase,crop=${BASE_SIZE}:${BASE_SIZE},format=yuv420p`,
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-crf',
+      '20',
+      outPath,
+    ],
+    45_000
+  )
+  await readNonEmpty(outPath)
+  return length
 }
 
-async function generateMp4(
-  posterPath: string,
-  audioPath: string,
-  durationSec: number,
-  outPath: string
-): Promise<Buffer> {
-  const dur = String(Math.min(Math.max(durationSec, 2), 15))
-  const buildArgs = (crf: string) => [
-    '-loop',
-    '1',
-    '-framerate',
-    '2',
-    '-t',
-    dur,
+/**
+ * Third-party videos: a slow zoom over the official thumbnail, so the
+ * "animated" outputs actually move without touching the original video bytes.
+ */
+async function animatePoster(posterPath: string, outPath: string): Promise<number> {
+  const frames = POSTER_ANIMATION_SEC * BASE_FPS
+  await runFfmpeg([
     '-i',
     posterPath,
+    '-vf',
+    `scale=1200:1200,zoompan=z='min(zoom+0.0015,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${BASE_SIZE}x${BASE_SIZE}:fps=${BASE_FPS},format=yuv420p`,
+    '-frames:v',
+    String(frames),
+    '-c:v',
+    'libx264',
+    '-preset',
+    'ultrafast',
+    '-crf',
+    '20',
+    outPath,
+  ])
+  await readNonEmpty(outPath)
+  return POSTER_ANIMATION_SEC
+}
+
+/** MP4 H.264 + AAC: base video looped under the full sharer voice note. */
+function generateMp4(basePath: string, audioPath: string, durationSec: number, outPath: string) {
+  const dur = String(Math.min(Math.max(durationSec, 2), MAX_CLIP_SEC))
+  const variant = (size: number, crf: string) => [
+    '-stream_loop',
+    '-1',
+    '-i',
+    basePath,
     '-i',
     audioPath,
+    '-map',
+    '0:v:0',
+    '-map',
+    '1:a:0',
+    '-t',
+    dur,
     '-vf',
-    'scale=480:480,format=yuv420p',
+    `scale=${size}:${size},format=yuv420p`,
     '-c:v',
     'libx264',
     '-preset',
@@ -144,41 +199,55 @@ async function generateMp4(
     '-movflags',
     '+faststart',
     '-shortest',
-    outPath,
   ]
-
-  await runFfmpeg(buildArgs('30'))
-  let buf = await fs.readFile(outPath)
-  if (buf.length > MAX_WHATSAPP_BYTES) {
-    await runFfmpeg(buildArgs('38'))
-    buf = await fs.readFile(outPath)
-  }
-  return buf
+  return encodeUnderBudget(outPath, [variant(480, '30'), variant(360, '34'), variant(240, '38')])
 }
 
-async function generateGif(
-  posterPath: string,
-  durationSec: number,
-  outPath: string
-): Promise<Buffer> {
-  const dur = String(Math.min(Math.max(durationSec, 2), 6))
-  // Subtle zoom/pulse GIF with palette optimization under 300KB
-  await runFfmpeg([
+/** Animated GIF (no audio) — WhatsApp legacy / universal fallback. */
+function generateGif(basePath: string, baseLenSec: number, outPath: string) {
+  const variant = (maxSec: number, fps: number, size: number, colors: number, dither: string) => [
+    '-t',
+    String(Math.min(baseLenSec, maxSec)),
+    '-i',
+    basePath,
+    '-vf',
+    `fps=${fps},scale=${size}:${size}:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=${colors}:stats_mode=diff[p];[s1][p]paletteuse=dither=${dither}`,
     '-loop',
-    '1',
-    '-framerate',
-    '4',
+    '0',
+  ]
+  // GIF compresses real-world motion poorly; the last variant stays <300 KB even for pure noise
+  return encodeUnderBudget(outPath, [
+    variant(6, 8, 360, 64, 'bayer:bayer_scale=3'),
+    variant(5, 6, 280, 48, 'none'),
+    variant(3, 4, 200, 24, 'none'),
+  ])
+}
+
+/** Animated WebP (no audio: the WebP container cannot carry sound). */
+function generateWebp(basePath: string, baseLenSec: number, outPath: string) {
+  const dur = String(Math.min(baseLenSec, 6))
+  const variant = (size: number, fps: number, q: string) => [
     '-t',
     dur,
     '-i',
-    posterPath,
+    basePath,
     '-vf',
-    'scale=360:360:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=64[p];[s1][p]paletteuse=dither=bayer',
+    `fps=${fps},scale=${size}:${size}`,
+    '-an',
+    '-c:v',
+    'libwebp',
+    '-lossless',
+    '0',
+    '-q:v',
+    q,
     '-loop',
     '0',
-    outPath,
+  ]
+  return encodeUnderBudget(outPath, [
+    variant(360, 8, '50'),
+    variant(300, 6, '35'),
+    variant(240, 5, '25'),
   ])
-  return fs.readFile(outPath)
 }
 
 /**
@@ -222,13 +291,40 @@ async function generateJpgWithWaveform(
 }
 
 /**
- * Component C3 + P11: Generates 4 canonical preview formats in parallel.
+ * Cuts the sharer's voice note to the plan's maximum length (stream copy, no re-encode).
+ * Returns the original buffer if ffmpeg is unavailable or the note is already short enough.
+ */
+export async function trimAudio(
+  audioBuffer: Buffer,
+  audioExt: string,
+  maxSeconds: number
+): Promise<Buffer> {
+  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'movbe-trim-'))
+  try {
+    const inPath = path.join(workDir, `in.${audioExt}`)
+    const outPath = path.join(workDir, `out.${audioExt}`)
+    await fs.writeFile(inPath, audioBuffer)
+    await runFfmpeg(['-i', inPath, '-t', String(maxSeconds), '-c', 'copy', outPath])
+    const trimmed = await readNonEmpty(outPath)
+    return trimmed.length < audioBuffer.length ? trimmed : audioBuffer
+  } catch {
+    return audioBuffer
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
+/**
+ * Component C3 + P11: generates 4 canonical preview formats.
+ * With `sourceVideo` (Movbe-hosted videos only) the previews are cut from the selected
+ * fragment (C2); otherwise they animate the official thumbnail.
  */
 export async function composeCanonicalPreviews(params: {
   thumbnailUrl: string | null
   audioBuffer: Buffer
   audioExt?: string
   durationSec?: number
+  sourceVideo?: SourceVideoClip | null
 }): Promise<ComposedAssetsBuffers> {
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'movbe-c3-'))
   const audioExt = params.audioExt || 'webm'
@@ -238,18 +334,43 @@ export async function composeCanonicalPreviews(params: {
     const audioPath = path.join(workDir, `sharer_audio.${audioExt}`)
     await fs.writeFile(audioPath, params.audioBuffer)
 
-    const posterPath = await prepareBasePoster(params.thumbnailUrl, workDir)
+    const basePath = path.join(workDir, 'base.mp4')
+    let posterPath: string
+    let baseLenSec: number
+    let usedSourceClip = false
 
-    const webpPath = path.join(workDir, 'preview.webp')
-    const mp4Path = path.join(workDir, 'preview.mp4')
-    const gifPath = path.join(workDir, 'preview.gif')
-    const jpgPath = path.join(workDir, 'preview_waveform.jpg')
+    if (params.sourceVideo) {
+      try {
+        baseLenSec = await extractSourceClip(params.sourceVideo, basePath)
+        posterPath = path.join(workDir, 'clip_poster.jpg')
+        await runFfmpeg([
+          '-i',
+          basePath,
+          '-frames:v',
+          '1',
+          '-vf',
+          'scale=600:600',
+          '-q:v',
+          '4',
+          posterPath,
+        ])
+        usedSourceClip = true
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.warn('[movbe] Source clip extraction failed, using thumbnail:', err)
+        posterPath = await prepareBasePoster(params.thumbnailUrl, workDir)
+        baseLenSec = await animatePoster(posterPath, basePath)
+      }
+    } else {
+      posterPath = await prepareBasePoster(params.thumbnailUrl, workDir)
+      baseLenSec = await animatePoster(posterPath, basePath)
+    }
 
     const [webp, mp4, gif, jpgWaveform] = await Promise.all([
-      generateWebp(posterPath, audioPath, durationSec, webpPath),
-      generateMp4(posterPath, audioPath, durationSec, mp4Path),
-      generateGif(posterPath, durationSec, gifPath),
-      generateJpgWithWaveform(posterPath, audioPath, jpgPath),
+      generateWebp(basePath, baseLenSec, path.join(workDir, 'preview.webp')),
+      generateMp4(basePath, audioPath, durationSec, path.join(workDir, 'preview.mp4')),
+      generateGif(basePath, baseLenSec, path.join(workDir, 'preview.gif')),
+      generateJpgWithWaveform(posterPath, audioPath, path.join(workDir, 'preview_waveform.jpg')),
     ])
 
     return {
@@ -264,10 +385,12 @@ export async function composeCanonicalPreviews(params: {
         jpgWaveform: jpgWaveform.length,
       },
       usedFfmpeg: true,
+      usedSourceClip,
     }
-  } catch {
-    // Graceful fallback on serverless hosts without ffmpeg (e.g. Vercel):
-    // Fetch the official thumbnail so /p/[shortId] still has a valid og:image.
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[movbe] ffmpeg composition failed, serving thumbnail-only preview:', err)
+    // Graceful fallback: fetch the official thumbnail so /p/[shortId] still has an og:image.
     let thumbBuf: Buffer | null = null
     if (params.thumbnailUrl) {
       try {
@@ -292,6 +415,7 @@ export async function composeCanonicalPreviews(params: {
         jpgWaveform: thumbBuf?.length ?? 0,
       },
       usedFfmpeg: false,
+      usedSourceClip: false,
     }
   } finally {
     await fs.rm(workDir, { recursive: true, force: true }).catch(() => {})
