@@ -8,6 +8,29 @@ export interface VideoOEmbedMetadata {
   embedUrl: string | null
   videoId: string | null
   duration?: number
+  /**
+   * Server-only: direct file URL of a public Movbe-hosted video, used to cut the real
+   * fragment (C2). Never set for third-party providers. Strip before returning to clients.
+   */
+  sourceVideoUrl?: string | null
+}
+
+const ALLOWED_SOURCE_VIDEO_HOSTS = new Set([
+  'firebasestorage.googleapis.com',
+  'storage.googleapis.com',
+])
+
+export function safeSourceVideoUrl(raw: string | undefined | null): string | null {
+  if (!raw) return null
+  try {
+    const parsed = new URL(raw)
+    if (parsed.protocol !== 'https:' || !ALLOWED_SOURCE_VIDEO_HOSTS.has(parsed.hostname)) {
+      return null
+    }
+    return parsed.toString()
+  } catch {
+    return null
+  }
 }
 
 function extractMovbeVideoId(rawUrl: string): string | null {
@@ -63,6 +86,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
     try {
       const video = await new VideoService().getVideoById(movbeId)
       if (video) {
+        const isPublic = video.visibility === 'public' && video.status === 'published'
         return {
           provider: 'movbe',
           title: video.title || 'Video en Movbe',
@@ -71,6 +95,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
           embedUrl: null,
           videoId: movbeId,
           duration: video.duration,
+          sourceVideoUrl: isPublic ? safeSourceVideoUrl(video.videoURLs?.original) : null,
         }
       }
     } catch {

@@ -20,6 +20,14 @@ const nextConfig = {
   },
   experimental: {
     optimizeCss: true,
+    // Resolve the ffmpeg binary from node_modules at runtime instead of bundling it
+    serverComponentsExternalPackages: ['@ffmpeg-installer/ffmpeg'],
+    // The binary is spawned (not imported), so file tracing must include it explicitly
+    outputFileTracingIncludes: {
+      '/api/v1/shares': ['./node_modules/@ffmpeg-installer/linux-x64/**'],
+      '/api/v1/shares/[shortId]/variants': ['./node_modules/@ffmpeg-installer/linux-x64/**'],
+      '/api/v1/fragments/suggest': ['./node_modules/@ffmpeg-installer/linux-x64/**'],
+    },
   },
   webpack: (config, { isServer }) => {
     // Optimize bundle splitting

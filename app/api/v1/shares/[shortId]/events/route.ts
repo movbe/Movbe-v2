@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getShareByShortId, recordShareEvent } from '@/lib/shares/shareStore'
-import { isAllowedEventType, isValidShortId } from '@/lib/shares/validation'
+import { getShareByShortId, getShareVariant, recordShareEvent } from '@/lib/shares/shareStore'
+import { isValidShortId } from '@/lib/shares/validation'
 import {
   checkRateLimit,
   getClientIp,
@@ -33,15 +33,25 @@ export async function POST(request: NextRequest, context: { params: { shortId: s
 
   const body = (await request.json().catch(() => ({}))) as {
     eventType?: unknown
+    recipientToken?: unknown
   }
-  const eventType = body.eventType ?? 'tap'
-  if (!isAllowedEventType(eventType)) {
+  const eventType = body.eventType
+  // 'tap' and 'preview_view' are recorded server-side only (/v and /p). Accepting them here
+  // would let anyone inflate analytics or burn through a P9 view-limited preview.
+  if (eventType !== 'reshare' && eventType !== 'cta_click') {
     return NextResponse.json({ error: 'Invalid eventType' }, { status: 400 })
+  }
+
+  let recipientToken: string | null = null
+  if (typeof body.recipientToken === 'string' && body.recipientToken) {
+    const variant = await getShareVariant(share.id, body.recipientToken)
+    recipientToken = variant?.token ?? null
   }
 
   await recordShareEvent({
     shareId: share.id,
     eventType,
+    recipientToken,
     userAgent: request.headers.get('user-agent') || undefined,
   })
 

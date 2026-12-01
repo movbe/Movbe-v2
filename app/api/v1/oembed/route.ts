@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const metadata = await fetchVideoOEmbed(url)
+  // sourceVideoUrl is server-only (used for C2 clip cutting)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { sourceVideoUrl, ...metadata } = await fetchVideoOEmbed(url)
   return NextResponse.json(metadata)
 }

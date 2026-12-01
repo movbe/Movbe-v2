@@ -19,6 +19,7 @@ export const RATE_LIMITS = {
   shareCreateUser: { name: 'shares:create:user', limit: 10, windowSeconds: 60 },
   shareCreateUserHourly: { name: 'shares:create:user:h', limit: 60, windowSeconds: 3600 },
   voiceLibraryWrite: { name: 'voice-library:write', limit: 10, windowSeconds: 60 },
+  fragmentSuggestUser: { name: 'fragments:suggest', limit: 5, windowSeconds: 600 },
   shareEventsIp: { name: 'share-events:ip', limit: 60, windowSeconds: 60 },
   previewViewIp: { name: 'preview-view:ip', limit: 30, windowSeconds: 60 },
   oembedIp: { name: 'oembed:ip', limit: 30, windowSeconds: 60 },

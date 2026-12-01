@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
 import {
   ensureProfile,
+  getUserShareQuotaStatus,
   isLocalStoreMode,
   listAudioTemplates,
   saveAudioTemplate,
@@ -46,6 +47,13 @@ export async function POST(request: NextRequest) {
     }
     if (authUser) {
       await ensureProfile(authUser)
+    }
+    const quota = await getUserShareQuotaStatus(authUser?.uid)
+    if (!quota.features.voiceLibraryEnabled) {
+      return NextResponse.json(
+        { error: 'La Voice Library está disponible desde el plan Pro.', code: 'plan_feature' },
+        { status: 403 }
+      )
     }
 
     const formData = await request.formData()

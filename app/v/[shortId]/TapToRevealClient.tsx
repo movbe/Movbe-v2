@@ -18,11 +18,43 @@ import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import type { ShareRecord } from '@/lib/shares/shareStore'
+import type { ShareRecord, VoiceChainHop } from '@/lib/shares/shareStore'
 import { parseSafeHttpUrl } from '@/lib/shares/validation'
 
 interface TapToRevealClientProps {
   share: ShareRecord
+  /** C6 / P6: earlier voices oldest-first, ending with this share's own voice */
+  voiceChain?: VoiceChainHop[]
+  /** P3: set when opened through a per-recipient link */
+  recipientLabel?: string | null
+  recipientToken?: string | null
+  /** P10: re-shares descending from this share (modifies the badge, never gates) */
+  reshareCount?: number
+}
+
+/** P4 manual tone modes */
+const TONE_COPY = {
+  profesional: {
+    badge: 'Nota de voz',
+    reply: (title: string) => `Gracias por compartir "${title}". Lo revisé y te escribo.`,
+  },
+  casual: {
+    badge: 'El video lleva tu voz',
+    reply: (title: string) =>
+      `Acabo de escuchar tu nota sobre "${title}". ¡Gracias por compartirlo!`,
+  },
+  familiar: {
+    badge: '💛 Con cariño',
+    reply: (title: string) => `¡Me encantó! Gracias por mandarme "${title}" 💛`,
+  },
+} as const
+
+/** P10: badge grows with re-shares; purely cosmetic */
+function reshareBadge(count: number): string | null {
+  if (count >= 20) return `🔥 Viral · re-compartido ${count} veces`
+  if (count >= 5) return `⭐ Popular · re-compartido ${count} veces`
+  if (count >= 1) return `Re-compartido ${count} ${count === 1 ? 'vez' : 'veces'}`
+  return null
 }
 
 function formatSec(sec: number): string {
@@ -31,19 +63,53 @@ function formatSec(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-export function TapToRevealClient({ share }: TapToRevealClientProps) {
+export function TapToRevealClient({
+  share,
+  voiceChain = [],
+  recipientLabel = null,
+  recipientToken = null,
+  reshareCount = 0,
+}: TapToRevealClientProps) {
+  const toneCopy = TONE_COPY[share.options?.tone ?? 'casual'] ?? TONE_COPY.casual
+  const reshareLabel = reshareBadge(reshareCount)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
+  const chainAudioRef = useRef<HTMLAudioElement | null>(null)
+  // Index of the chain hop currently playing, or null when stopped
+  const [chainIndex, setChainIndex] = useState<number | null>(null)
+  const [playAllChain, setPlayAllChain] = useState(false)
+  const hasChain = voiceChain.length > 1
+
+  useEffect(() => {
+    const el = chainAudioRef.current
+    if (!el || chainIndex === null) return
+    el.src = voiceChain[chainIndex].audioUrl
+    el.play().catch(() => setChainIndex(null))
+  }, [chainIndex, voiceChain])
+
+  const playChainHop = (index: number, playAll: boolean) => {
+    audioRef.current?.pause()
+    setIsPlaying(false)
+    setPlayAllChain(playAll)
+    if (chainIndex === index && !playAll) {
+      chainAudioRef.current?.pause()
+      setChainIndex(null)
+      return
+    }
+    setChainIndex(index)
+  }
+
+  const onChainHopEnded = () => {
+    if (playAllChain && chainIndex !== null && chainIndex < voiceChain.length - 1) {
+      setChainIndex(chainIndex + 1)
+    } else {
+      setChainIndex(null)
+    }
+  }
   const [showLayer2, setShowLayer2] = useState(true)
   const [showLayer3, setShowLayer3] = useState(true)
 
-  useEffect(() => {
-    fetch(`/api/v1/shares/${share.shortId}/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType: 'tap' }),
-    }).catch(() => {})
-  }, [share.shortId])
+  // The "tap" (open) event is recorded server-side by the page, so P9 view limits hold.
 
   const toggleAudio = () => {
     const el = audioRef.current
@@ -52,6 +118,8 @@ export function TapToRevealClient({ share }: TapToRevealClientProps) {
       el.pause()
       setIsPlaying(false)
     } else {
+      chainAudioRef.current?.pause()
+      setChainIndex(null)
       el.play()
         .then(() => setIsPlaying(true))
         .catch(() => {})
@@ -62,7 +130,7 @@ export function TapToRevealClient({ share }: TapToRevealClientProps) {
     fetch(`/api/v1/shares/${share.shortId}/events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType }),
+      body: JSON.stringify({ eventType, recipientToken }),
     }).catch(() => {})
   }
 
@@ -71,9 +139,7 @@ export function TapToRevealClient({ share }: TapToRevealClientProps) {
     ? parseSafeHttpUrl(share.options.ctaUrl)?.toString() || null
     : null
 
-  const whatsappReplyUrl = `https://wa.me/?text=${encodeURIComponent(
-    `Acabo de escuchar tu nota sobre "${share.title}". ¡Gracias por compartirlo!`
-  )}`
+  const whatsappReplyUrl = `https://wa.me/?text=${encodeURIComponent(toneCopy.reply(share.title))}`
 
   return (
     <div className='min-h-screen bg-gradient-to-b from-zinc-950 via-zinc-900 to-black text-zinc-100 px-4 py-8'>
@@ -87,9 +153,30 @@ export function TapToRevealClient({ share }: TapToRevealClientProps) {
             Movbe
           </Link>
           <Badge variant='secondary' className='bg-cyan-500/15 text-cyan-300 border-cyan-500/30'>
-            El video lleva tu voz
+            {toneCopy.badge}
           </Badge>
         </div>
+
+        {(recipientLabel || reshareLabel) && (
+          <div className='flex flex-wrap gap-2'>
+            {recipientLabel && (
+              <Badge className='bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'>
+                Para: {recipientLabel}
+              </Badge>
+            )}
+            {reshareLabel && (
+              <Badge
+                className={
+                  reshareCount >= 5
+                    ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
+                    : 'bg-zinc-800 text-zinc-300 border border-zinc-700'
+                }
+              >
+                {reshareLabel}
+              </Badge>
+            )}
+          </div>
+        )}
 
         {/* Layer 1: Preview + Sharer Voice Note */}
         <Card className='border-zinc-800 bg-zinc-900/80 backdrop-blur'>
@@ -163,6 +250,79 @@ export function TapToRevealClient({ share }: TapToRevealClientProps) {
             </Button>
           </CardContent>
         </Card>
+
+        {/* Voice chain (C6 / P6): every re-share adds a voice */}
+        {hasChain && (
+          <Card className='border-zinc-800 bg-zinc-900/60'>
+            <CardHeader className='pb-2'>
+              <div className='flex items-center justify-between gap-2'>
+                <CardTitle className='text-sm font-medium text-zinc-200 flex items-center gap-2'>
+                  <Mic className='h-4 w-4 text-cyan-400' />
+                  Cadena de voces · {voiceChain.length}
+                </CardTitle>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='outline'
+                  className='border-zinc-700 text-zinc-200 h-8'
+                  onClick={() => {
+                    if (playAllChain && chainIndex !== null) {
+                      chainAudioRef.current?.pause()
+                      setChainIndex(null)
+                    } else {
+                      playChainHop(0, true)
+                    }
+                  }}
+                >
+                  {playAllChain && chainIndex !== null ? (
+                    <Pause className='h-3.5 w-3.5 mr-1.5' />
+                  ) : (
+                    <Play className='h-3.5 w-3.5 mr-1.5' />
+                  )}
+                  Escuchar todas
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className='pt-0 pb-4'>
+              <ol className='space-y-1.5'>
+                {voiceChain.map((hop, index) => {
+                  const active = chainIndex === index
+                  const isCurrent = index === voiceChain.length - 1
+                  return (
+                    <li key={hop.shortId}>
+                      <button
+                        type='button'
+                        onClick={() => playChainHop(index, false)}
+                        className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
+                          active
+                            ? 'border-cyan-500/50 bg-cyan-950/40'
+                            : 'border-zinc-800 hover:border-zinc-700'
+                        }`}
+                      >
+                        <span className='inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-xs text-zinc-300'>
+                          {active ? <Pause className='h-3.5 w-3.5' /> : index + 1}
+                        </span>
+                        <span className='flex-1 min-w-0'>
+                          <span className='block text-sm text-zinc-200 truncate'>
+                            {hop.sharerName ||
+                              (index === 0 ? 'Quien lo compartió primero' : 'Alguien')}
+                            {isCurrent ? ' · te lo envió' : ''}
+                          </span>
+                        </span>
+                        {hop.audioDurationSec ? (
+                          <span className='text-xs text-zinc-500 shrink-0'>
+                            {Math.round(hop.audioDurationSec)}s
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+              <audio ref={chainAudioRef} onEnded={onChainHopEnded} className='hidden' />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Layer 2: Context & Transcript (Tap-to-Reveal P5) */}
         <Card className='border-zinc-800 bg-zinc-900/60'>
@@ -241,16 +401,18 @@ export function TapToRevealClient({ share }: TapToRevealClientProps) {
           )}
         </Card>
 
-        {/* PLG Viral Footer */}
-        <div className='text-center pt-2'>
-          <Link
-            href='/share'
-            className='inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-cyan-300 transition-colors'
-          >
-            <Mic className='h-3.5 w-3.5' />
-            Compartido con Movbe — Crea tu propio preview con voz gratis
-          </Link>
-        </div>
+        {/* PLG Viral Footer — Free plan branding (hidden on paid plans) */}
+        {!share.options?.hideBranding && (
+          <div className='text-center pt-2'>
+            <Link
+              href='/share'
+              className='inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-cyan-300 transition-colors'
+            >
+              <Mic className='h-3.5 w-3.5' />
+              Compartido con Movbe — Crea tu propio preview con voz gratis
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   )
