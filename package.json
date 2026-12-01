@@ -52,6 +52,7 @@
     "i18next": "^25.3.2",
     "i18next-browser-languagedetector": "^8.2.0",
     "input-otp": "1.4.1",
+    "jose": "^5.9.6",
     "lucide-react": "^0.454.0",
     "nanoid": "^6.0.2",
     "next": "^14.2.15",

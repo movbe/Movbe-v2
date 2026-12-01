@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { parseSafeHttpUrl } from '@/lib/shares/validation'
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMITS,
+  rateLimitHeaders,
+} from '@/lib/utils/apiRateLimit'
+
+export const runtime = 'nodejs'
 
 export async function GET(request: NextRequest) {
   const url = request.nextUrl.searchParams.get('url')
@@ -11,6 +19,14 @@ export async function GET(request: NextRequest) {
 
   if (!parseSafeHttpUrl(url)) {
     return NextResponse.json({ error: 'Invalid http(s) URL' }, { status: 400 })
+  }
+
+  const rl = await checkRateLimit(RATE_LIMITS.oembedIp, getClientIp(request))
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    )
   }
 
   const metadata = await fetchVideoOEmbed(url)

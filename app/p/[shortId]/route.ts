@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { getShareByShortId, recordShareEvent } from '@/lib/shares/shareStore'
 import { isValidShortId } from '@/lib/shares/validation'
+import { checkRateLimit, getClientIp, RATE_LIMITS } from '@/lib/utils/apiRateLimit'
 
 function escapeHtml(value: string): string {
   return value
@@ -53,12 +54,19 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
   const canonicalShareUrl = `${origin}/p/${shortId}`
   const tapUrl = `${origin}/v/${shortId}`
 
-  // Non-blocking preview_view tracking
-  recordShareEvent({
-    shareId: share.id,
-    eventType: 'preview_view',
-    userAgent: ua || undefined,
-  }).catch(() => {})
+  // Non-blocking preview_view tracking. The preview itself is always served (unfurlers
+  // must never be blocked); only the event recording is rate limited per IP.
+  checkRateLimit(RATE_LIMITS.previewViewIp, getClientIp(request))
+    .then(rl =>
+      rl.allowed
+        ? recordShareEvent({
+            shareId: share.id,
+            eventType: 'preview_view',
+            userAgent: ua || undefined,
+          })
+        : undefined
+    )
+    .catch(() => {})
 
   const html = `<!DOCTYPE html>
 <html lang="es">

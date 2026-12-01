@@ -6,14 +6,22 @@ import { useEffect, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAuth } from '@/contexts/AuthContext'
+import { authFetch } from '@/lib/auth/authFetch'
 import type { ShareAnalyticsSummary, ShareQuotaStatus } from '@/lib/shares/shareStore'
 
 export function ShareAnalyticsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   const [analytics, setAnalytics] = useState<ShareAnalyticsSummary | null>(null)
   const [quota, setQuota] = useState<ShareQuotaStatus | null>(null)
+  const { user } = useAuth()
 
   useEffect(() => {
-    fetch('/api/v1/shares/analytics')
+    if (!user) {
+      setAnalytics(null)
+      setQuota(null)
+      return
+    }
+    authFetch('/api/v1/shares/analytics')
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (data) {
@@ -22,7 +30,7 @@ export function ShareAnalyticsPanel({ refreshKey = 0 }: { refreshKey?: number })
         }
       })
       .catch(() => {})
-  }, [refreshKey])
+  }, [refreshKey, user])
 
   if (!analytics) return null
 

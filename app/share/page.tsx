@@ -16,6 +16,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useAuth } from '@/contexts/AuthContext'
+import { authFetch } from '@/lib/auth/authFetch'
 import { useToast } from '@/lib/hooks/use-toast'
 import type { VideoOEmbedMetadata } from '@/lib/shares/oembed'
 import type { AudioTemplateRecord } from '@/lib/shares/shareStore'
@@ -43,6 +45,7 @@ interface ShareResult {
 function SharePageInner() {
   const dispatch = useAppDispatch()
   const { toast } = useToast()
+  const { user, loading: authLoading } = useAuth()
   const searchParams = useSearchParams()
 
   const [videoUrl, setVideoUrl] = useState(searchParams.get('url') || '')
@@ -66,11 +69,12 @@ function SharePageInner() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    fetch('/api/v1/voice-library')
-      .then(r => r.json())
+    if (authLoading || !user) return
+    authFetch('/api/v1/voice-library')
+      .then(r => (r.ok ? r.json() : { templates: [] }))
       .then(d => setTemplates(d.templates || []))
       .catch(() => {})
-  }, [])
+  }, [authLoading, user])
 
   const lookupUrl = async (raw: string) => {
     if (!raw.trim()) return
@@ -104,11 +108,18 @@ function SharePageInner() {
     fd.append('title', tplTitle)
     fd.append('durationSec', String(durationSec))
     fd.append('audio', blob, 'intro.webm')
-    const res = await fetch('/api/v1/voice-library', { method: 'POST', body: fd })
+    const res = await authFetch('/api/v1/voice-library', { method: 'POST', body: fd })
     if (res.ok) {
       const { template } = (await res.json()) as { template: AudioTemplateRecord }
       setTemplates(prev => [template, ...prev])
       toast({ title: 'Guardado en Voice Library', description: template.title })
+    } else {
+      const data = await res.json().catch(() => ({}))
+      toast({
+        title: 'No se pudo guardar en Voice Library',
+        description: data.error || `Error ${res.status}`,
+        variant: 'destructive',
+      })
     }
   }
 
@@ -143,7 +154,7 @@ function SharePageInner() {
         fd.append('existingAudioUrl', selectedTemplateUrl)
       }
 
-      const res = await fetch('/api/v1/shares', { method: 'POST', body: fd })
+      const res = await authFetch('/api/v1/shares', { method: 'POST', body: fd })
       const data = await res.json()
       if (!res.ok) {
         throw new Error(data.error || 'Error generando preview')
@@ -190,6 +201,26 @@ function SharePageInner() {
               multi-formato (&lt;300 KB) listos para WhatsApp, Telegram e iMessage.
             </p>
           </div>
+
+          {!authLoading && !user && (
+            <Card className='border-primary/40'>
+              <CardHeader>
+                <CardTitle className='text-lg'>Inicia sesión para compartir con tu voz</CardTitle>
+                <CardDescription>
+                  Necesitas una cuenta de Movbe para generar previews, guardar intros en tu Voice
+                  Library y ver tus analíticas.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className='flex flex-col sm:flex-row gap-2'>
+                <Button asChild>
+                  <Link href='/auth/login'>Iniciar sesión</Link>
+                </Button>
+                <Button asChild variant='outline'>
+                  <Link href='/auth/register'>Crear cuenta</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           <form onSubmit={handleSubmit} className='space-y-6'>
             <Card>
@@ -321,7 +352,12 @@ function SharePageInner() {
               </CardContent>
             </Card>
 
-            <Button type='submit' size='lg' className='w-full gap-2' disabled={submitting}>
+            <Button
+              type='submit'
+              size='lg'
+              className='w-full gap-2'
+              disabled={submitting || authLoading || !user}
+            >
               {submitting ? (
                 <>
                   <Loader2 className='h-4 w-4 animate-spin' />

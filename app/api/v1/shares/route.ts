@@ -2,9 +2,16 @@ import crypto from 'crypto'
 import { nanoid } from 'nanoid'
 import { NextRequest, NextResponse } from 'next/server'
 
+import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { composeCanonicalPreviews } from '@/lib/shares/previewComposer'
-import { createShareRecord, getUserShareQuotaStatus } from '@/lib/shares/shareStore'
+import {
+  createShareRecord,
+  ensureProfile,
+  getUserShareQuotaStatus,
+  isLocalStoreMode,
+  userOwnsTemplateAudio,
+} from '@/lib/shares/shareStore'
 import { transcribeAudioNote } from '@/lib/shares/transcriber'
 import {
   isAllowedExistingAudioUrl,
@@ -12,12 +19,37 @@ import {
   parseSafeHttpUrl,
 } from '@/lib/shares/validation'
 import { uploadPreviewAsset } from '@/lib/storage/r2'
-import { getSupabaseServerClient } from '@/lib/supabase/server'
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMITS,
+  rateLimitHeaders,
+} from '@/lib/utils/apiRateLimit'
 
 export const runtime = 'nodejs'
 
 export async function POST(request: NextRequest) {
   try {
+    const authUser = await getRequestUser(request)
+    if (!authUser && !isLocalStoreMode()) {
+      return NextResponse.json(
+        { error: 'Inicia sesión para crear un preview con voz.' },
+        { status: 401 }
+      )
+    }
+
+    // Rate limit before reading the body: each share costs storage + ffmpeg + Whisper
+    const limiterId = authUser?.uid ?? `ip:${getClientIp(request)}`
+    for (const rule of [RATE_LIMITS.shareCreateUser, RATE_LIMITS.shareCreateUserHourly]) {
+      const rl = await checkRateLimit(rule, limiterId)
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: 'Demasiadas solicitudes. Intenta de nuevo en un momento.' },
+          { status: 429, headers: rateLimitHeaders(rl) }
+        )
+      }
+    }
+
     const formData = await request.formData()
     const originalUrl = String(formData.get('originalUrl') || '').trim()
     const segmentStart = Number(formData.get('segmentStart') || 0)
@@ -71,6 +103,12 @@ export async function POST(request: NextRequest) {
       if (!isAllowedExistingAudioUrl(existingAudioUrl)) {
         return NextResponse.json({ error: 'Invalid existingAudioUrl' }, { status: 400 })
       }
+      if (authUser && !(await userOwnsTemplateAudio(authUser.uid, existingAudioUrl))) {
+        return NextResponse.json(
+          { error: 'existingAudioUrl must be one of your Voice Library templates' },
+          { status: 403 }
+        )
+      }
       const origin = request.nextUrl.origin
       const fetchUrl = existingAudioUrl.startsWith('/')
         ? `${origin}${existingAudioUrl}`
@@ -92,10 +130,11 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const supabase = await getSupabaseServerClient()
-    const authUser = supabase ? (await supabase.auth.getUser()).data.user : null
+    if (authUser) {
+      await ensureProfile(authUser)
+    }
 
-    const quota = await getUserShareQuotaStatus(authUser?.id)
+    const quota = await getUserShareQuotaStatus(authUser?.uid)
     if (!quota.canCreateShare) {
       return NextResponse.json(
         {
@@ -147,7 +186,7 @@ export async function POST(request: NextRequest) {
     const record = await createShareRecord({
       id,
       shortId,
-      sharerId: authUser?.id ?? null,
+      sharerId: authUser?.uid ?? null,
       parentShareId,
       originalUrl,
       title,

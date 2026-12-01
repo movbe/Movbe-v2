@@ -3,7 +3,39 @@ import os from 'os'
 import path from 'path'
 
 import { getPlanQuota, type PlanTier } from '@/lib/shares/quotas'
-import { getSupabaseAdminClient, getSupabaseServerClient } from '@/lib/supabase/server'
+import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server'
+
+/**
+ * Users authenticate with Firebase, so Supabase is accessed only server-side with the
+ * service role (RLS has no anon policies). Returns null in local dev without Supabase,
+ * which switches to the JSON file store below.
+ */
+function getDb() {
+  const admin = getSupabaseAdminClient()
+  if (!admin && isSupabaseServerConfigured()) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for Movbe shares')
+  }
+  return admin
+}
+
+export function isLocalStoreMode(): boolean {
+  return !getSupabaseAdminClient() && !isSupabaseServerConfigured()
+}
+
+/**
+ * Makes sure a profiles row exists for a Firebase user (shares/templates reference it).
+ * Never overwrites an existing row, so plan_tier is preserved.
+ */
+export async function ensureProfile(user: { uid: string; email: string | null }): Promise<void> {
+  const supabase = getDb()
+  if (!supabase) return
+  const { error } = await supabase
+    .from('profiles')
+    .upsert({ id: user.uid, email: user.email }, { onConflict: 'id', ignoreDuplicates: true })
+  if (error) {
+    throw new Error(`Supabase profile upsert failed: ${error.message}`)
+  }
+}
 
 export interface ShareAssets {
   webp?: string
@@ -77,7 +109,7 @@ export async function createShareRecord(
   const now = new Date().toISOString()
   const record: ShareRecord = { ...input, createdAt: now }
 
-  const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
+  const supabase = getDb()
   if (supabase) {
     const { error } = await supabase.from('shares').insert({
       id: record.id,
@@ -110,7 +142,7 @@ export async function createShareRecord(
 }
 
 export async function getShareByShortId(shortId: string): Promise<ShareRecord | null> {
-  const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
+  const supabase = getDb()
   if (supabase) {
     const { data, error } = await supabase
       .from('shares')
@@ -149,7 +181,7 @@ export async function recordShareEvent(params: {
   eventType: 'preview_view' | 'tap' | 'reshare' | 'cta_click'
   userAgent?: string
 }): Promise<void> {
-  const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
+  const supabase = getDb()
   if (supabase) {
     await supabase.from('share_events').insert({
       share_id: params.shareId,
@@ -170,8 +202,9 @@ export async function recordShareEvent(params: {
 }
 
 export async function listAudioTemplates(userId?: string): Promise<AudioTemplateRecord[]> {
-  const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
-  if (supabase && userId) {
+  const supabase = getDb()
+  if (supabase) {
+    if (!userId) return []
     const { data } = await supabase
       .from('audio_templates')
       .select('*')
@@ -190,14 +223,35 @@ export async function listAudioTemplates(userId?: string): Promise<AudioTemplate
   }
 
   const store = await readLocalStore()
-  return store.audioTemplates
+  return userId ? store.audioTemplates.filter(t => t.userId === userId) : store.audioTemplates
+}
+
+/**
+ * True if `audioUrl` is one of the user's own Voice Library templates.
+ * Prevents reusing another sharer's recorded voice via existingAudioUrl.
+ */
+export async function userOwnsTemplateAudio(userId: string, audioUrl: string): Promise<boolean> {
+  const supabase = getDb()
+  if (supabase) {
+    const { data } = await supabase
+      .from('audio_templates')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('audio_url', audioUrl)
+      .limit(1)
+      .maybeSingle()
+    return Boolean(data)
+  }
+
+  const store = await readLocalStore()
+  return store.audioTemplates.some(t => t.userId === userId && t.audioUrl === audioUrl)
 }
 
 export async function saveAudioTemplate(
   tpl: Omit<AudioTemplateRecord, 'createdAt'>
 ): Promise<AudioTemplateRecord> {
   const record: AudioTemplateRecord = { ...tpl, createdAt: new Date().toISOString() }
-  const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
+  const supabase = getDb()
   if (supabase) {
     const { error } = await supabase.from('audio_templates').insert({
       id: record.id,
@@ -228,8 +282,8 @@ export interface ShareQuotaStatus {
 }
 
 export async function getUserShareQuotaStatus(userId?: string | null): Promise<ShareQuotaStatus> {
-  const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
-  if (!supabase || !userId) {
+  const supabase = getDb()
+  if (!supabase) {
     // Local dev / unconfigured Supabase: allow full MVP testing
     return {
       planTier: 'pro',
@@ -237,6 +291,18 @@ export async function getUserShareQuotaStatus(userId?: string | null): Promise<S
       monthlyLimit: null,
       maxAudioSeconds: 15,
       canCreateShare: true,
+    }
+  }
+
+  if (!userId) {
+    // Anonymous users cannot create shares
+    const free = getPlanQuota('free')
+    return {
+      planTier: 'free',
+      usedThisMonth: 0,
+      monthlyLimit: 0,
+      maxAudioSeconds: free.maxAudioSeconds,
+      canCreateShare: false,
     }
   }
 
@@ -289,19 +355,17 @@ export interface ShareAnalyticsSummary {
 }
 
 export async function getShareAnalytics(sharerId?: string | null): Promise<ShareAnalyticsSummary> {
-  const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
+  const supabase = getDb()
   if (supabase) {
-    let sharesQuery = supabase
-      .from('shares')
-      .select('id, short_id, title, created_at')
-      .order('created_at', { ascending: false })
-      .limit(20)
-
-    if (sharerId) {
-      sharesQuery = sharesQuery.eq('sharer_id', sharerId)
-    }
-
-    const { data: sharesRows } = await sharesQuery
+    // Never return other users' shares: no sharer => empty analytics
+    const { data: sharesRows } = sharerId
+      ? await supabase
+          .from('shares')
+          .select('id, short_id, title, created_at')
+          .eq('sharer_id', sharerId)
+          .order('created_at', { ascending: false })
+          .limit(20)
+      : { data: [] }
     const shares = sharesRows || []
     if (shares.length === 0) {
       return {
