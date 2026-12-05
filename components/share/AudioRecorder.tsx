@@ -125,7 +125,7 @@ export function AudioRecorder({
             Máximo {maxSeconds}s · Opus ~48kbps para mantener el preview &lt;300 KB
           </p>
         </div>
-        <span className='font-mono text-sm tabular-nums'>
+        <span className='font-mono text-sm tabular-nums' translate='no'>
           0:{String(seconds).padStart(2, '0')} / 0:{String(maxSeconds).padStart(2, '0')}
         </span>
       </div>
@@ -134,15 +134,25 @@ export function AudioRecorder({
 
       {!audioUrl ? (
         <div className='flex items-center gap-3'>
+          {/* Distinct keys + span-wrapped text: browser translators (Chrome/Google
+              Translate) replace bare text nodes, which makes React's in-place
+              text/icon swap throw "insertBefore ... not a child of this node". */}
           {!recording ? (
-            <Button type='button' onClick={startRecording} className='gap-2'>
+            <Button key='start' type='button' onClick={startRecording} className='gap-2'>
               <Mic className='h-4 w-4' />
-              Grabar mi voz
+              <span>Grabar mi voz</span>
             </Button>
           ) : (
-            <Button type='button' variant='destructive' onClick={stopRecording} className='gap-2'>
+            <Button
+              key='stop'
+              type='button'
+              variant='destructive'
+              onClick={stopRecording}
+              className='gap-2'
+            >
               <Square className='h-4 w-4' />
-              Detener ({maxSeconds - seconds}s)
+              <span>Detener</span>
+              <span translate='no'>({maxSeconds - seconds}s)</span>
             </Button>
           )}
         </div>
