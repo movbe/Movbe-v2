@@ -14,11 +14,28 @@ export function isR2Configured(): boolean {
 
 let s3Client: S3Client | null = null
 
+/**
+ * S3 endpoint for the bucket. Buckets created with a jurisdiction (e.g. "us", "eu")
+ * live at <account>.<jurisdiction>.r2.cloudflarestorage.com; the plain endpoint
+ * answers "The specified bucket does not exist" for them.
+ */
+export function getR2Endpoint(): string {
+  const raw = process.env.R2_ACCOUNT_ID?.trim() ?? ''
+  // Also accept the "S3 API" URL copied from the bucket's settings page,
+  // e.g. https://<account>.us.r2.cloudflarestorage.com/<bucket>
+  const fromUrl = raw.match(/^(?:https?:\/\/)?([0-9a-f]{32})(?:\.([a-z]+))?\.r2\.cloudflarestorage\.com/i)
+  const accountId = fromUrl ? fromUrl[1] : raw
+  const jurisdiction = (process.env.R2_JURISDICTION?.trim() || fromUrl?.[2] || '').toLowerCase()
+  return jurisdiction
+    ? `https://${accountId}.${jurisdiction}.r2.cloudflarestorage.com`
+    : `https://${accountId}.r2.cloudflarestorage.com`
+}
+
 function getR2Client(): S3Client {
   if (!s3Client) {
     s3Client = new S3Client({
       region: 'auto',
-      endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      endpoint: getR2Endpoint(),
       credentials: {
         accessKeyId: process.env.R2_ACCESS_KEY_ID!,
         secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
