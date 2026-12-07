@@ -29,7 +29,7 @@ export function audioExtFromMime(mime: string): string {
 export interface BuiltPreviewAssets {
   audioUrl: string
   assets: ShareAssets
-  sizes: { webp: number; mp4: number; gif: number; jpgWaveform: number }
+  sizes: { webp: number; mp4: number; gif: number; jpgWaveform: number; shareVideo: number }
   usedFfmpeg: boolean
   usedSourceClip: boolean
   transcript: string | null
@@ -69,7 +69,7 @@ export async function buildPreviewAssets(params: {
     transcribeAudioNote(audioBuffer, params.audioExt),
   ])
 
-  const [webp, mp4, gif, jpgWaveform] = await Promise.all([
+  const [webp, mp4, gif, jpgWaveform, shareVideo] = await Promise.all([
     composed.webp
       ? uploadPreviewAsset(`previews/${key}.webp`, composed.webp, 'image/webp')
       : Promise.resolve(undefined),
@@ -82,11 +82,14 @@ export async function buildPreviewAssets(params: {
     composed.jpgWaveform
       ? uploadPreviewAsset(`previews/${key}_wave.jpg`, composed.jpgWaveform, 'image/jpeg')
       : Promise.resolve(params.thumbnailUrl ?? undefined),
+    composed.shareVideo
+      ? uploadPreviewAsset(`previews/${key}_share.mp4`, composed.shareVideo, 'video/mp4')
+      : Promise.resolve(undefined),
   ])
 
   return {
     audioUrl,
-    assets: { webp, mp4, gif, jpgWaveform },
+    assets: { webp, mp4, gif, jpgWaveform, ...(shareVideo ? { shareVideo } : {}) },
     sizes: composed.sizes,
     usedFfmpeg: composed.usedFfmpeg,
     usedSourceClip: composed.usedSourceClip,

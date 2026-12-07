@@ -54,6 +54,8 @@ export interface ShareAssets {
   mp4?: string
   gif?: string
   jpgWaveform?: string
+  /** Real fragment + original sound + sharer voice, sent as a file (Movbe-hosted videos) */
+  shareVideo?: string
 }
 
 export interface ShareRecord {

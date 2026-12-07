@@ -20,11 +20,17 @@ export interface ComposedAssetsBuffers {
   mp4: Buffer | null
   gif: Buffer | null
   jpgWaveform: Buffer | null
+  /**
+   * Full-quality clip to send as a file (WhatsApp video bubble): the real fragment with
+   * its original sound, ducked under the sharer's voice. Only for Movbe-hosted videos.
+   */
+  shareVideo: Buffer | null
   sizes: {
     webp: number
     mp4: number
     gif: number
     jpgWaveform: number
+    shareVideo: number
   }
   usedFfmpeg: boolean
   /** True when the preview was cut from the real video fragment (C2), not the thumbnail */
@@ -141,6 +147,130 @@ async function extractSourceClip(clip: SourceVideoClip, outPath: string): Promis
   )
   await readNonEmpty(outPath)
   return length
+}
+
+/** Upper bound for the shareable clip; also keeps it under the 4.5 MB function response limit. */
+export const MAX_SHARE_VIDEO_BYTES = 4 * 1024 * 1024
+const MAX_SHARE_VIDEO_SEC = 30
+/** Original sound level while the sharer is talking (1 = unchanged). */
+const ORIGINAL_DUCK_LEVEL = 0.25
+
+/**
+ * Length of the shareable clip: the selected fragment, extended (by letting the source
+ * keep playing) when the voice note is longer, so the voice is never cut off.
+ */
+export function shareVideoLength(clip: SourceVideoClip, voiceSec: number): number {
+  const fragment = Math.max(clip.end - Math.max(0, clip.start), MIN_CLIP_SEC)
+  return Math.min(Math.max(fragment, voiceSec), MAX_SHARE_VIDEO_SEC)
+}
+
+/**
+ * ffmpeg filtergraph mixing the source's original sound (input 0) with the sharer's
+ * voice (input 1). The original is lowered while the voice plays and returns to full
+ * volume afterwards. Uses only filters available in ffmpeg 4.1 (the bundled binary).
+ */
+export function buildShareAudioMix(voiceSec: number, lengthSec: number): string {
+  const len = lengthSec.toFixed(2)
+  const voice = voiceSec.toFixed(2)
+  const fmt = 'aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo'
+  return [
+    `[0:a]${fmt},apad,atrim=0:${len},asetpts=PTS-STARTPTS,volume='if(lt(t,${voice}),${ORIGINAL_DUCK_LEVEL},1)':eval=frame[orig]`,
+    `[1:a]${fmt},volume=1.6,apad,atrim=0:${len},asetpts=PTS-STARTPTS[voice]`,
+    // amix halves each input; both are padded to the same length, so doubling restores levels
+    `[orig][voice]amix=inputs=2:duration=longest:dropout_transition=0,volume=2,alimiter=limit=0.95[aout]`,
+  ].join(';')
+}
+
+/**
+ * Cuts the selected fragment of a Movbe-hosted video with its original sound and mixes the
+ * sharer's voice over it. Keeps the source aspect ratio (long side <= 720 px). Falls back
+ * to voice-only audio when the source has no sound track.
+ */
+async function generateShareVideo(
+  clip: SourceVideoClip,
+  audioPath: string,
+  voiceSec: number,
+  outPath: string
+): Promise<Buffer> {
+  const start = Math.max(0, clip.start)
+  const length = shareVideoLength(clip, voiceSec)
+  const scale = (long: number) =>
+    `scale='if(gte(iw,ih),min(${long},iw),-2)':'if(gte(iw,ih),-2,min(${long},ih))',setsar=1,fps=30,format=yuv420p`
+
+  const input = [
+    '-rw_timeout',
+    '15000000',
+    '-ss',
+    start.toFixed(2),
+    '-t',
+    length.toFixed(2),
+    '-i',
+    clip.url,
+    '-i',
+    audioPath,
+  ]
+  const encode = (crf: string) => [
+    '-t',
+    length.toFixed(2),
+    '-c:v',
+    'libx264',
+    '-preset',
+    'veryfast',
+    '-crf',
+    crf,
+    '-c:a',
+    'aac',
+    '-b:a',
+    '96k',
+    '-movflags',
+    '+faststart',
+  ]
+  const withOriginal = (long: number, crf: string) => [
+    ...input,
+    '-filter_complex',
+    `[0:v]${scale(long)}[vout];${buildShareAudioMix(voiceSec, length)}`,
+    '-map',
+    '[vout]',
+    '-map',
+    '[aout]',
+    ...encode(crf),
+  ]
+  const voiceOnly = (long: number, crf: string) => [
+    ...input,
+    '-filter_complex',
+    `[0:v]${scale(long)}[vout]`,
+    '-map',
+    '[vout]',
+    '-map',
+    '1:a:0',
+    ...encode(crf),
+  ]
+
+  const variants = (build: typeof withOriginal) => [
+    build(720, '26'),
+    build(540, '30'),
+    build(480, '34'),
+  ]
+
+  let buf: Buffer | null = null
+  for (const build of [withOriginal, voiceOnly]) {
+    try {
+      for (const args of variants(build)) {
+        await runFfmpeg([...args, outPath], 60_000)
+        buf = await readNonEmpty(outPath)
+        if (buf.length <= MAX_SHARE_VIDEO_BYTES) return buf
+      }
+      break
+    } catch (err) {
+      // Most likely a source without an audio stream: retry mixing the voice only
+      // eslint-disable-next-line no-console
+      console.warn('[movbe] Share video with original sound failed, retrying voice-only:', err)
+    }
+  }
+  if (!buf || buf.length > MAX_SHARE_VIDEO_BYTES) {
+    throw new Error('Share video could not be generated within the size limit')
+  }
+  return buf
 }
 
 /**
@@ -366,11 +496,24 @@ export async function composeCanonicalPreviews(params: {
       baseLenSec = await animatePoster(posterPath, basePath)
     }
 
-    const [webp, mp4, gif, jpgWaveform] = await Promise.all([
+    const sourceVideo = usedSourceClip ? params.sourceVideo : null
+    const [webp, mp4, gif, jpgWaveform, shareVideo] = await Promise.all([
       generateWebp(basePath, baseLenSec, path.join(workDir, 'preview.webp')),
       generateMp4(basePath, audioPath, durationSec, path.join(workDir, 'preview.mp4')),
       generateGif(basePath, baseLenSec, path.join(workDir, 'preview.gif')),
       generateJpgWithWaveform(posterPath, audioPath, path.join(workDir, 'preview_waveform.jpg')),
+      sourceVideo
+        ? generateShareVideo(
+            sourceVideo,
+            audioPath,
+            durationSec,
+            path.join(workDir, 'share.mp4')
+          ).catch(err => {
+            // eslint-disable-next-line no-console
+            console.warn('[movbe] Share video generation failed:', err)
+            return null
+          })
+        : Promise.resolve(null),
     ])
 
     return {
@@ -378,11 +521,13 @@ export async function composeCanonicalPreviews(params: {
       mp4,
       gif,
       jpgWaveform,
+      shareVideo,
       sizes: {
         webp: webp.length,
         mp4: mp4.length,
         gif: gif.length,
         jpgWaveform: jpgWaveform.length,
+        shareVideo: shareVideo?.length ?? 0,
       },
       usedFfmpeg: true,
       usedSourceClip,
@@ -408,11 +553,13 @@ export async function composeCanonicalPreviews(params: {
       mp4: null,
       gif: null,
       jpgWaveform: thumbBuf,
+      shareVideo: null,
       sizes: {
         webp: 0,
         mp4: 0,
         gif: 0,
         jpgWaveform: thumbBuf?.length ?? 0,
+        shareVideo: 0,
       },
       usedFfmpeg: false,
       usedSourceClip: false,
