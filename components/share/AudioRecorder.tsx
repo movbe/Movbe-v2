@@ -120,10 +120,8 @@ export function AudioRecorder({
     <div className='space-y-3 rounded-xl border border-border bg-muted/30 p-4'>
       <div className='flex items-center justify-between'>
         <div>
-          <p className='text-sm font-medium'>Nota de voz del sharer (C1)</p>
-          <p className='text-xs text-muted-foreground'>
-            Máximo {maxSeconds}s · Opus ~48kbps para mantener el preview &lt;300 KB
-          </p>
+          <p className='text-sm font-medium'>Tu nota de voz</p>
+          <p className='text-xs text-muted-foreground'>Hasta {maxSeconds} segundos</p>
         </div>
         <span className='font-mono text-sm tabular-nums' translate='no'>
           0:{String(seconds).padStart(2, '0')} / 0:{String(maxSeconds).padStart(2, '0')}

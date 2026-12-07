@@ -66,7 +66,6 @@ export function VideoScrubber({
             <Badge variant='secondary' className='uppercase text-[10px]'>
               {provider}
             </Badge>
-            <span className='text-xs text-muted-foreground'>oEmbed oficial (sin scraping)</span>
           </div>
           <p className='text-sm font-medium line-clamp-2'>{title}</p>
         </div>
@@ -76,7 +75,7 @@ export function VideoScrubber({
         <div className='flex items-center justify-between text-xs'>
           <Label className='flex items-center gap-1.5'>
             <Scissors className='h-3.5 w-3.5' />
-            Fragmento del video (C2)
+            Fragmento del video
           </Label>
           <span className='font-mono text-muted-foreground'>
             {formatTime(start)} → {formatTime(end)} ({end - start}s)

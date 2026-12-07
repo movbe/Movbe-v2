@@ -1,5 +1,10 @@
 import HomePageClient from './HomePageClient'
+import { loadFeed } from './loadFeed'
 
-export default function HomePage() {
-  return <HomePageClient initialVideos={[]} categories={[]} />
+// ISR: refresh the public feed every 5 minutes
+export const revalidate = 300
+
+export default async function HomePage() {
+  const { videos, categories } = await loadFeed()
+  return <HomePageClient initialVideos={videos} categories={categories} />
 }

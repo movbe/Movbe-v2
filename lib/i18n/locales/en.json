@@ -307,6 +307,39 @@
     "closeAd": "Close ad",
     "closesIn": "Closes in {{seconds}}s"
   },
+  "promos": {
+    "label": "What's new in Movbe",
+    "whatsappVideo": {
+      "title": "Your voice over the video, inside WhatsApp",
+      "description": "Send a video that plays right in the chat, with your voice over the original sound.",
+      "cta": "Send a video"
+    },
+    "shareVoice": {
+      "title": "Share videos with your voice",
+      "description": "Pick the moment, record a voice note and share it in seconds.",
+      "cta": "Try it now"
+    },
+    "upload": {
+      "title": "Upload your videos to Movbe",
+      "description": "Videos on Movbe can be shared with your voice and their original sound.",
+      "cta": "Upload a video"
+    },
+    "recipients": {
+      "title": "A different message for each person",
+      "description": "Create a personal link for each recipient and see who opened it.",
+      "cta": "Personalize"
+    },
+    "voiceLibrary": {
+      "title": "Save your favorite intros",
+      "description": "Reuse your voice notes with one tap from your Voice Library.",
+      "cta": "See how it works"
+    },
+    "analytics": {
+      "title": "See who watched what you shared",
+      "description": "Views, opens and re-shares for every link, in one place.",
+      "cta": "See stats"
+    }
+  },
   "contact": {
     "title": "Contact Us",
     "description": "We're here to help you. Get in touch with us for any questions or support.",
