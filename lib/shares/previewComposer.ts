@@ -455,6 +455,8 @@ export async function composeCanonicalPreviews(params: {
   audioExt?: string
   durationSec?: number
   sourceVideo?: SourceVideoClip | null
+  /** Also build the playable share video (default true when a source clip is available) */
+  shareVideo?: boolean
 }): Promise<ComposedAssetsBuffers> {
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'movbe-c3-'))
   const audioExt = params.audioExt || 'webm'
@@ -496,7 +498,7 @@ export async function composeCanonicalPreviews(params: {
       baseLenSec = await animatePoster(posterPath, basePath)
     }
 
-    const sourceVideo = usedSourceClip ? params.sourceVideo : null
+    const sourceVideo = usedSourceClip && params.shareVideo !== false ? params.sourceVideo : null
     const [webp, mp4, gif, jpgWaveform, shareVideo] = await Promise.all([
       generateWebp(basePath, baseLenSec, path.join(workDir, 'preview.webp')),
       generateMp4(basePath, audioPath, durationSec, path.join(workDir, 'preview.mp4')),

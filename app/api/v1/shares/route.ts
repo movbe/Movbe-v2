@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
 import { audioExtFromMime, buildPreviewAssets } from '@/lib/shares/assetPipeline'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
-import { MAX_EXPIRY_HOURS, MAX_VIEW_LIMIT, parseShareTone } from '@/lib/shares/quotas'
+import { MAX_EXPIRY_HOURS, MAX_VIEW_LIMIT, parseShareToneChoice } from '@/lib/shares/quotas'
 import {
   createShareRecord,
   ensureProfile,
@@ -14,6 +14,7 @@ import {
   isLocalStoreMode,
   userOwnsTemplateAudio,
 } from '@/lib/shares/shareStore'
+import { classifyShareTone } from '@/lib/shares/toneClassifier'
 import {
   isAllowedExistingAudioUrl,
   MAX_AUDIO_UPLOAD_BYTES,
@@ -96,7 +97,7 @@ export async function POST(request: NextRequest) {
       .trim()
       .slice(0, 60)
     const ctaUrl = String(formData.get('ctaUrl') || '').trim()
-    const tone = parseShareTone(formData.get('tone'))
+    const toneChoice = parseShareToneChoice(formData.get('tone'))
     const expiresInHours = optionalPositiveNumber(formData.get('expiresInHours'))
     const maxViews = optionalPositiveNumber(formData.get('maxViews'))
     const parentShareId = formData.get('parentShareId')
@@ -227,7 +228,14 @@ export async function POST(request: NextRequest) {
       audioExt,
       durationSec: clampedDurationSec,
       maxAudioSeconds: quota.maxAudioSeconds,
+      // A video file sent into a chat can't expire, so private previews stay link-only (P9)
+      shareVideo: !expiresInHours && !maxViews,
     })
+
+    const tone =
+      toneChoice === 'auto'
+        ? classifyShareTone({ transcript: built.transcript, title, description })
+        : toneChoice
 
     const record = await createShareRecord({
       id,
@@ -248,6 +256,7 @@ export async function POST(request: NextRequest) {
         ...(ctaLabel ? { ctaLabel } : {}),
         ...(ctaUrl ? { ctaUrl } : {}),
         tone,
+        ...(toneChoice === 'auto' ? { toneAuto: true } : {}),
         hideBranding: quota.features.hideBranding,
       },
       expiresAt: expiresInHours
@@ -268,6 +277,7 @@ export async function POST(request: NextRequest) {
       sizes: built.sizes,
       usedSourceClip: built.usedSourceClip,
       usedFfmpeg: built.usedFfmpeg,
+      tone,
       expiresAt: record.expiresAt,
       maxViews: record.maxViews,
     })

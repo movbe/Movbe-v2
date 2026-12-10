@@ -23,7 +23,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { authFetch } from '@/lib/auth/authFetch'
 import { useToast } from '@/lib/hooks/use-toast'
 import type { VideoOEmbedMetadata } from '@/lib/shares/oembed'
-import { SHARE_TONES, type ShareTone } from '@/lib/shares/quotas'
+import { SHARE_TONES, type ShareToneChoice } from '@/lib/shares/quotas'
 import type { AudioTemplateRecord, ShareQuotaStatus } from '@/lib/shares/shareStore'
 import { useAppDispatch } from '@/lib/store/hooks'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
@@ -51,11 +51,13 @@ interface ShareResult {
   maxViews?: number | null
 }
 
-const TONE_LABELS: Record<ShareTone, string> = {
+const TONE_LABELS: Record<ShareToneChoice, string> = {
+  auto: '✨ Automático',
   profesional: '💼 Profesional',
   casual: '🙂 Casual',
   familiar: '💛 Familiar',
 }
+const TONE_CHOICES: ShareToneChoice[] = ['auto', ...SHARE_TONES]
 
 const EXPIRY_OPTIONS = [
   { value: '', label: 'Nunca' },
@@ -96,7 +98,7 @@ function SharePageInner() {
   const [selectedTemplateUrl, setSelectedTemplateUrl] = useState<string | null>(null)
   const [templates, setTemplates] = useState<AudioTemplateRecord[]>([])
 
-  const [tone, setTone] = useState<ShareTone>('casual')
+  const [tone, setTone] = useState<ShareToneChoice>('auto')
   const [expiresInHours, setExpiresInHours] = useState('')
   const [maxViews, setMaxViews] = useState('')
   const [plan, setPlan] = useState<ShareQuotaStatus | null>(null)
@@ -335,7 +337,7 @@ function SharePageInner() {
 
             <Card>
               <CardHeader>
-                <CardTitle className='text-lg'>2. Tu voz (Audio Commentary)</CardTitle>
+                <CardTitle className='text-lg'>2. Tu voz</CardTitle>
                 <CardDescription>
                   Graba una nota nueva o reutiliza una de tu Voice Library
                 </CardDescription>
@@ -396,7 +398,7 @@ function SharePageInner() {
                 <div className='space-y-1.5'>
                   <Label>Tono</Label>
                   <div className='flex flex-wrap gap-2'>
-                    {SHARE_TONES.map(t => (
+                    {TONE_CHOICES.map(t => (
                       <Button
                         key={t}
                         type='button'
@@ -408,6 +410,11 @@ function SharePageInner() {
                       </Button>
                     ))}
                   </div>
+                  {tone === 'auto' && (
+                    <p className='text-xs text-muted-foreground'>
+                      Elegimos el tono según el título y la descripción que escribas.
+                    </p>
+                  )}
                 </div>
                 <div className='space-y-1.5'>
                   <Label>Título del preview</Label>
@@ -485,6 +492,14 @@ function SharePageInner() {
                         ))}
                       </select>
                     </div>
+                    {(expiresInHours || maxViews) && (
+                      <p className='sm:col-span-2 text-xs text-muted-foreground'>
+                        🔒 Preview privado: se comparte solo como link (un video enviado al chat no
+                        caduca). Al abrirlo verá una marca de agua con su nombre, el contenido se
+                        oculta si cambia de app y no se puede descargar. Ningún sitio web puede
+                        bloquear las capturas de pantalla por completo.
+                      </p>
+                    )}
                   </div>
                 ) : (
                   features && (

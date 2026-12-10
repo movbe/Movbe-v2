@@ -76,8 +76,10 @@ export interface ShareRecord {
   options: {
     ctaLabel?: string
     ctaUrl?: string
-    /** P4 manual tone mode */
+    /** P4 tone (chosen by the sharer or inferred automatically) */
     tone?: ShareTone
+    /** P4: true when the tone was inferred from the voice note */
+    toneAuto?: boolean
     /** Plan-based branding, resolved when the share is created */
     hideBranding?: boolean
   }

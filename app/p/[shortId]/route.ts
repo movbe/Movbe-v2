@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { reshareHeadline } from '@/lib/shares/reshareBadge'
 import {
+  getReshareCount,
   getShareByShortId,
   getShareUnavailableReason,
   getShareVariant,
@@ -123,6 +125,12 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
   if (variant?.recipientLabel) {
     description = `Mensaje de voz para ${variant.recipientLabel}. ${description}`
   }
+  // P10: popular shares get a more prominent card (never gates anything)
+  const reshareCount = await getReshareCount(share).catch(() => 0)
+  const headline = reshareHeadline(reshareCount)
+  if (headline) {
+    description = `${headline} · ${description}`
+  }
   if (!share.options?.hideBranding) {
     description = `${description} · Enviado con Movbe`
   }
@@ -162,7 +170,9 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
 
   return new NextResponse(
     redirectPage({
-      title: share.options?.hideBranding ? share.title : `${share.title} — Movbe`,
+      title: `${reshareCount >= 5 ? '🔥 ' : ''}${
+        share.options?.hideBranding ? share.title : `${share.title} — Movbe`
+      }`,
       description,
       canonicalUrl,
       tapUrl,

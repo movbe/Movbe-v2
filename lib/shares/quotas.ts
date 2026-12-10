@@ -79,6 +79,13 @@ export function getPlanQuota(tier?: string | null): PlanQuotaConfig {
 export type ShareTone = 'profesional' | 'casual' | 'familiar'
 export const SHARE_TONES: ShareTone[] = ['profesional', 'casual', 'familiar']
 
+/** P4: 'auto' infers the tone from the voice note (see toneClassifier) */
+export type ShareToneChoice = ShareTone | 'auto'
+
+export function parseShareToneChoice(value: unknown): ShareToneChoice {
+  return value === 'auto' ? 'auto' : parseShareTone(value)
+}
+
 export function parseShareTone(value: unknown): ShareTone {
   return SHARE_TONES.includes(value as ShareTone) ? (value as ShareTone) : 'casual'
 }

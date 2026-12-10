@@ -14,6 +14,7 @@ const AUDIO_CONTENT_TYPES: Record<string, string> = {
   m4a: 'audio/mp4',
   ogg: 'audio/ogg',
   wav: 'audio/wav',
+  mp3: 'audio/mpeg',
 }
 
 /** Unguessable asset key suffix, so knowing a shortId never reveals asset URLs (P9). */
@@ -23,6 +24,7 @@ export function audioExtFromMime(mime: string): string {
   if (mime.includes('mp4') || mime.includes('m4a')) return 'm4a'
   if (mime.includes('ogg')) return 'ogg'
   if (mime.includes('wav')) return 'wav'
+  if (mime.includes('mpeg') || mime.includes('mp3')) return 'mp3'
   return 'webm'
 }
 
@@ -49,6 +51,8 @@ export async function buildPreviewAssets(params: {
   durationSec: number
   /** Plan limit: the stored voice note is cut to this length */
   maxAudioSeconds: number
+  /** Build the playable video file (off for expiring/view-limited shares: a file never expires) */
+  shareVideo?: boolean
 }): Promise<BuiltPreviewAssets> {
   const key = `${params.keyPrefix}-${assetSuffix()}`
   const audioBuffer = await trimAudio(params.audioBuffer, params.audioExt, params.maxAudioSeconds)
@@ -65,6 +69,7 @@ export async function buildPreviewAssets(params: {
       audioExt: params.audioExt,
       durationSec: Math.min(params.durationSec, params.maxAudioSeconds),
       sourceVideo: params.sourceVideo,
+      shareVideo: params.shareVideo ?? true,
     }),
     transcribeAudioNote(audioBuffer, params.audioExt),
   ])
