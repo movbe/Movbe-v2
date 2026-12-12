@@ -19,6 +19,15 @@ export interface UserProfile {
   isAdult?: boolean
 }
 
+/** What other people can see (`publicProfiles`); everything else in UserProfile is private. */
+export interface PublicProfile {
+  uid: string
+  displayName: string | null
+  photoURL: string | null
+  coverImageURL?: string | null
+  createdAt?: string
+}
+
 export type UserType = 'normal' | 'creator' | 'business' | 'admin'
 
 export interface UserSettings {

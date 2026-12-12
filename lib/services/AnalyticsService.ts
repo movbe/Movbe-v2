@@ -10,6 +10,7 @@ import {
   updateDoc,
   increment,
   serverTimestamp,
+  type DocumentData,
 } from 'firebase/firestore'
 
 import { db } from '@/lib/firebase'
@@ -116,6 +117,7 @@ export class AnalyticsService implements IAnalyticsService {
         const batch = videoIds.slice(i, i + 10)
         const viewsQuery = query(
           collection(db, 'videoViews'),
+          where('uploaderId', '==', userId), // required by firestore.rules
           where('videoId', 'in', batch),
           limit(200) // Limit per batch
         )
@@ -123,6 +125,8 @@ export class AnalyticsService implements IAnalyticsService {
         const viewsSnap = await getDocs(viewsQuery)
         const batchViews = viewsSnap.docs
           .map(doc => doc.data())
+          // Older views only stored `viewedAt`
+          .map(view => ({ ...view, timestamp: view.timestamp ?? view.viewedAt }) as DocumentData)
           .filter(view => {
             const viewDate = view.timestamp?.toDate?.() || new Date((view.date as string) || '')
             return viewDate >= startDate
@@ -202,6 +206,7 @@ export class AnalyticsService implements IAnalyticsService {
         const batch = videoIds.slice(i, i + 10)
         const viewsQuery = query(
           collection(db, 'videoViews'),
+          where('uploaderId', '==', userId), // required by firestore.rules
           where('videoId', 'in', batch),
           limit(100) // Limit per batch
         )
@@ -328,6 +333,7 @@ export class AnalyticsService implements IAnalyticsService {
         const batch = videoIds.slice(i, i + 10)
         const viewsQuery = query(
           collection(db, 'videoViews'),
+          where('uploaderId', '==', userId), // required by firestore.rules
           where('videoId', 'in', batch),
           limit(100) // Limit per batch
         )

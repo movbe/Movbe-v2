@@ -23,7 +23,7 @@ describe('buildShareAudioMix', () => {
   const graph = buildShareAudioMix(4, 10)
 
   it('ducks the original sound only while the voice plays', () => {
-    expect(graph).toContain("[0:a]")
+    expect(graph).toContain('[0:a]')
     expect(graph).toContain("volume='if(lt(t,4.00),0.25,1)':eval=frame")
   })
 

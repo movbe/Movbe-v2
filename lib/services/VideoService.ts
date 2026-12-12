@@ -189,12 +189,16 @@ export class VideoService {
     }
   }
 
-  async recordVideoView(videoId: string, userId?: string): Promise<void> {
+  async recordVideoView(videoId: string, uploaderId: string, userId?: string): Promise<void> {
     try {
       const viewData = {
         videoId,
+        uploaderId,
         userId: userId || null,
         viewedAt: serverTimestamp(),
+        // Read by AnalyticsService
+        timestamp: serverTimestamp(),
+        date: new Date().toISOString().split('T')[0],
       }
 
       await addDoc(collection(db, 'videoViews'), viewData)
@@ -218,6 +222,11 @@ export class VideoService {
     const timestamp = Date.now()
     const fileName = `${timestamp}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`
     const videoRef = ref(storage, `videos/${userId}/${fileName}`)
+
+    // Needed by the fragment picker and AI suggestions; unknown stays 0
+    const duration = await this.getVideoDuration(file)
+      .then(d => (Number.isFinite(d) ? Math.round(d * 10) / 10 : 0))
+      .catch(() => 0)
 
     // Configurar upload
     const uploadTask = uploadBytesResumable(videoRef, file)
@@ -261,7 +270,7 @@ export class VideoService {
               language: 'es',
               visibility: visibility || 'public',
               status: 'published',
-              duration: 0,
+              duration,
               viewCount: 0,
               likeCount: 0,
               dislikeCount: 0,

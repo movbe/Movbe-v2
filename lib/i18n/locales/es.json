@@ -193,6 +193,7 @@
     "deleteAccountDescription": "Elimina permanentemente tu cuenta y todos los datos asociados",
     "deleteConfirmTitle": "¿Estás completamente seguro?",
     "deleteConfirmDescription": "Esta acción no se puede deshacer. Esto eliminará permanentemente tu cuenta y todos los datos asociados de nuestros servidores.",
+    "deleteConfirmDetails": "Se borran tus videos, comentarios, notas de voz, links compartidos y tu equipo, y se cancela tu suscripción. Pierdes el tiempo pagado que te quede.",
     "confirmDeleteAccount": "Sí, eliminar cuenta",
     "changesSaved": "Cambios guardados",
     "changesSavedSuccess": "Todos los cambios se han guardado correctamente",

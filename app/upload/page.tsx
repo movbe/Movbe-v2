@@ -119,7 +119,7 @@ export default function UploadPage() {
         description,
         file: selectedFile,
         userId: user.uid,
-        userName: userProfile.displayName || user.email || 'Usuario',
+        userName: userProfile.displayName || 'Usuario',
         category: category,
         tags: [],
         visibility: 'public',

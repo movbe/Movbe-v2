@@ -18,6 +18,8 @@ export interface VerifiedFirebaseUser {
   emailVerified: boolean
   /** Firebase display name (shown to recipients in voice chains; never the email) */
   name: string | null
+  /** When the user last signed in (seconds since epoch), not when the token was issued */
+  authTime: number | null
 }
 
 export async function verifyFirebaseIdToken(token: string): Promise<VerifiedFirebaseUser | null> {
@@ -37,6 +39,7 @@ export async function verifyFirebaseIdToken(token: string): Promise<VerifiedFire
       email: typeof payload.email === 'string' ? payload.email : null,
       emailVerified: payload.email_verified === true,
       name: typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim() : null,
+      authTime: typeof payload.auth_time === 'number' ? payload.auth_time : null,
     }
   } catch {
     return null

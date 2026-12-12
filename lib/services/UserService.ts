@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase'
 import { FirebaseRepository } from '@/lib/repositories/FirebaseRepository'
 import { AuthService } from '@/lib/services/AuthService'
 import { avatarService } from '@/lib/services/AvatarService'
+import { savePublicProfile } from '@/lib/services/PublicProfileService'
 import { IUserService } from '@/lib/types'
 import { UserProfile, UserSettings } from '@/lib/types'
 
@@ -74,6 +75,7 @@ export class UserService implements IUserService {
       }
 
       await this.repository.update(id, updatedData)
+      await savePublicProfile(id, data)
       const updatedUser = await this.repository.findById(id)
 
       if (!updatedUser) {
@@ -232,6 +234,11 @@ export class UserService implements IUserService {
       }
 
       await setDoc(doc(db, 'users', userId), userProfile)
+      await savePublicProfile(userId, {
+        displayName: userProfile.displayName,
+        photoURL: userProfile.photoURL ?? null,
+        createdAt: now,
+      })
     } catch (error) {
       // console.error('Error creating user profile:', error)
       throw error

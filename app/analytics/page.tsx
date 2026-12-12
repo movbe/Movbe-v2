@@ -248,7 +248,6 @@ export default function AnalyticsPage() {
                           <div className='text-2xl font-bold'>
                             {formatNumber(analytics?.totalVideos || 0)}
                           </div>
-                          <p className='text-xs text-muted-foreground'>+12 esta semana</p>
                         </CardContent>
                       </Card>
                     </div>

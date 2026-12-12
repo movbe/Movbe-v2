@@ -149,6 +149,8 @@ export async function POST(request: NextRequest, context: { params: { shortId: s
       audioExt,
       durationSec,
       maxAudioSeconds: quota.maxAudioSeconds,
+      // Like the main share: a video file can't expire, so private previews stay link-only (P9)
+      shareVideo: !share.expiresAt && !share.maxViews,
     })
 
     const variant = await createShareVariant({

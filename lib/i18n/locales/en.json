@@ -193,6 +193,7 @@
     "deleteAccountDescription": "Permanently delete your account and all associated data",
     "deleteConfirmTitle": "Are you absolutely sure?",
     "deleteConfirmDescription": "This action cannot be undone. This will permanently delete your account and all associated data from our servers.",
+    "deleteConfirmDetails": "Your videos, comments, voice notes, shared links and team are deleted, and your subscription is cancelled. Any remaining paid time is lost.",
     "confirmDeleteAccount": "Yes, delete account",
     "changesSaved": "Changes Saved",
     "changesSavedSuccess": "All changes have been saved successfully",

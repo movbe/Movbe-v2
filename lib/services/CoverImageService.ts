@@ -3,6 +3,7 @@ import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'fire
 
 import app from '@/lib/firebase'
 import { FirebaseRepository } from '@/lib/repositories/FirebaseRepository'
+import { savePublicProfile } from '@/lib/services/PublicProfileService'
 import { setUserProfile } from '@/lib/store/slices/authSlice'
 import { UserProfile } from '@/lib/types/entities/user'
 
@@ -70,6 +71,7 @@ export class CoverImageService implements ICoverImageService {
 
       // Actualizar perfil en Firestore usando el repositorio
       await this.userRepository.update(userId, { coverImageURL: downloadURL })
+      await savePublicProfile(userId, { coverImageURL: downloadURL })
 
       // Actualizar estado de Redux si se proporciona dispatch
       if (dispatch) {
@@ -117,6 +119,7 @@ export class CoverImageService implements ICoverImageService {
 
       // Actualizar perfil en Firestore usando el repositorio
       await this.userRepository.update(userId, { coverImageURL: null })
+      await savePublicProfile(userId, { coverImageURL: null })
 
       // Actualizar estado de Redux si se proporciona dispatch
       if (dispatch) {

@@ -148,7 +148,7 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
       try {
         const userService = new EnhancedUserService()
         const profile = await userService.getUserById(video.uploaderId)
-        setCreatorProfile(profile)
+        setCreatorProfile(profile ?? { displayName: video.uploaderName, photoURL: null })
       } catch {
         // Error loading creator profile, use defaults
         setCreatorProfile({
@@ -171,7 +171,7 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
     // Record view count if user is logged in
     if (user?.uid) {
       const videoService = new VideoService()
-      videoService.recordVideoView(video.id, user.uid)
+      videoService.recordVideoView(video.id, video.uploaderId, user.uid)
     }
   }, [video, user?.uid, dispatch, trackPage, trackCustomEvent])
 

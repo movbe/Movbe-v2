@@ -118,7 +118,6 @@ export const useUserVideos = (userId: string) => {
  */
 export const useVideo = (videoId: string) => {
   const dispatch = useAppDispatch()
-  const { user } = useAuth()
   const video = useAppSelector(state => selectVideo(state, videoId))
 
   const fetchVideo = useCallback(async () => {
@@ -128,17 +127,13 @@ export const useVideo = (videoId: string) => {
       const videoService = new VideoService()
       const videoData = await videoService.getVideoById(videoId)
       if (videoData) {
+        // The watch page records the view; doing it here too counted it twice
         dispatch(setVideo(videoData))
-
-        // Record view if user is logged in
-        if (user?.uid) {
-          await videoService.recordVideoView(videoId, user.uid)
-        }
       }
     } catch {
       // Error handling is managed by the component
     }
-  }, [dispatch, videoId, user?.uid])
+  }, [dispatch, videoId])
 
   useEffect(() => {
     if (!video && videoId) {

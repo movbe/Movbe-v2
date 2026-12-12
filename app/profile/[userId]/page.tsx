@@ -123,9 +123,9 @@ export default function ProfilePage() {
               bio: 'Creador de contenido en MOVBE',
               avatar: otherUserProfile.photoURL || '/placeholder.svg?text=USER',
               coverImage: otherUserProfile.coverImageURL || '/placeholder.svg?text=Cover',
-              subscriberCount: otherUserProfile.subscriberCount || 0,
-              videoCount: otherUserProfile.videoCount || 0,
-              totalViews: otherUserProfile.totalViews || 0,
+              subscriberCount: 0,
+              videoCount: 0,
+              totalViews: 0,
               joinDate: otherUserProfile.createdAt
                 ? new Date(otherUserProfile.createdAt).toLocaleDateString('es-ES', {
                     year: 'numeric',
@@ -180,6 +180,9 @@ export default function ProfilePage() {
         const videoService = new VideoService()
         const videos = await videoService.getVideosByUser(userId)
         setUserVideos(videos)
+        // No public profile yet (they haven't signed in recently): use the name on their videos
+        const name = videos[0]?.uploaderName
+        if (name) setProfileData(p => (p.name === defaultProfile.name ? { ...p, name } : p))
       } catch {
         setVideosError('Error al cargar los videos')
       } finally {
@@ -697,7 +700,9 @@ export default function ProfilePage() {
                       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
                         <div className='text-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/30 dark:to-blue-900/30 rounded-lg'>
                           <div className='text-2xl font-bold text-blue-600'>
-                            {formatNumber(profileData.totalViews)}
+                            {formatNumber(
+                              userVideos.reduce((sum, v) => sum + (v.viewCount || 0), 0)
+                            )}
                           </div>
                           <div className='text-sm text-blue-600/70'>Vistas Totales</div>
                         </div>
@@ -711,7 +716,7 @@ export default function ProfilePage() {
 
                         <div className='text-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/30 dark:to-purple-900/30 rounded-lg'>
                           <div className='text-2xl font-bold text-purple-600'>
-                            {profileData.videoCount}
+                            {userVideos.length}
                           </div>
                           <div className='text-sm text-purple-600/70'>Videos</div>
                         </div>

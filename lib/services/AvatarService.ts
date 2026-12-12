@@ -4,6 +4,7 @@ import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'fire
 
 import app from '@/lib/firebase'
 import { FirebaseRepository } from '@/lib/repositories/FirebaseRepository'
+import { savePublicProfile } from '@/lib/services/PublicProfileService'
 import { setUserProfile } from '@/lib/store/slices/authSlice'
 import { IAvatarService, AvatarUploadResult } from '@/lib/types'
 import { UserProfile } from '@/lib/types/entities/user'
@@ -50,6 +51,7 @@ export class AvatarService implements IAvatarService {
 
       // Actualizar perfil en Firestore usando el repositorio
       await this.userRepository.update(userId, { photoURL: downloadURL })
+      await savePublicProfile(userId, { photoURL: downloadURL })
 
       // Actualizar perfil en Firebase Auth
       const auth = getAuth()
@@ -103,6 +105,7 @@ export class AvatarService implements IAvatarService {
 
       // Actualizar perfil en Firestore usando el repositorio
       await this.userRepository.update(userId, { photoURL: null })
+      await savePublicProfile(userId, { photoURL: null })
 
       // Actualizar perfil en Firebase Auth
       const auth = getAuth()

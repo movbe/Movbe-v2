@@ -1,4 +1,4 @@
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import fs from 'fs/promises'
 import path from 'path'
 
@@ -23,7 +23,9 @@ export function getR2Endpoint(): string {
   const raw = process.env.R2_ACCOUNT_ID?.trim() ?? ''
   // Also accept the "S3 API" URL copied from the bucket's settings page,
   // e.g. https://<account>.us.r2.cloudflarestorage.com/<bucket>
-  const fromUrl = raw.match(/^(?:https?:\/\/)?([0-9a-f]{32})(?:\.([a-z]+))?\.r2\.cloudflarestorage\.com/i)
+  const fromUrl = raw.match(
+    /^(?:https?:\/\/)?([0-9a-f]{32})(?:\.([a-z]+))?\.r2\.cloudflarestorage\.com/i
+  )
   const accountId = fromUrl ? fromUrl[1] : raw
   const jurisdiction = (process.env.R2_JURISDICTION?.trim() || fromUrl?.[2] || '').toLowerCase()
   return jurisdiction
@@ -43,6 +45,27 @@ function getR2Client(): S3Client {
     })
   }
   return s3Client
+}
+
+/**
+ * Deletes a file previously returned by uploadPreviewAsset. URLs that aren't ours (e.g. a
+ * YouTube thumbnail used as a fallback) and files already gone are ignored.
+ */
+export async function deletePreviewAsset(url: string): Promise<void> {
+  const baseUrl = process.env.R2_PUBLIC_URL?.replace(/\/+$/, '')
+  if (baseUrl && url.startsWith(`${baseUrl}/`)) {
+    if (!isR2Configured()) throw new Error('R2 is not configured; cannot delete stored files')
+    const key = url.slice(baseUrl.length + 1)
+    await getR2Client().send(
+      new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key })
+    )
+    return
+  }
+  if (url.startsWith('/previews/')) {
+    const baseDir = path.resolve(process.cwd(), 'public', 'previews')
+    const localPath = path.resolve(baseDir, url.slice('/previews/'.length))
+    if (localPath.startsWith(`${baseDir}${path.sep}`)) await fs.rm(localPath, { force: true })
+  }
 }
 
 /**

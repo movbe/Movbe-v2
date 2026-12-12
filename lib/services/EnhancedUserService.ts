@@ -8,7 +8,9 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 import { db } from '../firebase/config'
 import { FirebaseErrorHandler } from '../firebase/errors'
-import { UserProfile, UserSettings } from '../types/entities/user'
+import { PublicProfile, UserProfile, UserSettings } from '../types/entities/user'
+
+import { getPublicProfile, savePublicProfile } from './PublicProfileService'
 
 export class EnhancedUserService {
   async createOrUpdateUser(user: User): Promise<UserProfile | null> {
@@ -23,12 +25,15 @@ export class EnhancedUserService {
         const updateData = {
           lastLoginAt: now.toISOString(),
           email: user.email,
-          displayName: user.displayName || null,
+          // The name saved in Settings wins over the one from the sign-in provider
+          displayName: userSnap.data().displayName || user.displayName || null,
           photoURL: user.photoURL || null,
         }
 
         await updateDoc(userRef, updateData)
-        return { ...userSnap.data(), ...updateData } as UserProfile
+        const profile = { ...userSnap.data(), ...updateData } as UserProfile
+        await savePublicProfile(user.uid, profile)
+        return profile
       } else {
         const userData: UserProfile = {
           uid: user.uid,
@@ -46,6 +51,7 @@ export class EnhancedUserService {
         }
 
         await setDoc(userRef, userData)
+        await savePublicProfile(user.uid, userData)
         return userData
       }
     } catch (error) {
@@ -55,25 +61,16 @@ export class EnhancedUserService {
     }
   }
 
-  async getUserById(uid: string): Promise<UserProfile | null> {
-    try {
-      const userRef = doc(db, 'users', uid)
-      const userSnap = await getDoc(userRef)
-
-      if (userSnap.exists()) {
-        return userSnap.data() as UserProfile
-      }
-      return null
-    } catch {
-      // Error handling - return null on failure
-      return null
-    }
+  /** Another user's public profile; private data is only readable by its owner. */
+  async getUserById(uid: string): Promise<PublicProfile | null> {
+    return getPublicProfile(uid)
   }
 
   async updateUserProfile(uid: string, updates: Partial<UserProfile>): Promise<boolean> {
     try {
       const userRef = doc(db, 'users', uid)
       await updateDoc(userRef, updates)
+      await savePublicProfile(uid, updates)
       return true
     } catch {
       // Error handling - throw error to caller

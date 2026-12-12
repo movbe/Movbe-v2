@@ -5,22 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DeleteAccountDialog } from '@/components/DeleteAccountDialog'
 import HeaderDynamic from '@/components/HeaderDynamic'
 import { PageTransition } from '@/components/PageTransition'
 import PasswordChangeModal from '@/components/PasswordChangeModal'
 import Sidebar from '@/components/Sidebar'
 import TwoFactorSetup from '@/components/TwoFactorSetup'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -273,25 +263,6 @@ export default function SettingsPage() {
       throw error
     } finally {
       setPasswordChangeLoading(false)
-    }
-  }
-
-  const handleDeleteAccount = async () => {
-    if (!user) return
-
-    try {
-      // Aquí implementarías la lógica de eliminación de cuenta
-      toast({
-        title: t('settings.accountDeleted'),
-        description: t('settings.accountDeletedSuccess'),
-      })
-      router.push('/')
-    } catch {
-      toast({
-        title: t('common.error'),
-        description: t('settings.accountDeleteError'),
-        variant: 'destructive',
-      })
     }
   }
 
@@ -747,31 +718,7 @@ export default function SettingsPage() {
                         {t('settings.deleteAccountDescription')}
                       </p>
                     </div>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant='destructive'>
-                          <Trash2 className='h-4 w-4 mr-2' />
-                          {t('common.delete')}
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>{t('settings.deleteConfirmTitle')}</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            {t('settings.deleteConfirmDescription')}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={handleDeleteAccount}
-                            className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                          >
-                            {t('settings.confirmDeleteAccount')}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <DeleteAccountDialog user={user} />
                   </div>
                 </CardContent>
               </Card>
