@@ -8,6 +8,7 @@ import {
   type PlanTier,
   type ShareTone,
 } from '@/lib/shares/quotas'
+import { getEffectivePlanTier } from '@/lib/billing/store'
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server'
 
 /**
@@ -606,13 +607,8 @@ export async function getUserShareQuotaStatus(userId?: string | null): Promise<S
     }
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('plan_tier')
-    .eq('id', userId)
-    .maybeSingle()
-
-  const planTier = (profile?.plan_tier as PlanTier) || 'free'
+  // Manual profile tier, own Mercado Pago subscription, or team Business seat
+  const planTier: PlanTier = await getEffectivePlanTier(userId)
   const quota = getPlanQuota(planTier)
 
   const monthStart = new Date()

@@ -281,6 +281,18 @@ function SharePageInner() {
             </Card>
           )}
 
+          {user && plan && !plan.canCreateShare && (
+            <div className='flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm'>
+              <span>
+                Usaste tus {plan.monthlyLimit} videos con voz de este mes. Mejora tu plan para
+                seguir compartiendo.
+              </span>
+              <Button asChild size='sm'>
+                <Link href='/pricing'>Ver planes</Link>
+              </Button>
+            </div>
+          )}
+
           {parentShareId && (
             <div className='rounded-lg border border-primary/40 bg-primary/5 px-4 py-3 text-sm'>
               Estás re-compartiendo: tu nota de voz se sumará a la cadena de voces de este video.
@@ -356,7 +368,11 @@ function SharePageInner() {
 
                 {features && !features.voiceLibraryEnabled && (
                   <p className='text-xs text-muted-foreground'>
-                    Voice Library (guardar intros reutilizables) disponible desde el plan Pro.
+                    Voice Library (guardar intros reutilizables) disponible desde el plan{' '}
+                    <Link href='/pricing' className='underline'>
+                      Pro
+                    </Link>
+                    .
                   </p>
                 )}
 
@@ -455,7 +471,11 @@ function SharePageInner() {
                 ) : (
                   features && (
                     <p className='text-xs text-muted-foreground'>
-                      Botón CTA (agendar, pagar, comprar) disponible en el plan Business.
+                      Botón CTA (agendar, pagar, comprar) disponible en el plan{' '}
+                      <Link href='/pricing' className='underline'>
+                        Business
+                      </Link>
+                      .
                     </p>
                   )
                 )}
@@ -504,7 +524,11 @@ function SharePageInner() {
                 ) : (
                   features && (
                     <p className='text-xs text-muted-foreground'>
-                      Previews que expiran o se ven una sola vez: plan Enterprise.
+                      Previews que expiran o se ven una sola vez: plan{' '}
+                      <Link href='/pricing' className='underline'>
+                        Enterprise
+                      </Link>
+                      .
                     </p>
                   )
                 )}
