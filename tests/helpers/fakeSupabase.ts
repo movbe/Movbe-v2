@@ -13,6 +13,13 @@ const DEFAULTS: Record<string, () => Row> = {
     next_plan_tier: null,
     next_seats: null,
   }),
+  profiles: () => ({
+    role: 'normal',
+    age_verified: false,
+    date_of_birth: null,
+    cover_image_url: null,
+    notification_settings: {},
+  }),
   team_invites: () => ({
     used_by: null,
     used_at: null,
@@ -24,6 +31,15 @@ const DEFAULTS: Record<string, () => Row> = {
 export class FakeSupabase {
   tables: Record<string, Row[]> = {}
   private clock = 0
+  deletedLogins: string[] = []
+  auth = {
+    admin: {
+      deleteUser: async (id: string) => {
+        this.deletedLogins.push(id)
+        return { error: null }
+      },
+    },
+  }
 
   rows(table: string): Row[] {
     return (this.tables[table] ??= [])
@@ -73,9 +89,13 @@ export class FakeSupabase {
         run = () => [this.insertRow(table, row)]
         return q
       },
-      upsert: (row: Row, { onConflict }: { onConflict: string }) => {
+      upsert: (
+        row: Row,
+        { onConflict, ignoreDuplicates }: { onConflict: string; ignoreDuplicates?: boolean }
+      ) => {
         run = () => {
           const found = this.rows(table).find(r => r[onConflict] === row[onConflict])
+          if (found && ignoreDuplicates) return []
           return [found ? Object.assign(found, row) : this.insertRow(table, row)]
         }
         return q

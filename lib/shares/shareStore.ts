@@ -12,7 +12,7 @@ import { getEffectivePlanTier } from '@/lib/billing/store'
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server'
 
 /**
- * Users authenticate with Firebase, so Supabase is accessed only server-side with the
+ * Browsers never query the database: it is accessed only server-side with the
  * service role (RLS has no anon policies). Returns null in local dev without Supabase,
  * which switches to the JSON file store below.
  */
@@ -29,7 +29,7 @@ export function isLocalStoreMode(): boolean {
 }
 
 /**
- * Makes sure a profiles row exists for a Firebase user (shares/templates reference it).
+ * Makes sure a profiles row exists for a signed-in user (shares/templates reference it).
  * Never overwrites an existing row, so plan_tier is preserved.
  */
 export async function ensureProfile(user: {

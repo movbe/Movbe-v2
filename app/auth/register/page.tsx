@@ -1,12 +1,5 @@
 'use client'
 
-import {
-  createUserWithEmailAndPassword,
-  updateProfile,
-  GoogleAuthProvider,
-  signInWithPopup,
-  sendEmailVerification,
-} from 'firebase/auth'
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -27,8 +20,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { auth, getFirebaseErrorMessage } from '@/lib/firebase'
-import { UserService } from '@/lib/services/UserService'
+import { authErrorMessage, signInWithGoogle, signUp } from '@/lib/auth/session'
 import { Validator } from '@/lib/utils/validation'
 import { authRateLimiter, getUserIdentifier, formatTimeRemaining } from '@/lib/utils/rateLimiter'
 
@@ -43,7 +35,6 @@ export default function RegisterPage() {
   const [passwordError, setPasswordError] = useState('')
   const [showPasswordRequirements, setShowPasswordRequirements] = useState(false)
   const router = useRouter()
-  const userService = new UserService()
 
   // Función para calcular la edad
   const calculateAge = (birthDateStr: string) => {
@@ -113,7 +104,6 @@ export default function RegisterPage() {
       const password = formData.get('password') as string
       const birthDate = formData.get('birthDate') as string
       const termsAccepted = formData.get('terms') === 'on'
-      const displayName = `${firstName} ${lastName}`
 
       // Calcular si el usuario es mayor de 18 años
       const age = calculateAge(birthDate)
@@ -125,34 +115,21 @@ export default function RegisterPage() {
         return
       }
 
-      // Validar contraseña antes de enviar a Firebase
+      // Validar contraseña antes de enviarla
       const passwordValidation = Validator.passwordStrength(password)
       if (passwordValidation) {
         setError(passwordValidation)
         return
       }
 
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password)
-      const user = userCredential.user
-
-      if (displayName && user) {
-        await updateProfile(user, { displayName })
-      }
-
-      // Save user profile and terms acceptance using UserService
-      await userService.createUserProfile(user.uid, {
+      await signUp({
         email,
-        displayName,
+        password,
         firstName,
         lastName,
-        termsAccepted,
-        photoURL: user.photoURL,
         dateOfBirth: birthDate,
-        isAdult,
+        termsAccepted,
       })
-
-      // Send email verification
-      await sendEmailVerification(user)
       setSuccess(t('auth.accountCreatedSuccess'))
 
       // Clear rate limit on successful registration
@@ -163,7 +140,7 @@ export default function RegisterPage() {
       // Record failed attempt for rate limiting
       authRateLimiter.recordAttempt(userIdentifier)
 
-      setError(getFirebaseErrorMessage(error))
+      setError(authErrorMessage(error))
     } finally {
       setIsLoading(false)
     }
@@ -173,30 +150,9 @@ export default function RegisterPage() {
     setIsLoading(true)
     setError('')
     try {
-      const provider = new GoogleAuthProvider()
-      provider.setCustomParameters({
-        prompt: 'select_account',
-      })
-      const result = await signInWithPopup(auth, provider)
-
-      // Check if this is a new user or existing user without age verification
-      const { EnhancedUserService } = await import('@/lib/services/EnhancedUserService')
-      const userService = new EnhancedUserService()
-      const userProfile = await userService.createOrUpdateUser(result.user)
-
-      if (!userProfile?.ageVerified) {
-        // Redirect directly to age verification
-        router.push('/auth/verify-age')
-      } else if (userProfile.ageVerified && userProfile.isAdult === false) {
-        // User is underage
-        router.push('/auth/login?error=underage')
-      } else {
-        // User is verified and adult, go to home
-        router.push('/')
-      }
+      await signInWithGoogle() // Leaves the page; the login page finishes the sign-in
     } catch (error) {
-      setError(getFirebaseErrorMessage(error))
-    } finally {
+      setError(authErrorMessage(error))
       setIsLoading(false)
     }
   }

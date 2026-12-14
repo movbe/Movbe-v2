@@ -33,11 +33,13 @@ export function getR2Endpoint(): string {
     : `https://${accountId}.r2.cloudflarestorage.com`
 }
 
-function getR2Client(): S3Client {
+export function getR2Client(): S3Client {
   if (!s3Client) {
     s3Client = new S3Client({
       region: 'auto',
       endpoint: getR2Endpoint(),
+      // The default adds a checksum browsers can't send with a signed upload link
+      requestChecksumCalculation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId: process.env.R2_ACCESS_KEY_ID!,
         secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,

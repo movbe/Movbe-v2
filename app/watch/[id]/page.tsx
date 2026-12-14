@@ -1,13 +1,13 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 
-import { VideoService } from '@/lib/services/VideoService'
+import { getVideo, listPublicVideos } from '@/lib/videos/store'
 
 import WatchPageClient from './WatchPageClient'
 import WatchPageSkeleton from './WatchPageSkeleton'
 
-// Add ISR revalidation for video data (5 minutes)
-export const revalidate = 300
+// New videos, edits and counters show right away
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,
@@ -16,8 +16,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params
   try {
-    const videoService = new VideoService()
-    const video = await videoService.getVideoById(id)
+    const video = await getVideo(id)
 
     if (!video) {
       return {
@@ -62,11 +61,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
 
 async function WatchPageContent({ id }: { id: string }) {
   try {
-    const videoService = new VideoService()
-    const [video, allVideos] = await Promise.all([
-      videoService.getVideoById(id),
-      videoService.getPublicVideos(10),
-    ])
+    const [video, allVideos] = await Promise.all([getVideo(id), listPublicVideos(10)])
 
     const recommendedVideos = allVideos.filter(v => v.id !== id)
 

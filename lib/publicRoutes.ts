@@ -8,6 +8,7 @@ const PUBLIC_PATHS = new Set([
   '/auth/login',
   '/auth/register',
   '/auth/recovery',
+  '/auth/reset',
   '/auth/verify-age',
   '/auth/logout',
   '/terms',

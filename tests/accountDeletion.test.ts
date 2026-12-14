@@ -14,12 +14,15 @@ vi.mock('@/lib/billing/service', () => ({ stopAllCharges: mocks.stopAllCharges }
 vi.mock('@/lib/storage/r2', () => ({
   deletePreviewAsset: async (url: string) => void removed.push(url),
 }))
+vi.mock('@/lib/storage/uploads', () => ({
+  deleteUserUploads: async (uid: string) => void removed.push(`${uid}-uploads`),
+}))
 vi.mock('@/lib/utils/apiRateLimit', () => ({
   checkRateLimit: async () => ({ allowed: true }),
   rateLimitHeaders: () => ({}),
-  RATE_LIMITS: { billingUser: {} },
+  RATE_LIMITS: { accountDelete: {} },
 }))
-vi.mock('@/lib/auth/verifyFirebaseToken', () => ({
+vi.mock('@/lib/auth/requestUser', () => ({
   getRequestUser: async (req: NextRequest) =>
     req.headers.get('authorization')
       ? {
@@ -79,8 +82,9 @@ describe('DELETE /api/v1/account', () => {
   it("deletes every file and row of the user and nobody else's", async () => {
     expect((await call()).status).toBe(200)
     expect(mocks.stopAllCharges).toHaveBeenCalledWith('ana')
-    expect(removed).toHaveLength(60 * 2 + 1 + 1)
+    expect(removed).toHaveLength(60 * 2 + 1 + 1 + 1)
     expect(removed.every(url => url.startsWith('ana-'))).toBe(true)
+    expect(db.deletedLogins).toEqual(['ana'])
     for (const table of ['profiles', 'shares', 'audio_templates', 'waitlist']) {
       expect(db.rows(table), table).toHaveLength(1)
     }
@@ -91,6 +95,7 @@ describe('DELETE /api/v1/account', () => {
     mocks.stopAllCharges.mockRejectedValue(new Error('Mercado Pago down'))
     expect((await call()).status).toBe(500)
     expect(removed).toHaveLength(0)
+    expect(db.deletedLogins).toEqual([])
     expect(db.rows('profiles')).toHaveLength(2)
   })
 })

@@ -20,7 +20,8 @@ export interface Video {
   tags: string[]
 }
 
-export interface FirestoreVideo {
+/** A video as the API returns it. Dates are ISO strings. */
+export interface VideoRecord {
   id: string
   title: string
   description: string
@@ -37,16 +38,14 @@ export interface FirestoreVideo {
   dislikeCount: number
   language: string
   status: 'published' | 'processing' | 'draft'
-  uploadDate: FirestoreTimestamp | string
+  uploadDate: string
   likeCount: number
-  publishedAt: FirestoreTimestamp | string
+  publishedAt: string
   duration: number
   viewCount: number
   rating?: number
   ratingCount?: number
 }
-
-import { FirestoreTimestamp } from '../common/firebase'
 
 export interface VideoCreator {
   id: string
@@ -66,6 +65,13 @@ export interface VideoInteraction {
   rating: number
   watchTime: number
   lastWatched: Date
+}
+
+/** The signed-in user's own reaction to a video */
+export interface VideoInteractionState {
+  /** true = like, false = dislike, null = neither */
+  isLike: boolean | null
+  rating: number | null
 }
 
 export interface FilterOptions {

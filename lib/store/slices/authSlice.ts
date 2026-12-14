@@ -1,11 +1,12 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit'
-import { User } from 'firebase/auth'
+import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit'
 
-import { EnhancedUserService } from '@/lib/services/EnhancedUserService'
+import type { AppUser, AuthState as Identity } from '@/lib/auth/session'
+import { getMyAccount } from '@/lib/services/AccountService'
 import { UserProfile } from '@/lib/types/entities/user'
 
 interface AuthState {
-  user: User | null
+  user: AppUser | null
+  needsSecondFactor: boolean
   userProfile: UserProfile | null
   loading: boolean
   error: string | null
@@ -13,70 +14,41 @@ interface AuthState {
 
 const initialState: AuthState = {
   user: null,
+  needsSecondFactor: false,
   userProfile: null,
   loading: true,
   error: null,
 }
 
-const serializeUserProfile = (profile: UserProfile): UserProfile => {
-  const toISOString = (timestamp: unknown): string | null => {
-    if (!timestamp) return null
-    if (timestamp && typeof timestamp === 'object' && 'toDate' in timestamp) {
-      return (timestamp as { toDate: () => Date }).toDate().toISOString()
-    }
-    if (timestamp instanceof Date) return timestamp.toISOString()
-    if (typeof timestamp === 'string') return timestamp
-    return null
-  }
-
-  return {
-    uid: profile.uid,
-    email: profile.email,
-    displayName: profile.displayName,
-    photoURL: profile.photoURL,
-    coverImageURL: profile.coverImageURL,
-    role: profile.role,
-    ageVerified: profile.ageVerified,
-    isAdult: profile.isAdult,
-    dateOfBirth: toISOString(profile.dateOfBirth),
-    createdAt: toISOString(profile.createdAt) || '',
-    lastLoginAt: toISOString(profile.lastLoginAt) || '',
-    subscriberCount: profile.subscriberCount,
-    videoCount: profile.videoCount,
-    totalViews: profile.totalViews,
-  }
-}
-
 export const refreshUserProfile = createAsyncThunk(
   'auth/refreshUserProfile',
-  async (user: User) => {
-    const userService = new EnhancedUserService()
-    const profile = await userService.createOrUpdateUser(user)
-    return profile ? (serializeUserProfile(profile) as UserProfile) : null
-  }
+  async () => (await getMyAccount()).profile
 )
+
+/** The profile's name and photo win over the ones from sign-up or Google. */
+function applyProfile(state: AuthState, profile: UserProfile | null) {
+  state.userProfile = profile
+  if (state.user && profile) {
+    state.user.displayName = profile.displayName
+    state.user.photoURL = profile.photoURL
+  }
+}
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    setUser: (state, action: PayloadAction<User | null>) => {
-      state.user = action.payload
-      if (!action.payload) {
+    setIdentity: (state, action: PayloadAction<Identity>) => {
+      // Same person (e.g. a renewed token): keep the object, so pages don't reload
+      if (state.user?.uid !== action.payload.user?.uid) state.user = action.payload.user
+      state.needsSecondFactor = action.payload.needsSecondFactor
+      if (!action.payload.user) {
         state.userProfile = null
+        state.loading = false
       }
     },
     setUserProfile: (state, action: PayloadAction<UserProfile | null>) => {
-      state.userProfile = action.payload
-    },
-    setLoading: (state, action: PayloadAction<boolean>) => {
-      state.loading = action.payload
-    },
-    setError: (state, action: PayloadAction<string | null>) => {
-      state.error = action.payload
-    },
-    clearError: state => {
-      state.error = null
+      applyProfile(state, action.payload)
     },
   },
   extraReducers: builder => {
@@ -87,8 +59,8 @@ const authSlice = createSlice({
       })
       .addCase(refreshUserProfile.fulfilled, (state, action) => {
         state.loading = false
-        state.userProfile = action.payload
-        state.error = null
+        // Ignore the answer if they signed out meanwhile
+        if (state.user?.uid === action.payload.uid) applyProfile(state, action.payload)
       })
       .addCase(refreshUserProfile.rejected, (state, action) => {
         state.loading = false
@@ -97,5 +69,5 @@ const authSlice = createSlice({
   },
 })
 
-export const { setUser, setUserProfile, setLoading, setError, clearError } = authSlice.actions
+export const { setIdentity, setUserProfile } = authSlice.actions
 export default authSlice.reducer

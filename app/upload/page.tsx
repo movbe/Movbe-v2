@@ -118,11 +118,7 @@ export default function UploadPage() {
         title,
         description,
         file: selectedFile,
-        userId: user.uid,
-        userName: userProfile.displayName || 'Usuario',
-        category: category,
-        tags: [],
-        visibility: 'public',
+        category,
       }
 
       const videoId = await videoService.uploadVideo(videoData, (progress: VideoUploadProgress) => {
@@ -135,18 +131,6 @@ export default function UploadPage() {
           })
         )
       })
-
-      // Generar y subir thumbnail
-      try {
-        const thumbnailDataURL = await videoService.generateThumbnail(selectedFile)
-        const thumbnailURL = await videoService.uploadThumbnail(thumbnailDataURL, user.uid, videoId)
-
-        // Actualizar video con thumbnail
-        await videoService.updateVideo(videoId, { thumbnailURL })
-      } catch {
-        // Thumbnail generation is optional, continue without it
-        trackCustomEvent('thumbnail_generation_failed', 'Upload', videoId)
-      }
 
       trackUpload('complete', Math.round(selectedFile.size / (1024 * 1024)))
       trackCustomEvent('video_uploaded', 'Upload', videoId, 1)
@@ -167,17 +151,14 @@ export default function UploadPage() {
     } catch (error: unknown) {
       trackUpload('error')
       const errorMessage = error instanceof Error ? error.message : 'unknown_error'
-      const errorCode =
-        error && typeof error === 'object' && 'code' in error ? String(error.code) : errorMessage
       trackCustomEvent('upload_error', 'Upload', errorMessage)
       // eslint-disable-next-line no-console
       console.error('Video upload failed:', error)
 
-      // Include the Firebase error code so failures can be diagnosed without devtools
       toast({
         variant: 'destructive',
         title: t('upload.uploadError'),
-        description: `${t('upload.uploadErrorDescription')} (${errorCode})`,
+        description: `${t('upload.uploadErrorDescription')} (${errorMessage})`,
         action: (
           <div className='flex items-center text-red-600'>
             <AlertCircle className='h-4 w-4' />

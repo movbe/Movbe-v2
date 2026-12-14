@@ -1,6 +1,5 @@
 'use client'
 
-import { signOut } from 'firebase/auth'
 import { Bell, Menu, Mic, Search, Upload, User, BarChart3, Settings } from 'lucide-react'
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
@@ -20,7 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { canViewAnalytics } from '@/lib/auth/permissions'
-import { auth } from '@/lib/firebase'
+import { signOut } from '@/lib/auth/session'
 import { useSearch } from '@/lib/hooks/useSearch'
 import { useAppSelector } from '@/lib/store/hooks'
 
@@ -47,7 +46,7 @@ export default function HeaderDesktop({
 
   const handleLogout = async () => {
     try {
-      await signOut(auth)
+      await signOut()
     } catch {
       // Error handled silently
     }

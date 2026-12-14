@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
+import { getRequestUser } from '@/lib/auth/requestUser'
 import { suggestFragments } from '@/lib/shares/fragmentSuggester'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { isLocalStoreMode } from '@/lib/shares/shareStore'

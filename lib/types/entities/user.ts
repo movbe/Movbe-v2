@@ -6,20 +6,12 @@ export interface UserProfile {
   coverImageURL?: string | null
   role: string
   ageVerified: boolean
+  isAdult: boolean
   dateOfBirth: string | null
   createdAt: string
-  lastLoginAt: string
-  subscriberCount: number
-  videoCount: number
-  totalViews: number
-  firstName?: string
-  lastName?: string
-  termsAccepted?: boolean
-  termsAcceptedAt?: string
-  isAdult?: boolean
 }
 
-/** What other people can see (`publicProfiles`); everything else in UserProfile is private. */
+/** What other people can see (`GET /api/v1/channels/:id`); everything else in UserProfile is private. */
 export interface PublicProfile {
   uid: string
   displayName: string | null

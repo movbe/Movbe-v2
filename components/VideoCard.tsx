@@ -8,7 +8,6 @@ import Image from 'next/image'
 import { NavigationLink } from '@/components/NavigationLink'
 import StarRating from '@/components/StarRating'
 import { Video } from '@/lib/services/VideoService'
-import { FirebaseTimestamp, toSafeDate } from '@/lib/types/common/firebase'
 
 interface VideoCardProps {
   video: Video
@@ -31,16 +30,13 @@ export default function VideoCard({
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60)
-    const remainingSeconds = seconds % 60
+    const remainingSeconds = Math.floor(seconds % 60)
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
   }
 
-  const getTimeAgo = (date: unknown) => {
+  const getTimeAgo = (date: string) => {
     if (!date) return 'Hace un momento'
-
-    // Ensure we have a valid date to convert
-    const publishDate = toSafeDate(date as FirebaseTimestamp)
-    return formatDistanceToNow(publishDate, { addSuffix: true, locale: es })
+    return formatDistanceToNow(new Date(date), { addSuffix: true, locale: es })
   }
 
   return (

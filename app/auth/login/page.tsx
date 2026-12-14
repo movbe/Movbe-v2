@@ -1,11 +1,5 @@
 'use client'
 
-import {
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
-  MultiFactorError,
-} from 'firebase/auth'
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -24,16 +18,16 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { auth, getFirebaseErrorMessage } from '@/lib/firebase'
+import { authErrorMessage, signIn, signInWithGoogle, signOut } from '@/lib/auth/session'
 import { useAnalytics } from '@/lib/hooks/useAnalytics'
+import { useAppSelector } from '@/lib/store/hooks'
 import TwoFactorVerification from '@/components/TwoFactorVerification'
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [show2FA, setShow2FA] = useState(false)
-  const [multiFactorError, setMultiFactorError] = useState<MultiFactorError | null>(null)
+  const { user, userProfile, needsSecondFactor, loading } = useAppSelector(state => state.auth)
   const router = useRouter()
   const searchParams = useSearchParams()
   const { trackPage, trackAuth, trackInteraction, trackAppError } = useAnalytics()
@@ -41,6 +35,19 @@ export default function LoginPage() {
   useEffect(() => {
     trackPage('Login Page')
   }, [trackPage])
+
+  // Runs after a password sign-in, the two-step code, and the return from Google
+  useEffect(() => {
+    if (loading || !user || !userProfile) return
+    router.replace(userProfile.ageVerified ? '/' : '/auth/verify-age')
+  }, [loading, user, userProfile, router])
+
+  useEffect(() => {
+    // Supabase returns failed Google sign-ins and expired email links in the URL fragment
+    const params = new URLSearchParams(window.location.hash.slice(1))
+    const code = params.get('error_code') || params.get('error')
+    if (code) setError(authErrorMessage({ code }))
+  }, [])
 
   useEffect(() => {
     const errorParam = searchParams?.get('error')
@@ -64,30 +71,12 @@ export default function LoginPage() {
       const email = formData.get('email') as string
       const password = formData.get('password') as string
 
-      const userCredential = await signInWithEmailAndPassword(auth, email, password)
-
-      if (!userCredential.user.emailVerified) {
-        setError(
-          'Debes verificar tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada.'
-        )
-        trackAppError('email_not_verified', 'login_form')
-        await auth.signOut() // Sign out the unverified user
-        return
-      }
-
-      trackAuth('login', 'email')
-      router.push('/')
+      const { needsSecondFactor: codeNeeded } = await signIn(email, password)
+      trackAuth(codeNeeded ? '2fa_required' : 'login', 'email')
     } catch (error: unknown) {
-      if ((error as { code?: string }).code === 'auth/multi-factor-auth-required') {
-        // Track 2FA required event
-        trackAuth('2fa_required', 'email')
-        setMultiFactorError(error as MultiFactorError)
-        setShow2FA(true)
-        setError('')
-      } else {
-        trackAppError(`login_error: ${getFirebaseErrorMessage(error)}`, 'login_form')
-        setError(getFirebaseErrorMessage(error))
-      }
+      const message = authErrorMessage(error)
+      trackAppError(`login_error: ${message}`, 'login_form')
+      setError(message)
     } finally {
       setIsLoading(false)
     }
@@ -97,73 +86,23 @@ export default function LoginPage() {
     setIsLoading(true)
     setError('')
     trackInteraction('click', 'google_login_button')
-
     try {
-      const provider = new GoogleAuthProvider()
-      provider.setCustomParameters({
-        prompt: 'select_account',
-      })
-      const result = await signInWithPopup(auth, provider)
-
-      // Check if this is a new user or existing user without age verification
-      const { EnhancedUserService } = await import('@/lib/services/EnhancedUserService')
-      const userService = new EnhancedUserService()
-      const userProfile = await userService.createOrUpdateUser(result.user)
-
-      if (!userProfile?.ageVerified) {
-        trackAuth('login', 'google_new_user')
-        // Redirect directly to age verification
-        router.push('/auth/verify-age')
-      } else if (userProfile.ageVerified && userProfile.isAdult === false) {
-        trackAppError('underage_google_login', 'google_login')
-        // User is underage
-        router.push('/auth/login?error=underage')
-      } else {
-        trackAuth('login', 'google')
-        // User is verified and adult, go to home
-        router.push('/')
-      }
-    } catch (error: unknown) {
-      // Check if it's a multi-factor error for Google login too
-      if ((error as { code?: string }).code === 'auth/multi-factor-auth-required') {
-        // Track 2FA required event for Google login
-        trackAuth('2fa_required', 'google')
-        setMultiFactorError(error as MultiFactorError)
-        setShow2FA(true)
-        setError('')
-      } else {
-        trackAppError(`google_login_error: ${getFirebaseErrorMessage(error)}`, 'google_login')
-        setError(getFirebaseErrorMessage(error))
-      }
-    } finally {
+      await signInWithGoogle() // Leaves the page; the login page finishes the sign-in
+    } catch (error) {
+      setError(authErrorMessage(error))
       setIsLoading(false)
     }
   }
 
-  const handle2FASuccess = () => {
-    setShow2FA(false)
-    setMultiFactorError(null)
-    // Track successful 2FA verification
-    trackAuth('login', '2fa_verified')
-    router.push('/')
-  }
-
-  const handle2FACancel = () => {
-    setShow2FA(false)
-    setMultiFactorError(null)
-    // Track 2FA cancellation
-    trackAuth('2fa_cancelled', 'user_action')
-    setError('Verificación de 2FA cancelada')
-  }
-
-  // If 2FA verification is needed, show that component
-  if (show2FA && multiFactorError) {
+  if (needsSecondFactor) {
     return (
       <div className='min-h-screen bg-muted/50 p-2 sm:p-4 flex items-center justify-center'>
         <TwoFactorVerification
-          error={multiFactorError}
-          onSuccess={handle2FASuccess}
-          onCancel={handle2FACancel}
+          onSuccess={() => trackAuth('login', '2fa_verified')}
+          onCancel={() => {
+            trackAuth('2fa_cancelled', 'user_action')
+            signOut().catch(() => {})
+          }}
         />
       </div>
     )

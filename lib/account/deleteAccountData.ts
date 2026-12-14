@@ -1,7 +1,8 @@
-import type { VerifiedFirebaseUser } from '@/lib/auth/verifyFirebaseToken'
+import type { VerifiedUser } from '@/lib/auth/requestUser'
 import { stopAllCharges } from '@/lib/billing/service'
 import type { ShareAssets } from '@/lib/shares/shareStore'
 import { deletePreviewAsset } from '@/lib/storage/r2'
+import { deleteUserUploads } from '@/lib/storage/uploads'
 import { getSupabaseAdminClient } from '@/lib/supabase/server'
 
 const PAGE_SIZE = 50
@@ -22,12 +23,13 @@ function check(error: { message: string } | null): void {
 }
 
 /**
- * Deletes what the server holds about a user: subscriptions (cancelled in Mercado Pago
- * first), voice notes and previews in storage, shares, team and profile.
+ * Deletes a user for good: subscriptions (cancelled in Mercado Pago first), voice notes,
+ * videos and images in storage, shares, team, profile and finally the sign-in itself.
  *
- * Files go before the rows that point at them, so a failed run can simply be repeated.
+ * Files go before the rows that point at them and the sign-in goes last, so after a failure
+ * the user can still sign in and simply try again.
  */
-export async function deleteAccountData(user: VerifiedFirebaseUser): Promise<void> {
+export async function deleteAccountData(user: VerifiedUser): Promise<void> {
   const db = getSupabaseAdminClient()
   if (!db) return // Local dev without Supabase
 
@@ -71,6 +73,9 @@ export async function deleteAccountData(user: VerifiedFirebaseUser): Promise<voi
   if (user.email && user.emailVerified) {
     check((await db.from('waitlist').delete().eq('email', user.email.toLowerCase())).error)
   }
-  // Team, memberships, invites and subscription rows are removed with the profile
+  await deleteUserUploads(user.uid)
+
+  // Videos, comments, likes, followers, team, invites and plan rows go with the profile
   check((await db.from('profiles').delete().eq('id', user.uid)).error)
+  check((await db.auth.admin.deleteUser(user.uid)).error)
 }

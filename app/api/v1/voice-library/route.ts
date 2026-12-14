@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
+import { getRequestUser } from '@/lib/auth/requestUser'
 import {
   ensureProfile,
   getUserShareQuotaStatus,

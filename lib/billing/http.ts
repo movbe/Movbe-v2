@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getRequestUser, type VerifiedFirebaseUser } from '@/lib/auth/verifyFirebaseToken'
+import { getRequestUser, type VerifiedUser } from '@/lib/auth/requestUser'
 import { isMercadoPagoConfigured, MercadoPagoError } from '@/lib/billing/mercadopago'
 import { isPaidPlanTier, normalizeSeats } from '@/lib/billing/plans'
 import type { CheckoutRequest } from '@/lib/billing/service'
@@ -9,12 +9,12 @@ import { ensureProfile } from '@/lib/shares/shareStore'
 import { checkRateLimit, RATE_LIMITS, rateLimitHeaders } from '@/lib/utils/apiRateLimit'
 
 /**
- * Shared wrapper for signed-in billing/team endpoints: verifies the Firebase token,
+ * Shared wrapper for signed-in billing/team endpoints: verifies the access token,
  * rate limits writes per user, makes sure the profile row exists, and maps errors.
  */
 export async function withBillingUser(
   request: NextRequest,
-  handler: (user: VerifiedFirebaseUser) => Promise<NextResponse>,
+  handler: (user: VerifiedUser) => Promise<NextResponse>,
   options: { write?: boolean } = {}
 ): Promise<NextResponse> {
   const user = await getRequestUser(request)
@@ -54,7 +54,7 @@ export async function withBillingUser(
 /** Validates the body shared by the checkout and plan-change endpoints. */
 export async function parsePlanRequest(
   request: NextRequest,
-  user: VerifiedFirebaseUser
+  user: VerifiedUser
 ): Promise<CheckoutRequest> {
   if (!isMercadoPagoConfigured()) {
     throw new BillingError('Los pagos aún no están habilitados.', 503)

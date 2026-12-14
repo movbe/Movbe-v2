@@ -1,6 +1,5 @@
 'use client'
 
-import { signOut } from 'firebase/auth'
 import { Menu, Mic, Search, Upload, User, BarChart3, Settings, X } from 'lucide-react'
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
@@ -20,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { auth } from '@/lib/firebase'
+import { signOut } from '@/lib/auth/session'
 import { useSearch } from '@/lib/hooks/useSearch'
 import { useAppSelector } from '@/lib/store/hooks'
 
@@ -48,7 +47,7 @@ export default function HeaderMobile({
 
   const handleLogout = async () => {
     try {
-      await signOut(auth)
+      await signOut()
     } catch {
       // Error handled silently
     }

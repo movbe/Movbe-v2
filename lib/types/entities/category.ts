@@ -1,5 +1,3 @@
-import { FirestoreTimestamp } from '../common/firebase'
-
 export interface Category {
   id: string
   name: string
@@ -8,21 +6,9 @@ export interface Category {
   color: string
   isActive: boolean
   order: number
-  createdAt: FirestoreTimestamp
-  updatedAt: FirestoreTimestamp
+  createdAt: string
+  updatedAt: string
   // Computed fields for frontend
   displayName?: string
   count?: number
-}
-
-export interface FirestoreCategory {
-  id: string
-  name: string
-  description: string
-  icon: string
-  color: string
-  isActive: boolean
-  order: number
-  createdAt: FirestoreTimestamp
-  updatedAt: FirestoreTimestamp
 }

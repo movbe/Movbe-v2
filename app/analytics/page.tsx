@@ -1,6 +1,6 @@
 'use client'
 
-import { Eye, Users, Clock, Video, Calendar, DollarSign } from 'lucide-react'
+import { Eye, Users, Video } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useState, useEffect } from 'react'
 
@@ -22,10 +22,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import { canViewAnalytics } from '@/lib/auth/permissions'
-import { AnalyticsService } from '@/lib/services/AnalyticsService'
+import { apiJson } from '@/lib/auth/authFetch'
 import { useAppDispatch } from '@/lib/store/hooks'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
-import { Analytics, ViewData, TopVideo } from '@/lib/types/entities/analytics'
+import { Analytics } from '@/lib/types/entities/analytics'
 
 // Dynamic imports for heavy components
 const AnalyticsCharts = dynamic(() => import('./AnalyticsCharts'), {
@@ -42,9 +42,8 @@ export default function AnalyticsPage() {
   const dispatch = useAppDispatch()
   const { userProfile, loading } = useAuth()
   const [analytics, setAnalytics] = useState<Analytics | null>(null)
-  const [viewData, setViewData] = useState<ViewData[]>([])
-  const [topVideos, setTopVideos] = useState<TopVideo[]>([])
-  const [revenue, setRevenue] = useState<number>(0)
+  const viewData = analytics?.viewHistory ?? []
+  const topVideos = analytics?.topVideos ?? []
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
 
   // Load analytics data
@@ -54,18 +53,7 @@ export default function AnalyticsPage() {
 
       setAnalyticsLoading(true)
       try {
-        const analyticsService = new AnalyticsService()
-        const [analyticsData, viewHistory, topVideosData, revenueData] = await Promise.all([
-          analyticsService.getUserAnalytics(userProfile.uid),
-          analyticsService.getViewData(userProfile.uid, timeRange),
-          analyticsService.getTopVideos(userProfile.uid, 5),
-          analyticsService.getRevenue(userProfile.uid, timeRange),
-        ])
-
-        setAnalytics(analyticsData)
-        setViewData(viewHistory)
-        setTopVideos(topVideosData)
-        setRevenue(revenueData)
+        setAnalytics(await apiJson<Analytics>(`/api/v1/me/analytics?range=${timeRange}`))
       } catch {
         // Error loading analytics data
       } finally {
@@ -109,9 +97,9 @@ export default function AnalyticsPage() {
     return viewData.reduce((sum, day) => sum + day.users, 0)
   }
 
-  const formatWatchTime = (seconds: number) => {
+  const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60)
-    const remainingSeconds = seconds % 60
+    const remainingSeconds = Math.floor(seconds % 60)
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
   }
 
@@ -164,38 +152,24 @@ export default function AnalyticsPage() {
                         <SelectItem value='1y'>Último año</SelectItem>
                       </SelectContent>
                     </Select>
-
-                    <Button
-                      variant='outline'
-                      className='flex items-center justify-center gap-2 w-full sm:w-auto'
-                    >
-                      <Calendar className='h-4 w-4' />
-                      <span className='sm:inline'>Exportar</span>
-                    </Button>
                   </div>
                 </div>
               </div>
 
               {!analyticsLoading && (
                 <Tabs defaultValue='overview' className='space-y-6'>
-                  <TabsList className='grid w-full grid-cols-4 gap-1 h-auto p-1'>
+                  <TabsList className='grid w-full grid-cols-2 gap-1 h-auto p-1'>
                     <TabsTrigger value='overview' className='text-xs sm:text-sm'>
                       Resumen
                     </TabsTrigger>
                     <TabsTrigger value='content' className='text-xs sm:text-sm'>
                       Contenido
                     </TabsTrigger>
-                    <TabsTrigger value='audience' className='text-xs sm:text-sm'>
-                      Audiencia
-                    </TabsTrigger>
-                    <TabsTrigger value='revenue' className='text-xs sm:text-sm'>
-                      Ingresos
-                    </TabsTrigger>
                   </TabsList>
 
                   <TabsContent value='overview' className='space-y-6'>
                     {/* Métricas principales */}
-                    <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6'>
+                    <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6'>
                       <Card>
                         <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
                           <CardTitle className='text-sm font-medium'>Vistas Totales</CardTitle>
@@ -223,19 +197,6 @@ export default function AnalyticsPage() {
                           <p className='text-xs text-muted-foreground'>
                             de {formatNumber(analytics?.totalSubscribers || 0)} suscriptores
                           </p>
-                        </CardContent>
-                      </Card>
-
-                      <Card>
-                        <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                          <CardTitle className='text-sm font-medium'>Tiempo Promedio</CardTitle>
-                          <Clock className='h-4 w-4 text-muted-foreground' />
-                        </CardHeader>
-                        <CardContent>
-                          <div className='text-2xl font-bold'>
-                            {formatWatchTime(analytics?.averageWatchTime || 0)}
-                          </div>
-                          <p className='text-xs text-muted-foreground'>por sesión</p>
                         </CardContent>
                       </Card>
 
@@ -280,7 +241,7 @@ export default function AnalyticsPage() {
                                     {video.title}
                                   </h4>
                                   <p className='text-xs sm:text-sm text-muted-foreground'>
-                                    Duración: {video.duration}
+                                    Duración: {formatDuration(video.durationSeconds)}
                                   </p>
                                 </div>
                                 <div className='text-right flex-shrink-0'>
@@ -304,107 +265,6 @@ export default function AnalyticsPage() {
                             </NavigationLink>
                           </div>
                         )}
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-
-                  <TabsContent value='audience' className='space-y-6'>
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Demografía por Edad</CardTitle>
-                        <CardDescription>
-                          Distribución de usuarios por rango de edad
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        {analytics?.demographics?.ageGroups &&
-                        analytics.demographics.ageGroups.length > 0 ? (
-                          <div className='space-y-4'>
-                            {analytics.demographics.ageGroups.map((demo, _index) => (
-                              <div key={_index} className='flex items-center gap-2 sm:gap-4'>
-                                <div className='w-12 sm:w-16 text-xs sm:text-sm font-medium'>
-                                  {demo.range}
-                                </div>
-                                <div className='flex-1 bg-muted rounded-full h-3'>
-                                  <div
-                                    className='bg-gradient-to-r from-primary to-primary/70 rounded-full h-3 transition-all'
-                                    style={{ width: `${demo.percentage}%` }}
-                                  />
-                                </div>
-                                <div className='w-10 sm:w-12 text-xs sm:text-sm text-right'>
-                                  {demo.percentage}%
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className='text-center py-8'>
-                            <Users className='h-12 w-12 text-muted-foreground mx-auto mb-4' />
-                            <h3 className='text-lg font-semibold mb-2'>
-                              Datos demográficos no disponibles
-                            </h3>
-                            <p className='text-muted-foreground'>
-                              Los datos demográficos se mostrarán cuando tengas más visualizaciones
-                              de usuarios registrados
-                            </p>
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-
-                  <TabsContent value='revenue' className='space-y-6'>
-                    <Card>
-                      <CardHeader>
-                        <CardTitle className='flex items-center gap-2'>
-                          <DollarSign className='h-5 w-5' />
-                          Ingresos Totales
-                        </CardTitle>
-                        <CardDescription>Ganancias de publicidad y suscripciones</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <div className='space-y-6'>
-                          <div className='text-center'>
-                            <div className='text-2xl sm:text-4xl font-bold text-green-600'>
-                              $
-                              {revenue.toLocaleString('es-ES', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                            </div>
-                            <p className='text-sm sm:text-base text-muted-foreground'>Este mes</p>
-                          </div>
-
-                          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                            <div className='p-4 bg-green-50 dark:bg-green-950/20 rounded-lg'>
-                              <h4 className='font-semibold text-green-700 dark:text-green-400'>
-                                Publicidad
-                              </h4>
-                              <p className='text-2xl font-bold text-green-600'>
-                                $
-                                {(revenue * 0.7).toLocaleString('es-ES', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}
-                              </p>
-                              <p className='text-sm text-green-600'>70% del total</p>
-                            </div>
-
-                            <div className='p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg'>
-                              <h4 className='font-semibold text-blue-700 dark:text-blue-400'>
-                                Suscripciones
-                              </h4>
-                              <p className='text-2xl font-bold text-blue-600'>
-                                $
-                                {(revenue * 0.3).toLocaleString('es-ES', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })}
-                              </p>
-                              <p className='text-sm text-blue-600'>30% del total</p>
-                            </div>
-                          </div>
-                        </div>
                       </CardContent>
                     </Card>
                   </TabsContent>

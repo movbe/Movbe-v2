@@ -1,6 +1,5 @@
 'use client'
 
-import type { User } from 'firebase/auth'
 import { Loader2, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -19,20 +18,16 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { getFirebaseErrorMessage } from '@/lib/firebase'
+import { authErrorMessage, usesPassword, type AppUser } from '@/lib/auth/session'
 import { useToast } from '@/lib/hooks/use-toast'
-import {
-  AccountDeletionError,
-  deleteAccount,
-  needsPassword,
-} from '@/lib/services/AccountDeletionService'
+import { deleteAccount } from '@/lib/services/AccountService'
 
-export function DeleteAccountDialog({ user }: { user: User }) {
+export function DeleteAccountDialog({ user }: { user: AppUser }) {
   const { t } = useTranslation()
   const { toast } = useToast()
   const router = useRouter()
+  const askPassword = usesPassword(user)
   const [open, setOpen] = useState(false)
-  const [askPassword, setAskPassword] = useState(false)
   const [password, setPassword] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,11 +37,6 @@ export function DeleteAccountDialog({ user }: { user: User }) {
     setOpen(next)
     setPassword('')
     setError(null)
-    if (next) {
-      needsPassword(user)
-        .then(setAskPassword)
-        .catch(() => setAskPassword(true))
-    }
   }
 
   const confirm = async () => {
@@ -60,13 +50,7 @@ export function DeleteAccountDialog({ user }: { user: User }) {
       })
       router.push('/')
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('Account deletion failed:', err)
-      setError(
-        err instanceof AccountDeletionError
-          ? err.message
-          : `${t('settings.accountDeleteError')}. ${getFirebaseErrorMessage(err)}`
-      )
+      setError(authErrorMessage(err))
       setDeleting(false)
     }
   }

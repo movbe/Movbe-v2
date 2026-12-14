@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import { nanoid } from 'nanoid'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
+import { getRequestUser } from '@/lib/auth/requestUser'
 import { audioExtFromMime, buildPreviewAssets } from '@/lib/shares/assetPipeline'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { MAX_EXPIRY_HOURS, MAX_VIEW_LIMIT, parseShareToneChoice } from '@/lib/shares/quotas'

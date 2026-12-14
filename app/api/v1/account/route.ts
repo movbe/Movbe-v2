@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { deleteAccountData } from '@/lib/account/deleteAccountData'
-import { getRequestUser } from '@/lib/auth/verifyFirebaseToken'
+import { getRequestUser } from '@/lib/auth/requestUser'
 import { checkRateLimit, RATE_LIMITS, rateLimitHeaders } from '@/lib/utils/apiRateLimit'
 
 export const runtime = 'nodejs'
@@ -10,10 +10,7 @@ export const maxDuration = 60
 /** A stolen session must not be enough to erase an account: the sign-in has to be recent. */
 const MAX_AUTH_AGE_SECONDS = 10 * 60
 
-/**
- * Deletes the caller's server-side data and stops their subscription. The browser then
- * deletes the Firebase data and the sign-in itself (see AccountDeletionService).
- */
+/** Stops the caller's subscription and deletes their data, files and sign-in. */
 export async function DELETE(request: NextRequest) {
   const user = await getRequestUser(request)
   if (!user) {
@@ -25,7 +22,7 @@ export async function DELETE(request: NextRequest) {
       { status: 403 }
     )
   }
-  const rl = await checkRateLimit(RATE_LIMITS.billingUser, user.uid)
+  const rl = await checkRateLimit(RATE_LIMITS.accountDelete, user.uid)
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'Demasiadas solicitudes. Intenta de nuevo en un momento.' },

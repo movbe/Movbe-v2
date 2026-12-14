@@ -25,6 +25,16 @@ export const RATE_LIMITS = {
   shareVideoIp: { name: 'share-video:ip', limit: 20, windowSeconds: 60 },
   billingUser: { name: 'billing:user', limit: 15, windowSeconds: 60 },
   billingWebhookIp: { name: 'billing-webhook:ip', limit: 120, windowSeconds: 60 },
+  accountUser: { name: 'account:user', limit: 30, windowSeconds: 60 },
+  accountDelete: { name: 'account:delete', limit: 5, windowSeconds: 600 },
+  uploadUser: { name: 'uploads:user', limit: 40, windowSeconds: 3600 },
+  videoCreateUser: { name: 'videos:create', limit: 20, windowSeconds: 3600 },
+  commentUser: { name: 'comments:user', limit: 10, windowSeconds: 60 },
+  interactionUser: { name: 'interactions:user', limit: 60, windowSeconds: 60 },
+  videoViewIp: { name: 'video-view:ip', limit: 60, windowSeconds: 60 },
+  // One counted view per person and video every half hour
+  videoViewOnce: { name: 'video-view:once', limit: 1, windowSeconds: 1800 },
+  videoReadIp: { name: 'video-read:ip', limit: 240, windowSeconds: 60 },
   oembedIp: { name: 'oembed:ip', limit: 30, windowSeconds: 60 },
   waitlistIp: { name: 'waitlist:ip', limit: 5, windowSeconds: 600 },
 } satisfies Record<string, RateLimitRule>

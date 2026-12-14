@@ -6,7 +6,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useAuth } from '@/contexts/AuthContext'
-import { Comment, getFallbackTimestamp } from '@/lib/types'
 
 import { CommentService } from '../services/CommentService'
 import { VideoInteractionService } from '../services/VideoInteractionService'
@@ -190,25 +189,8 @@ export const useVideoComments = (videoId: string) => {
 
       try {
         const commentService = new CommentService()
-        const commentId = await commentService.addComment({
-          videoId,
-          userId: user.uid,
-          userName: user.displayName || 'Usuario',
-          text: text.trim(),
-        })
-
-        const newComment: Comment = {
-          id: commentId,
-          videoId,
-          userId: user.uid,
-          userName: user.displayName || 'Usuario',
-          text: text.trim(),
-          createdAt: getFallbackTimestamp(), // Placeholder until Firestore syncs the server timestamp
-          likeCount: 0,
-          replies: [],
-        }
-
-        dispatch(addComment({ videoId, comment: newComment }))
+        const comment = await commentService.addComment(videoId, text.trim())
+        dispatch(addComment({ videoId, comment }))
         return true
       } catch {
         return false

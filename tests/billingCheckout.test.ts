@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { startCheckout } = vi.hoisted(() => ({ startCheckout: vi.fn() }))
 
-vi.mock('@/lib/auth/verifyFirebaseToken', () => ({
+vi.mock('@/lib/auth/requestUser', () => ({
   getRequestUser: async (req: NextRequest) =>
     req.headers.get('authorization')
       ? { uid: 'user-1', email: 'buyer@movbe.test', name: 'Ana' }

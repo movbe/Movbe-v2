@@ -16,16 +16,13 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { getFirebaseErrorMessage } from '@/lib/firebase'
-import { AuthService } from '@/lib/services/AuthService'
+import { authErrorMessage, sendPasswordReset } from '@/lib/auth/session'
 
 export default function RecoveryPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
   const router = useRouter()
-  // const authService = useService<AuthService>(SERVICE_KEYS.AUTH_SERVICE)
-  const authService = new AuthService()
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -36,10 +33,10 @@ export default function RecoveryPage() {
     const email = formData.get('email') as string
 
     try {
-      await authService.resetPassword(email)
+      await sendPasswordReset(email)
       setSuccess(true)
     } catch (error) {
-      setError(getFirebaseErrorMessage(error))
+      setError(authErrorMessage(error))
     } finally {
       setIsLoading(false)
     }

@@ -40,5 +40,7 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
 
   return createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // Next.js caches fetch() by default; database reads must always be current
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   })
 }
