@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import { nanoid } from 'nanoid'
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getRequestUser, type VerifiedFirebaseUser } from '@/lib/auth/verifyFirebaseToken'
+import { getRequestUser, type VerifiedUser } from '@/lib/auth/requestUser'
 import { audioExtFromMime, buildPreviewAssets } from '@/lib/shares/assetPipeline'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { MAX_RECIPIENT_VARIANTS } from '@/lib/shares/quotas'
@@ -27,7 +27,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 type OwnerCheck =
-  | { ok: true; share: ShareRecord; user: VerifiedFirebaseUser | null }
+  | { ok: true; share: ShareRecord; user: VerifiedUser | null }
   | { ok: false; response: NextResponse }
 
 /** Loads the share and verifies the caller owns it (local dev mode skips auth). */
@@ -149,6 +149,8 @@ export async function POST(request: NextRequest, context: { params: { shortId: s
       audioExt,
       durationSec,
       maxAudioSeconds: quota.maxAudioSeconds,
+      // Like the main share: a video file can't expire, so private previews stay link-only (P9)
+      shareVideo: !share.expiresAt && !share.maxViews,
     })
 
     const variant = await createShareVariant({

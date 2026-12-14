@@ -38,6 +38,6 @@ export const STATIC_CATEGORIES: Category[] = VIDEO_CATEGORIES.map((name, index) 
   color: '',
   isActive: true,
   order: index,
-  createdAt: { seconds: 0, nanoseconds: 0 },
-  updatedAt: { seconds: 0, nanoseconds: 0 },
+  createdAt: '1970-01-01T00:00:00Z',
+  updatedAt: '1970-01-01T00:00:00Z',
 }))

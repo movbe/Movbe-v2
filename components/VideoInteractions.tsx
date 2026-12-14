@@ -26,7 +26,7 @@ import { useVideoComments, useVideoLikes, useVideo } from '@/lib/hooks/useVideoD
 import { VideoInteractionService } from '@/lib/services/VideoInteractionService'
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
 import { updateVideoInteraction } from '@/lib/store/slices/videoSlice'
-import { VideoInteractionsProps, toSafeDate } from '@/lib/types'
+import { VideoInteractionsProps } from '@/lib/types'
 
 export function VideoInteractions({
   videoId,
@@ -88,10 +88,8 @@ export function VideoInteractions({
       if (user?.uid) {
         try {
           const videoInteractionService = new VideoInteractionService()
-          const userRatingData = await videoInteractionService.getUserVideoRating(user.uid, videoId)
-          if (userRatingData) {
-            setCurrentUserRating(userRatingData.rating)
-          }
+          const { rating: own } = await videoInteractionService.getInteraction(videoId)
+          if (own) setCurrentUserRating(own)
         } catch {
           // Error loading rating - continue without it
         }
@@ -248,7 +246,7 @@ export function VideoInteractions({
     setRatingLoading(true)
     try {
       const videoInteractionService = new VideoInteractionService()
-      await videoInteractionService.rateVideo(user.uid, videoId, newRating)
+      await videoInteractionService.rateVideo(videoId, newRating)
       setCurrentUserRating(newRating)
 
       trackCustomEvent('video_rated', 'Video Engagement', videoId, newRating)
@@ -549,7 +547,7 @@ export function VideoInteractions({
                         <span className='text-xs text-muted-foreground flex-shrink-0'>
                           {comment.createdAt
                             ? (() => {
-                                const date = toSafeDate(comment.createdAt)
+                                const date = new Date(comment.createdAt)
                                 const now = new Date()
                                 const today = new Date(
                                   now.getFullYear(),

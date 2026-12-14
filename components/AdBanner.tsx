@@ -1,8 +1,8 @@
 'use client'
 
-import { X, ExternalLink, Play } from 'lucide-react'
+import { ArrowRight, X, ExternalLink, Play } from 'lucide-react'
 import Image from 'next/image'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,8 @@ interface AdBannerProps {
   ctaText?: string
   ctaUrl?: string
   sponsor?: string
+  /** Shown instead of the image (e.g. an icon for in-house Movbe promos) */
+  icon?: ReactNode
   className?: string
   closeable?: boolean
   onClose?: () => void
@@ -36,6 +38,7 @@ export function AdBanner({
   ctaText,
   ctaUrl = '#',
   sponsor,
+  icon,
   className = '',
   closeable = true,
   onClose,
@@ -58,10 +61,15 @@ export function AdBanner({
 
   const handleClick = () => {
     onClick?.()
-    if (ctaUrl && ctaUrl !== '#') {
+    if (!ctaUrl || ctaUrl === '#') return
+    // In-site links (Movbe promos) stay in the same tab; external ads open a new one
+    if (ctaUrl.startsWith('/')) {
+      window.location.assign(ctaUrl)
+    } else {
       window.open(ctaUrl, '_blank', 'noopener,noreferrer')
     }
   }
+  const isInternal = ctaUrl.startsWith('/')
 
   if (!isVisible) return null
 
@@ -144,8 +152,14 @@ export function AdBanner({
           <div className='flex items-center w-full h-full p-3 sm:p-4'>
             {/* Image */}
             <div className='flex-shrink-0 relative w-16 h-16 sm:w-20 sm:h-20 mr-3 sm:mr-4'>
-              <Image src={imageUrl} alt={adTitle} fill className='object-cover rounded-lg' />
-              {type === 'interactive' && (
+              {icon ? (
+                <div className='w-full h-full rounded-lg bg-primary/10 text-primary flex items-center justify-center'>
+                  {icon}
+                </div>
+              ) : (
+                <Image src={imageUrl} alt={adTitle} fill className='object-cover rounded-lg' />
+              )}
+              {!icon && type === 'interactive' && (
                 <div className='absolute inset-0 bg-primary/20 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity'>
                   <ExternalLink className='h-4 w-4 text-primary' />
                 </div>
@@ -170,7 +184,11 @@ export function AdBanner({
                 }}
               >
                 {adCtaText}
-                <ExternalLink className='h-3 w-3 ml-1' />
+                {isInternal ? (
+                  <ArrowRight className='h-3 w-3 ml-1' />
+                ) : (
+                  <ExternalLink className='h-3 w-3 ml-1' />
+                )}
               </Button>
             </div>
           </div>

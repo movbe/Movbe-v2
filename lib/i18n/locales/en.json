@@ -193,6 +193,7 @@
     "deleteAccountDescription": "Permanently delete your account and all associated data",
     "deleteConfirmTitle": "Are you absolutely sure?",
     "deleteConfirmDescription": "This action cannot be undone. This will permanently delete your account and all associated data from our servers.",
+    "deleteConfirmDetails": "Your videos, comments, voice notes, shared links and team are deleted, and your subscription is cancelled. Any remaining paid time is lost.",
     "confirmDeleteAccount": "Yes, delete account",
     "changesSaved": "Changes Saved",
     "changesSavedSuccess": "All changes have been saved successfully",
@@ -246,58 +247,7 @@
   },
   "errors": {
     "accessDenied": "Access Denied",
-    "accessDeniedMessage": "You don't have permission to access this section. Contact the administrator if you think this is an error.",
-    "firebase": {
-      "auth/user-not-found": "User not found",
-      "auth/wrong-password": "Wrong password",
-      "auth/email-already-in-use": "Email already in use",
-      "auth/weak-password": "Password is too weak",
-      "auth/invalid-email": "Invalid email",
-      "auth/user-disabled": "User disabled",
-      "auth/too-many-requests": "Too many attempts. Try again later",
-      "auth/network-request-failed": "Network error",
-      "auth/popup-closed-by-user": "Popup closed by user",
-      "auth/cancelled-popup-request": "Request cancelled",
-      "firestore/permission-denied": "Permission denied",
-      "firestore/not-found": "Document not found",
-      "firestore/already-exists": "Document already exists",
-      "firestore/resource-exhausted": "Operation limit exceeded",
-      "firestore/failed-precondition": "Precondition failed",
-      "firestore/aborted": "Operation cancelled",
-      "firestore/out-of-range": "Value out of range",
-      "firestore/unimplemented": "Operation not implemented",
-      "firestore/internal": "Internal server error",
-      "firestore/unavailable": "Service unavailable",
-      "firestore/data-loss": "Data loss",
-      "firestore/unauthenticated": "User not authenticated",
-      "firestore/invalid-argument": "Invalid argument",
-      "firestore/deadline-exceeded": "Timeout exceeded",
-      "firestore/cancelled": "Operation cancelled",
-      "storage/object-not-found": "File not found",
-      "storage/bucket-not-found": "Bucket not found",
-      "storage/project-not-found": "Project not found",
-      "storage/quota-exceeded": "Storage quota exceeded",
-      "storage/unauthenticated": "User not authenticated",
-      "storage/unauthorized": "Unauthorized operation",
-      "storage/retry-limit-exceeded": "Retry limit exceeded",
-      "storage/invalid-checksum": "Invalid checksum",
-      "storage/canceled": "Operation cancelled",
-      "storage/invalid-event-name": "Invalid event name",
-      "storage/invalid-url": "Invalid URL",
-      "storage/invalid-argument": "Invalid argument",
-      "storage/no-default-bucket": "No default bucket",
-      "storage/cannot-slice-blob": "Error processing file",
-      "storage/server-file-wrong-size": "Incorrect file size",
-      "EMAIL_EXISTS": "This email is already registered",
-      "WEAK_PASSWORD": "Password must be at least 6 characters",
-      "INVALID_EMAIL": "Invalid email address",
-      "USER_NOT_FOUND": "No account found with this email",
-      "WRONG_PASSWORD": "Incorrect password",
-      "TOO_MANY_ATTEMPTS_TRY_LATER": "Too many failed attempts. Try again later",
-      "network-error": "Internet connection error",
-      "timeout": "Request timeout",
-      "unknown": "Unknown error"
-    }
+    "accessDeniedMessage": "You don't have permission to access this section. Contact the administrator if you think this is an error."
   },
   "ads": {
     "defaultTitle": "Sponsored Advertisement",
@@ -306,6 +256,39 @@
     "sponsor": "Sponsored",
     "closeAd": "Close ad",
     "closesIn": "Closes in {{seconds}}s"
+  },
+  "promos": {
+    "label": "What's new in Movbe",
+    "whatsappVideo": {
+      "title": "Your voice over the video, inside WhatsApp",
+      "description": "Send a video that plays right in the chat, with your voice over the original sound.",
+      "cta": "Send a video"
+    },
+    "shareVoice": {
+      "title": "Share videos with your voice",
+      "description": "Pick the moment, record a voice note and share it in seconds.",
+      "cta": "Try it now"
+    },
+    "upload": {
+      "title": "Upload your videos to Movbe",
+      "description": "Videos on Movbe can be shared with your voice and their original sound.",
+      "cta": "Upload a video"
+    },
+    "recipients": {
+      "title": "A different message for each person",
+      "description": "Create a personal link for each recipient and see who opened it.",
+      "cta": "Personalize"
+    },
+    "voiceLibrary": {
+      "title": "Save your favorite intros",
+      "description": "Reuse your voice notes with one tap from your Voice Library.",
+      "cta": "See how it works"
+    },
+    "analytics": {
+      "title": "See who watched what you shared",
+      "description": "Views, opens and re-shares for every link, in one place.",
+      "cta": "See stats"
+    }
   },
   "contact": {
     "title": "Contact Us",

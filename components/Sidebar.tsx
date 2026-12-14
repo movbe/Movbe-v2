@@ -1,19 +1,21 @@
 'use client'
 
 import {
-  Home,
-  Tv,
-  Music,
-  SmilePlus,
-  Gamepad2,
   Clock,
-  ThumbsUp,
+  CreditCard,
   Flame,
-  ShoppingBag,
-  X,
-  Upload,
+  Gamepad2,
+  Gem,
+  Home,
   Mail,
+  Music,
+  ShoppingBag,
+  SmilePlus,
   Sparkles,
+  ThumbsUp,
+  Tv,
+  Upload,
+  X,
 } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -170,6 +172,18 @@ export default function Sidebar() {
         Videos que me gustan
       </Button>
       <hr className='my-4' />
+      <Button variant='ghost' className='w-full justify-start' asChild>
+        <NavigationLink href='/pricing'>
+          <Gem className='mr-2 h-4 w-4 text-primary' />
+          Planes y precios
+        </NavigationLink>
+      </Button>
+      <Button variant='ghost' className='w-full justify-start' asChild>
+        <NavigationLink href='/billing'>
+          <CreditCard className='mr-2 h-4 w-4' />
+          Facturación
+        </NavigationLink>
+      </Button>
       <Button variant='ghost' className='w-full justify-start' asChild>
         <NavigationLink href='/waitlist'>
           <Sparkles className='mr-2 h-4 w-4 text-primary' />

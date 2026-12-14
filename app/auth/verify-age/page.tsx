@@ -9,9 +9,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/lib/hooks/use-toast'
 import { useNavigation } from '@/lib/hooks/useNavigation'
-import { UserService } from '@/lib/services/UserService'
+import { updateMyAccount } from '@/lib/services/AccountService'
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
-import { refreshUserProfile } from '@/lib/store/slices/authSlice'
+import { setUserProfile } from '@/lib/store/slices/authSlice'
 
 export default function VerifyAgePage() {
   // Read from the same store the route guard uses, or the two disagree and bounce the user home
@@ -95,17 +95,8 @@ export default function VerifyAgePage() {
     setIsSubmitting(true)
 
     try {
-      const userService = new UserService()
-      await userService.updateUserProfile(user.uid, {
-        dateOfBirth: birthDate,
-        ageVerified: true,
-        isAdult: age >= 18,
-        termsAccepted: true,
-        termsAcceptedAt: new Date().toISOString(),
-      })
-
-      // Refresh user profile to get updated data
-      await dispatch(refreshUserProfile(user)).unwrap()
+      const { profile } = await updateMyAccount({ dateOfBirth: birthDate, acceptTerms: true })
+      dispatch(setUserProfile(profile))
 
       toast({
         title: 'Verificación completada',

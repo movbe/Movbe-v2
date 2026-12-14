@@ -40,7 +40,7 @@ export function ShareAnalyticsPanel({ refreshKey = 0 }: { refreshKey?: number })
         <div>
           <CardTitle className='text-lg flex items-center gap-2'>
             <BarChart3 className='h-5 w-5 text-primary' />
-            Analíticas de Shares con Voz (C6)
+            Estadísticas de tus videos compartidos
           </CardTitle>
           <CardDescription>
             Rendimiento de tus links compartidos en WhatsApp, Telegram e iMessage

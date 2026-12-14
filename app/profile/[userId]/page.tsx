@@ -25,17 +25,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/lib/hooks/use-toast'
-import { EnhancedUserService } from '@/lib/services/EnhancedUserService'
-import { coverImageService } from '@/lib/services/CoverImageService'
-import { Video as FirestoreVideoType, VideoService } from '@/lib/services/VideoService'
+import { changeCover } from '@/lib/services/AccountService'
+import { getChannel } from '@/lib/services/ChannelService'
+import { Video, VideoService } from '@/lib/services/VideoService'
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
+import { setUserProfile } from '@/lib/store/slices/authSlice'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
 import {
   loadSubscriberCount,
   loadSubscriptionState,
   toggleSubscription,
 } from '@/lib/store/slices/subscriptionSlice'
-import { FirestoreTimestamp } from '@/lib/types'
 
 // Default profile structure
 const defaultProfile = {
@@ -90,9 +90,9 @@ export default function ProfilePage() {
           bio: 'Creador de contenido en MOVBE', // TODO: Add bio field to user profile
           avatar: userProfile.photoURL || user?.photoURL || '/placeholder.svg?text=USER',
           coverImage: userProfile.coverImageURL || '/placeholder.svg?text=Cover',
-          subscriberCount: userProfile.subscriberCount || 0,
-          videoCount: userProfile.videoCount || 0,
-          totalViews: userProfile.totalViews || 0,
+          subscriberCount: 0,
+          videoCount: 0,
+          totalViews: 0,
           joinDate: userProfile.createdAt
             ? new Date(userProfile.createdAt).toLocaleDateString('es-ES', {
                 year: 'numeric',
@@ -112,8 +112,7 @@ export default function ProfilePage() {
         // Load other user's profile
         try {
           setProfileLoading(true)
-          const userService = new EnhancedUserService()
-          const otherUserProfile = await userService.getUserById(userId)
+          const otherUserProfile = (await getChannel(userId))?.profile
 
           if (otherUserProfile) {
             setProfileData({
@@ -123,9 +122,9 @@ export default function ProfilePage() {
               bio: 'Creador de contenido en MOVBE',
               avatar: otherUserProfile.photoURL || '/placeholder.svg?text=USER',
               coverImage: otherUserProfile.coverImageURL || '/placeholder.svg?text=Cover',
-              subscriberCount: otherUserProfile.subscriberCount || 0,
-              videoCount: otherUserProfile.videoCount || 0,
-              totalViews: otherUserProfile.totalViews || 0,
+              subscriberCount: 0,
+              videoCount: 0,
+              totalViews: 0,
               joinDate: otherUserProfile.createdAt
                 ? new Date(otherUserProfile.createdAt).toLocaleDateString('es-ES', {
                     year: 'numeric',
@@ -158,7 +157,7 @@ export default function ProfilePage() {
     loadProfileData()
   }, [userId, isOwnProfile, userProfile, user])
 
-  const [userVideos, setUserVideos] = useState<FirestoreVideoType[]>([])
+  const [userVideos, setUserVideos] = useState<Video[]>([])
   const [videosLoading, setVideosLoading] = useState(true)
   const [videosError, setVideosError] = useState<string | null>(null)
   const [coverImageUploading, setCoverImageUploading] = useState(false)
@@ -286,30 +285,13 @@ export default function ProfilePage() {
     setCoverImageUploading(true)
 
     try {
-      const result = await coverImageService.uploadCoverImage(user.uid, file, dispatch)
-
-      if (result.success) {
-        // Update local profile data
-        setProfileData(prev => ({
-          ...prev,
-          coverImage: result.coverImageURL,
-        }))
-
-        toast({
-          title: 'Portada actualizada',
-          description: result.message,
-        })
-      } else {
-        toast({
-          title: 'Error al subir la portada',
-          description: result.message,
-          variant: 'destructive',
-        })
-      }
-    } catch {
+      const { profile } = await changeCover(file)
+      dispatch(setUserProfile(profile))
+      toast({ title: 'Portada actualizada' })
+    } catch (err) {
       toast({
-        title: 'Error',
-        description: 'Ocurrió un error inesperado al subir la imagen',
+        title: 'Error al subir la portada',
+        description: err instanceof Error ? err.message : 'Intenta de nuevo.',
         variant: 'destructive',
       })
     } finally {
@@ -323,11 +305,8 @@ export default function ProfilePage() {
     return num.toLocaleString()
   }
 
-  const formatUploadDate = (timestamp: FirestoreTimestamp) => {
-    if (!timestamp) return 'Fecha desconocida'
-
-    // Handle Firestore timestamp
-    const date = new Date(timestamp.seconds * 1000) || new Date(timestamp.nanoseconds / 1000000)
+  const formatUploadDate = (uploadDate: string) => {
+    const date = new Date(uploadDate)
     const now = new Date()
     const diffTime = Math.abs(now.getTime() - date.getTime())
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
@@ -609,21 +588,7 @@ export default function ProfilePage() {
                               <div className='flex items-center gap-2 text-sm text-muted-foreground'>
                                 <span>{formatNumber(video.viewCount || 0)} vistas</span>
                                 <span>•</span>
-                                <span>
-                                  {video.uploadDate
-                                    ? formatUploadDate(
-                                        typeof video.uploadDate === 'object' &&
-                                          'seconds' in video.uploadDate
-                                          ? video.uploadDate
-                                          : {
-                                              seconds: Math.floor(
-                                                new Date(video.uploadDate).getTime() / 1000
-                                              ),
-                                              nanoseconds: 0,
-                                            }
-                                      )
-                                    : 'Fecha desconocida'}
-                                </span>
+                                <span>{formatUploadDate(video.uploadDate)}</span>
                               </div>
                             </CardContent>
                           </Card>
@@ -697,7 +662,9 @@ export default function ProfilePage() {
                       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
                         <div className='text-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950/30 dark:to-blue-900/30 rounded-lg'>
                           <div className='text-2xl font-bold text-blue-600'>
-                            {formatNumber(profileData.totalViews)}
+                            {formatNumber(
+                              userVideos.reduce((sum, v) => sum + (v.viewCount || 0), 0)
+                            )}
                           </div>
                           <div className='text-sm text-blue-600/70'>Vistas Totales</div>
                         </div>
@@ -711,7 +678,7 @@ export default function ProfilePage() {
 
                         <div className='text-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/30 dark:to-purple-900/30 rounded-lg'>
                           <div className='text-2xl font-bold text-purple-600'>
-                            {profileData.videoCount}
+                            {userVideos.length}
                           </div>
                           <div className='text-sm text-purple-600/70'>Videos</div>
                         </div>

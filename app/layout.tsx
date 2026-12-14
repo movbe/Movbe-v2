@@ -7,7 +7,6 @@ import { I18nProvider } from '@/components/I18nProvider'
 import { StoreProvider } from '@/components/StoreProvider'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/toaster'
-import { AuthProvider } from '@/contexts/AuthContext'
 import { SidebarProvider } from '@/contexts/SidebarContext'
 
 import 'slick-carousel/slick/slick-theme.css'
@@ -118,12 +117,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           <StoreProvider>
             <I18nProvider>
-              <AuthProvider>
-                <SidebarProvider>
-                  <ClientLayout>{children}</ClientLayout>
-                  <Toaster />
-                </SidebarProvider>
-              </AuthProvider>
+              <SidebarProvider>
+                <ClientLayout>{children}</ClientLayout>
+                <Toaster />
+              </SidebarProvider>
             </I18nProvider>
           </StoreProvider>
         </ThemeProvider>

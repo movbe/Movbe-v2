@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1173.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@emailjs/browser": "^4.4.1",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@hookform/resolvers": "^3.9.1",
@@ -49,7 +50,6 @@
     "critters": "^0.0.23",
     "date-fns": "^3.6.0",
     "embla-carousel-react": "8.5.1",
-    "firebase": "^11.9.1",
     "gtag": "^1.0.1",
     "i18next": "^25.3.2",
     "i18next-browser-languagedetector": "^8.2.0",
@@ -76,6 +76,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^22.15.32",
     "@types/react": "^18.2.79",
     "@types/react-dom": "^18.2.25",

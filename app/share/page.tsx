@@ -10,6 +10,7 @@ import Sidebar from '@/components/Sidebar'
 import { AudioRecorder } from '@/components/share/AudioRecorder'
 import { FragmentSuggestions } from '@/components/share/FragmentSuggestions'
 import { RecipientVariantsPanel } from '@/components/share/RecipientVariantsPanel'
+import { ShareVideoButton } from '@/components/share/ShareVideoButton'
 import { ShareAnalyticsPanel } from '@/components/share/ShareAnalyticsPanel'
 import { VideoScrubber } from '@/components/share/VideoScrubber'
 import { Badge } from '@/components/ui/badge'
@@ -22,7 +23,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { authFetch } from '@/lib/auth/authFetch'
 import { useToast } from '@/lib/hooks/use-toast'
 import type { VideoOEmbedMetadata } from '@/lib/shares/oembed'
-import { SHARE_TONES, type ShareTone } from '@/lib/shares/quotas'
+import { SHARE_TONES, type ShareToneChoice } from '@/lib/shares/quotas'
 import type { AudioTemplateRecord, ShareQuotaStatus } from '@/lib/shares/shareStore'
 import { useAppDispatch } from '@/lib/store/hooks'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
@@ -36,6 +37,7 @@ interface ShareResult {
     mp4?: string
     gif?: string
     jpgWaveform?: string
+    shareVideo?: string
   }
   sizes: {
     webp: number
@@ -49,11 +51,13 @@ interface ShareResult {
   maxViews?: number | null
 }
 
-const TONE_LABELS: Record<ShareTone, string> = {
+const TONE_LABELS: Record<ShareToneChoice, string> = {
+  auto: '✨ Automático',
   profesional: '💼 Profesional',
   casual: '🙂 Casual',
   familiar: '💛 Familiar',
 }
+const TONE_CHOICES: ShareToneChoice[] = ['auto', ...SHARE_TONES]
 
 const EXPIRY_OPTIONS = [
   { value: '', label: 'Nunca' },
@@ -94,7 +98,7 @@ function SharePageInner() {
   const [selectedTemplateUrl, setSelectedTemplateUrl] = useState<string | null>(null)
   const [templates, setTemplates] = useState<AudioTemplateRecord[]>([])
 
-  const [tone, setTone] = useState<ShareTone>('casual')
+  const [tone, setTone] = useState<ShareToneChoice>('auto')
   const [expiresInHours, setExpiresInHours] = useState('')
   const [maxViews, setMaxViews] = useState('')
   const [plan, setPlan] = useState<ShareQuotaStatus | null>(null)
@@ -209,10 +213,13 @@ function SharePageInner() {
         throw new Error(data.error || 'Error generando preview')
       }
 
-      setResult(data as ShareResult)
+      const created = data as ShareResult
+      setResult(created)
       toast({
         title: '¡Preview con voz listo!',
-        description: 'Ya puedes compartir el link por WhatsApp, Telegram o iMessage.',
+        description: created.assets.shareVideo
+          ? 'Envía el video por WhatsApp: tu voz suena sobre el video original.'
+          : 'Ya puedes compartir el link por WhatsApp, Telegram o iMessage.',
       })
     } catch (err) {
       toast({
@@ -232,8 +239,6 @@ function SharePageInner() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const formatKb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`
-
   return (
     <div className='flex flex-col min-h-screen'>
       <HeaderDynamic onMenuClick={() => dispatch(toggleSidebar())} />
@@ -251,8 +256,8 @@ function SharePageInner() {
             )}
             <h1 className='text-2xl md:text-3xl font-bold'>Comparte un video con tu voz</h1>
             <p className='text-sm text-muted-foreground mt-1'>
-              Pega el link, elige el fragmento y graba tu nota de voz. Generamos previews
-              multi-formato (&lt;300 KB) listos para WhatsApp, Telegram e iMessage.
+              Pega el link, elige el fragmento y graba tu nota de voz. Te lo dejamos listo para
+              enviar por WhatsApp, Telegram o iMessage.
             </p>
           </div>
 
@@ -274,6 +279,18 @@ function SharePageInner() {
                 </Button>
               </CardContent>
             </Card>
+          )}
+
+          {user && plan && !plan.canCreateShare && (
+            <div className='flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm'>
+              <span>
+                Usaste tus {plan.monthlyLimit} videos con voz de este mes. Mejora tu plan para
+                seguir compartiendo.
+              </span>
+              <Button asChild size='sm'>
+                <Link href='/pricing'>Ver planes</Link>
+              </Button>
+            </div>
           )}
 
           {parentShareId && (
@@ -332,7 +349,7 @@ function SharePageInner() {
 
             <Card>
               <CardHeader>
-                <CardTitle className='text-lg'>2. Tu voz (Audio Commentary)</CardTitle>
+                <CardTitle className='text-lg'>2. Tu voz</CardTitle>
                 <CardDescription>
                   Graba una nota nueva o reutiliza una de tu Voice Library
                 </CardDescription>
@@ -351,14 +368,18 @@ function SharePageInner() {
 
                 {features && !features.voiceLibraryEnabled && (
                   <p className='text-xs text-muted-foreground'>
-                    Voice Library (guardar intros reutilizables) disponible desde el plan Pro.
+                    Voice Library (guardar intros reutilizables) disponible desde el plan{' '}
+                    <Link href='/pricing' className='underline'>
+                      Pro
+                    </Link>
+                    .
                   </p>
                 )}
 
                 {features?.voiceLibraryEnabled && templates.length > 0 && (
                   <div className='space-y-2'>
                     <Label className='flex items-center gap-1.5 text-xs text-muted-foreground'>
-                      <Library className='h-3.5 w-3.5' />O elige de tu Voice Library (P12)
+                      <Library className='h-3.5 w-3.5' />O elige de tu Voice Library
                     </Label>
                     <div className='flex flex-wrap gap-2'>
                       {templates.map(tpl => {
@@ -393,7 +414,7 @@ function SharePageInner() {
                 <div className='space-y-1.5'>
                   <Label>Tono</Label>
                   <div className='flex flex-wrap gap-2'>
-                    {SHARE_TONES.map(t => (
+                    {TONE_CHOICES.map(t => (
                       <Button
                         key={t}
                         type='button'
@@ -405,6 +426,11 @@ function SharePageInner() {
                       </Button>
                     ))}
                   </div>
+                  {tone === 'auto' && (
+                    <p className='text-xs text-muted-foreground'>
+                      Elegimos el tono según el título y la descripción que escribas.
+                    </p>
+                  )}
                 </div>
                 <div className='space-y-1.5'>
                   <Label>Título del preview</Label>
@@ -445,7 +471,11 @@ function SharePageInner() {
                 ) : (
                   features && (
                     <p className='text-xs text-muted-foreground'>
-                      Botón CTA (agendar, pagar, comprar) disponible en el plan Business.
+                      Botón CTA (agendar, pagar, comprar) disponible en el plan{' '}
+                      <Link href='/pricing' className='underline'>
+                        Business
+                      </Link>
+                      .
                     </p>
                   )
                 )}
@@ -482,11 +512,23 @@ function SharePageInner() {
                         ))}
                       </select>
                     </div>
+                    {(expiresInHours || maxViews) && (
+                      <p className='sm:col-span-2 text-xs text-muted-foreground'>
+                        🔒 Preview privado: se comparte solo como link (un video enviado al chat no
+                        caduca). Al abrirlo verá una marca de agua con su nombre, el contenido se
+                        oculta si cambia de app y no se puede descargar. Ningún sitio web puede
+                        bloquear las capturas de pantalla por completo.
+                      </p>
+                    )}
                   </div>
                 ) : (
                   features && (
                     <p className='text-xs text-muted-foreground'>
-                      Previews que expiran o se ven una sola vez: plan Enterprise.
+                      Previews que expiran o se ven una sola vez: plan{' '}
+                      <Link href='/pricing' className='underline'>
+                        Enterprise
+                      </Link>
+                      .
                     </p>
                   )
                 )}
@@ -502,7 +544,7 @@ function SharePageInner() {
               {submitting ? (
                 <>
                   <Loader2 className='h-4 w-4 animate-spin' />
-                  Componiendo previews (FFmpeg C3 + P11)...
+                  Preparando tu video…
                 </>
               ) : (
                 <>
@@ -518,13 +560,25 @@ function SharePageInner() {
               <CardHeader>
                 <CardTitle className='text-lg flex items-center gap-2'>
                   <Share2 className='h-5 w-5 text-primary' />
-                  Preview generado ({result.shortId})
+                  ¡Listo para compartir!
                 </CardTitle>
-                <CardDescription>
-                  Pega el link en WhatsApp, Telegram o iMessage para activar el preview Open Graph.
-                </CardDescription>
+                <CardDescription>Envíalo por WhatsApp, Telegram o iMessage.</CardDescription>
               </CardHeader>
               <CardContent className='space-y-4'>
+                {result.assets.shareVideo ? (
+                  <ShareVideoButton
+                    shortId={result.shortId}
+                    caption={`${description.trim() || title.trim() || oembed?.title || 'Mira este video'}
+${result.shareUrl}`}
+                  />
+                ) : (
+                  <p className='text-xs text-muted-foreground'>
+                    Para enviar un video que se reproduce dentro de WhatsApp con su sonido original,
+                    usa un video subido a Movbe. Los videos de YouTube, Vimeo y otros sitios se
+                    comparten como link.
+                  </p>
+                )}
+
                 <div className='flex flex-col sm:flex-row gap-2'>
                   <Input readOnly value={result.shareUrl} className='font-mono text-xs flex-1' />
                   <div className='flex gap-2'>
@@ -540,7 +594,7 @@ function SharePageInner() {
                     <Button asChild variant='outline' className='flex-1 sm:flex-initial'>
                       <Link href={`/v/${result.shortId}`}>
                         <ExternalLink className='h-4 w-4 mr-1.5' />
-                        Abrir P5
+                        Ver página
                       </Link>
                     </Button>
                   </div>
@@ -551,27 +605,8 @@ function SharePageInner() {
                     ? 'Preview simplificado: se usó la miniatura del video.'
                     : result.usedSourceClip
                       ? 'El preview muestra el fragmento que elegiste.'
-                      : 'El preview anima la miniatura oficial del video (no descargamos videos de terceros).'}
+                      : 'El preview usa la miniatura del video.'}
                 </p>
-
-                <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs'>
-                  <div className='rounded-lg border p-2.5 bg-background'>
-                    <p className='font-medium'>WebP animado</p>
-                    <p className='text-muted-foreground'>{formatKb(result.sizes.webp)}</p>
-                  </div>
-                  <div className='rounded-lg border p-2.5 bg-background'>
-                    <p className='font-medium'>MP4 + tu voz</p>
-                    <p className='text-muted-foreground'>{formatKb(result.sizes.mp4)}</p>
-                  </div>
-                  <div className='rounded-lg border p-2.5 bg-background'>
-                    <p className='font-medium'>GIF WhatsApp</p>
-                    <p className='text-muted-foreground'>{formatKb(result.sizes.gif)}</p>
-                  </div>
-                  <div className='rounded-lg border p-2.5 bg-background'>
-                    <p className='font-medium'>JPG Waveform</p>
-                    <p className='text-muted-foreground'>{formatKb(result.sizes.jpgWaveform)}</p>
-                  </div>
-                </div>
 
                 {(result.expiresAt || result.maxViews) && (
                   <p className='text-xs text-muted-foreground'>

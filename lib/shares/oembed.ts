@@ -1,4 +1,4 @@
-import { VideoService } from '@/lib/services/VideoService'
+import { getVideo } from '@/lib/videos/store'
 
 export interface VideoOEmbedMetadata {
   provider: 'movbe' | 'youtube' | 'vimeo' | 'loom' | 'other'
@@ -15,19 +15,14 @@ export interface VideoOEmbedMetadata {
   sourceVideoUrl?: string | null
 }
 
-const ALLOWED_SOURCE_VIDEO_HOSTS = new Set([
-  'firebasestorage.googleapis.com',
-  'storage.googleapis.com',
-])
-
 export function safeSourceVideoUrl(raw: string | undefined | null): string | null {
   if (!raw) return null
   try {
+    // Only files in our own bucket are ever fetched
+    const base = process.env.R2_PUBLIC_URL?.replace(/\/+$/, '')
     const parsed = new URL(raw)
-    if (parsed.protocol !== 'https:' || !ALLOWED_SOURCE_VIDEO_HOSTS.has(parsed.hostname)) {
-      return null
-    }
-    return parsed.toString()
+    if (!base || parsed.protocol !== 'https:') return null
+    return parsed.toString().startsWith(`${base}/videos/`) ? parsed.toString() : null
   } catch {
     return null
   }
@@ -84,7 +79,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
   const movbeId = extractMovbeVideoId(rawUrl)
   if (movbeId) {
     try {
-      const video = await new VideoService().getVideoById(movbeId)
+      const video = await getVideo(movbeId)
       if (video) {
         const isPublic = video.visibility === 'public' && video.status === 'published'
         return {
@@ -99,7 +94,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
         }
       }
     } catch {
-      // Fall through to generic fallback if Firestore is unavailable
+      // Fall through to generic fallback if the database is unavailable
     }
     return {
       provider: 'movbe',

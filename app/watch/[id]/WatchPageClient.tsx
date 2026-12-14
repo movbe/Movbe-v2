@@ -16,7 +16,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/lib/hooks/use-toast'
 import { useAnalytics } from '@/lib/hooks/useAnalytics'
 import { useVideoComments } from '@/lib/hooks/useVideoData'
-import { EnhancedUserService } from '@/lib/services/EnhancedUserService'
+import { getChannel } from '@/lib/services/ChannelService'
 import { Video, VideoService } from '@/lib/services/VideoService'
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
@@ -60,7 +60,7 @@ interface CreatorProfile {
 
 export default function WatchPageClient({ video, recommendedVideos }: WatchPageClientProps) {
   const dispatch = useAppDispatch()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { toast } = useToast()
   const router = useRouter()
   const { trackPage, trackVideo, trackInteraction, trackCustomEvent } = useAnalytics()
@@ -95,19 +95,8 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
   } = useVideoComments(video?.id || '')
 
   // Format timestamp for comments
-  const formatCommentDate = (
-    timestamp: { seconds: number; nanoseconds: number } | string | Date
-  ) => {
-    if (!timestamp) return 'Fecha desconocida'
-
-    let date: Date
-    if (typeof timestamp === 'object' && 'seconds' in timestamp) {
-      // Firestore timestamp
-      date = new Date(timestamp.seconds * 1000)
-    } else {
-      // Regular date
-      date = new Date(timestamp)
-    }
+  const formatCommentDate = (timestamp: string) => {
+    const date = new Date(timestamp)
 
     if (isNaN(date.getTime())) return 'Fecha desconocida'
 
@@ -146,9 +135,8 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
     // Load creator profile
     const loadCreatorProfile = async () => {
       try {
-        const userService = new EnhancedUserService()
-        const profile = await userService.getUserById(video.uploaderId)
-        setCreatorProfile(profile)
+        const channel = await getChannel(video.uploaderId)
+        setCreatorProfile(channel?.profile ?? { displayName: video.uploaderName, photoURL: null })
       } catch {
         // Error loading creator profile, use defaults
         setCreatorProfile({
@@ -167,13 +155,13 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
     if (user?.uid && video.uploaderId !== user.uid) {
       dispatch(loadSubscriptionState({ channelId: video.uploaderId, subscriberId: user.uid }))
     }
-
-    // Record view count if user is logged in
-    if (user?.uid) {
-      const videoService = new VideoService()
-      videoService.recordVideoView(video.id, user.uid)
-    }
   }, [video, user?.uid, dispatch, trackPage, trackCustomEvent])
+
+  // Guests count too; the server counts each person once per half hour
+  const videoId = video?.id
+  useEffect(() => {
+    if (videoId && !authLoading) new VideoService().recordVideoView(videoId)
+  }, [videoId, authLoading])
 
   useEffect(() => {
     const checkMobile = () => {

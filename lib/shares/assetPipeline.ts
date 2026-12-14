@@ -14,6 +14,7 @@ const AUDIO_CONTENT_TYPES: Record<string, string> = {
   m4a: 'audio/mp4',
   ogg: 'audio/ogg',
   wav: 'audio/wav',
+  mp3: 'audio/mpeg',
 }
 
 /** Unguessable asset key suffix, so knowing a shortId never reveals asset URLs (P9). */
@@ -23,13 +24,14 @@ export function audioExtFromMime(mime: string): string {
   if (mime.includes('mp4') || mime.includes('m4a')) return 'm4a'
   if (mime.includes('ogg')) return 'ogg'
   if (mime.includes('wav')) return 'wav'
+  if (mime.includes('mpeg') || mime.includes('mp3')) return 'mp3'
   return 'webm'
 }
 
 export interface BuiltPreviewAssets {
   audioUrl: string
   assets: ShareAssets
-  sizes: { webp: number; mp4: number; gif: number; jpgWaveform: number }
+  sizes: { webp: number; mp4: number; gif: number; jpgWaveform: number; shareVideo: number }
   usedFfmpeg: boolean
   usedSourceClip: boolean
   transcript: string | null
@@ -49,6 +51,8 @@ export async function buildPreviewAssets(params: {
   durationSec: number
   /** Plan limit: the stored voice note is cut to this length */
   maxAudioSeconds: number
+  /** Build the playable video file (off for expiring/view-limited shares: a file never expires) */
+  shareVideo?: boolean
 }): Promise<BuiltPreviewAssets> {
   const key = `${params.keyPrefix}-${assetSuffix()}`
   const audioBuffer = await trimAudio(params.audioBuffer, params.audioExt, params.maxAudioSeconds)
@@ -65,11 +69,12 @@ export async function buildPreviewAssets(params: {
       audioExt: params.audioExt,
       durationSec: Math.min(params.durationSec, params.maxAudioSeconds),
       sourceVideo: params.sourceVideo,
+      shareVideo: params.shareVideo ?? true,
     }),
     transcribeAudioNote(audioBuffer, params.audioExt),
   ])
 
-  const [webp, mp4, gif, jpgWaveform] = await Promise.all([
+  const [webp, mp4, gif, jpgWaveform, shareVideo] = await Promise.all([
     composed.webp
       ? uploadPreviewAsset(`previews/${key}.webp`, composed.webp, 'image/webp')
       : Promise.resolve(undefined),
@@ -82,11 +87,14 @@ export async function buildPreviewAssets(params: {
     composed.jpgWaveform
       ? uploadPreviewAsset(`previews/${key}_wave.jpg`, composed.jpgWaveform, 'image/jpeg')
       : Promise.resolve(params.thumbnailUrl ?? undefined),
+    composed.shareVideo
+      ? uploadPreviewAsset(`previews/${key}_share.mp4`, composed.shareVideo, 'video/mp4')
+      : Promise.resolve(undefined),
   ])
 
   return {
     audioUrl,
-    assets: { webp, mp4, gif, jpgWaveform },
+    assets: { webp, mp4, gif, jpgWaveform, ...(shareVideo ? { shareVideo } : {}) },
     sizes: composed.sizes,
     usedFfmpeg: composed.usedFfmpeg,
     usedSourceClip: composed.usedSourceClip,

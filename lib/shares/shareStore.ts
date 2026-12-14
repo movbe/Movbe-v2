@@ -8,10 +8,11 @@ import {
   type PlanTier,
   type ShareTone,
 } from '@/lib/shares/quotas'
+import { getEffectivePlanTier } from '@/lib/billing/store'
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server'
 
 /**
- * Users authenticate with Firebase, so Supabase is accessed only server-side with the
+ * Browsers never query the database: it is accessed only server-side with the
  * service role (RLS has no anon policies). Returns null in local dev without Supabase,
  * which switches to the JSON file store below.
  */
@@ -28,7 +29,7 @@ export function isLocalStoreMode(): boolean {
 }
 
 /**
- * Makes sure a profiles row exists for a Firebase user (shares/templates reference it).
+ * Makes sure a profiles row exists for a signed-in user (shares/templates reference it).
  * Never overwrites an existing row, so plan_tier is preserved.
  */
 export async function ensureProfile(user: {
@@ -54,6 +55,8 @@ export interface ShareAssets {
   mp4?: string
   gif?: string
   jpgWaveform?: string
+  /** Real fragment + original sound + sharer voice, sent as a file (Movbe-hosted videos) */
+  shareVideo?: string
 }
 
 export interface ShareRecord {
@@ -74,8 +77,10 @@ export interface ShareRecord {
   options: {
     ctaLabel?: string
     ctaUrl?: string
-    /** P4 manual tone mode */
+    /** P4 tone (chosen by the sharer or inferred automatically) */
     tone?: ShareTone
+    /** P4: true when the tone was inferred from the voice note */
+    toneAuto?: boolean
     /** Plan-based branding, resolved when the share is created */
     hideBranding?: boolean
   }
@@ -602,13 +607,8 @@ export async function getUserShareQuotaStatus(userId?: string | null): Promise<S
     }
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('plan_tier')
-    .eq('id', userId)
-    .maybeSingle()
-
-  const planTier = (profile?.plan_tier as PlanTier) || 'free'
+  // Manual profile tier, own Mercado Pago subscription, or team Business seat
+  const planTier: PlanTier = await getEffectivePlanTier(userId)
   const quota = getPlanQuota(planTier)
 
   const monthStart = new Date()

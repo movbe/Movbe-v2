@@ -1,6 +1,6 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit'
+import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit'
 
-import { getSubscriptionService } from '@/lib/di/serviceRegistration'
+import { getChannel, setSubscribed } from '@/lib/services/ChannelService'
 
 interface SubscriptionState {
   subscriberCounts: Record<string, number>
@@ -20,9 +20,8 @@ const initialState: SubscriptionState = {
 export const loadSubscriberCount = createAsyncThunk(
   'subscription/loadSubscriberCount',
   async (userId: string) => {
-    const subscriptionService = getSubscriptionService()
-    const count = await subscriptionService.getSubscriberCount(userId)
-    return { userId, count }
+    const channel = await getChannel(userId)
+    return { userId, count: channel?.subscriberCount ?? 0 }
   }
 )
 
@@ -30,9 +29,8 @@ export const loadSubscriberCount = createAsyncThunk(
 export const loadSubscriptionState = createAsyncThunk(
   'subscription/loadSubscriptionState',
   async ({ channelId, subscriberId }: { channelId: string; subscriberId: string }) => {
-    const subscriptionService = getSubscriptionService()
-    const relation = await subscriptionService.getSubscriptionRelation(channelId, subscriberId)
-    return { channelId, subscriberId, isSubscribed: relation.isSubscribed }
+    const channel = await getChannel(channelId)
+    return { channelId, subscriberId, isSubscribed: channel?.isSubscribed ?? false }
   }
 )
 
@@ -48,14 +46,7 @@ export const toggleSubscription = createAsyncThunk(
     subscriberId: string
     isSubscribed: boolean
   }) => {
-    const subscriptionService = getSubscriptionService()
-
-    if (isSubscribed) {
-      await subscriptionService.unsubscribe(channelId, subscriberId)
-    } else {
-      await subscriptionService.subscribe(channelId, subscriberId)
-    }
-
+    await setSubscribed(channelId, !isSubscribed)
     return { channelId, subscriberId, isSubscribed: !isSubscribed }
   }
 )

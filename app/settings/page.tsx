@@ -5,22 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DeleteAccountDialog } from '@/components/DeleteAccountDialog'
 import HeaderDynamic from '@/components/HeaderDynamic'
 import { PageTransition } from '@/components/PageTransition'
 import PasswordChangeModal from '@/components/PasswordChangeModal'
 import Sidebar from '@/components/Sidebar'
 import TwoFactorSetup from '@/components/TwoFactorSetup'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -30,10 +20,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
-import { getEnhancedUserService } from '@/lib/di/serviceRegistration'
+import { authErrorMessage, changePassword, usesPassword } from '@/lib/auth/session'
 import { useToast } from '@/lib/hooks/use-toast'
-import { avatarService } from '@/lib/services/AvatarService'
+import { changeAvatar, getMyAccount, updateMyAccount } from '@/lib/services/AccountService'
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
+import { setUserProfile } from '@/lib/store/slices/authSlice'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
 
 export default function SettingsPage() {
@@ -42,7 +33,6 @@ export default function SettingsPage() {
   const dispatch = useAppDispatch()
   const router = useRouter()
   const { toast } = useToast()
-  const userService = getEnhancedUserService()
 
   // Estados locales
   const [loading, setLoading] = useState(true)
@@ -76,38 +66,22 @@ export default function SettingsPage() {
     try {
       if (!user) return
 
-      const currentDisplayName = user.displayName || ''
+      const account = await getMyAccount()
+      const currentDisplayName = account.profile.displayName || ''
       setDisplayName(currentDisplayName)
       setOriginalDisplayName(currentDisplayName)
 
-      // Verificar si es usuario de Google usando el servicio mejorado
-      const isGoogle = !userService.canChangePassword(user)
-      setIsGoogleUser(isGoogle)
+      setIsGoogleUser(!usesPassword(user))
 
-      // Cargar configuraciones del usuario
-      try {
-        const settings = await userService.getUserSettings(user.uid)
-        const notifications = {
-          email: settings?.notifications?.email ?? true,
-          push: settings?.notifications?.push ?? true,
-          marketing: settings?.notifications?.marketing ?? false,
-          newVideos: settings?.notifications?.newVideos ?? true,
-          comments: settings?.notifications?.comments ?? true,
-          likes: settings?.notifications?.likes ?? true,
-          followers: settings?.notifications?.followers ?? true,
-        }
-
-        setEmailNotifications(notifications.email)
-        setPushNotifications(notifications.push)
-        setMarketingEmails(notifications.marketing)
-        setNewVideosNotifications(notifications.newVideos)
-        setCommentsNotifications(notifications.comments)
-        setLikesNotifications(notifications.likes)
-        setFollowersNotifications(notifications.followers)
-        setOriginalNotifications(notifications)
-      } catch {
-        // Error loading settings - will use defaults
-      }
+      const { notifications } = account
+      setEmailNotifications(notifications.email)
+      setPushNotifications(notifications.push)
+      setMarketingEmails(notifications.marketing)
+      setNewVideosNotifications(notifications.newVideos)
+      setCommentsNotifications(notifications.comments)
+      setLikesNotifications(notifications.likes)
+      setFollowersNotifications(notifications.followers)
+      setOriginalNotifications(notifications)
     } catch {
       toast({
         title: t('common.error'),
@@ -117,7 +91,7 @@ export default function SettingsPage() {
     } finally {
       setLoading(false)
     }
-  }, [user, userService, toast, t])
+  }, [user, toast, t])
 
   useEffect(() => {
     // Don't redirect if auth is still loading
@@ -137,20 +111,12 @@ export default function SettingsPage() {
     try {
       setSaving(true)
 
-      const result = await avatarService.uploadAvatar(user.uid, file, dispatch)
-
-      if (result.success) {
-        toast({
-          title: t('settings.avatarUpdated'),
-          description: result.message || t('settings.avatarUpdatedSuccess'),
-        })
-      } else {
-        toast({
-          title: t('common.error'),
-          description: result.message || t('settings.avatarUpdateError'),
-          variant: 'destructive',
-        })
-      }
+      const { profile } = await changeAvatar(file)
+      dispatch(setUserProfile(profile))
+      toast({
+        title: t('settings.avatarUpdated'),
+        description: t('settings.avatarUpdatedSuccess'),
+      })
     } catch (error) {
       toast({
         title: t('common.error'),
@@ -169,10 +135,10 @@ export default function SettingsPage() {
     try {
       // Save profile changes if any
       if (hasProfileChanges) {
-        await userService.updateUser(user.uid, {
-          displayName: displayName.trim() || user.displayName || undefined,
-        })
-        setOriginalDisplayName(displayName.trim() || user.displayName || '')
+        const { profile } = await updateMyAccount({ displayName: displayName.trim() })
+        dispatch(setUserProfile(profile))
+        setDisplayName(profile.displayName || '')
+        setOriginalDisplayName(profile.displayName || '')
         setHasProfileChanges(false)
         setIsEditing(false)
       }
@@ -191,7 +157,7 @@ export default function SettingsPage() {
           },
         }
 
-        await userService.updateUserSettings(user.uid, settings)
+        await updateMyAccount(settings)
         setOriginalNotifications(settings.notifications)
         setHasUnsavedChanges(false)
       }
@@ -252,46 +218,15 @@ export default function SettingsPage() {
 
     setPasswordChangeLoading(true)
     try {
-      const result = await userService.changePassword(user, currentPassword, newPassword)
-
-      if (result.success) {
-        toast({
-          title: t('settings.passwordChanged'),
-          description: result.message,
-        })
-      } else {
-        toast({
-          title: t('common.error'),
-          description: result.message,
-          variant: 'destructive',
-        })
-        // Re-throw to prevent modal from closing
-        throw new Error(result.message)
-      }
+      await changePassword(user, currentPassword, newPassword)
+      toast({ title: t('settings.passwordChanged') })
     } catch (error) {
-      // Error is handled above and in the modal
-      throw error
+      const description = authErrorMessage(error)
+      toast({ title: t('common.error'), description, variant: 'destructive' })
+      // Re-throw so the modal stays open
+      throw new Error(description)
     } finally {
       setPasswordChangeLoading(false)
-    }
-  }
-
-  const handleDeleteAccount = async () => {
-    if (!user) return
-
-    try {
-      // Aquí implementarías la lógica de eliminación de cuenta
-      toast({
-        title: t('settings.accountDeleted'),
-        description: t('settings.accountDeletedSuccess'),
-      })
-      router.push('/')
-    } catch {
-      toast({
-        title: t('common.error'),
-        description: t('settings.accountDeleteError'),
-        variant: 'destructive',
-      })
     }
   }
 
@@ -447,7 +382,6 @@ export default function SettingsPage() {
                   {/* 2FA Setup Component */}
                   {user && (
                     <TwoFactorSetup
-                      user={user}
                       onComplete={() => {
                         toast({
                           title: 'Configuración actualizada',
@@ -747,31 +681,7 @@ export default function SettingsPage() {
                         {t('settings.deleteAccountDescription')}
                       </p>
                     </div>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant='destructive'>
-                          <Trash2 className='h-4 w-4 mr-2' />
-                          {t('common.delete')}
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>{t('settings.deleteConfirmTitle')}</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            {t('settings.deleteConfirmDescription')}
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={handleDeleteAccount}
-                            className='bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                          >
-                            {t('settings.confirmDeleteAccount')}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <DeleteAccountDialog user={user} />
                   </div>
                 </CardContent>
               </Card>

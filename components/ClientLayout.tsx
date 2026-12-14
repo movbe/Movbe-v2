@@ -5,26 +5,9 @@ import { useEffect, useState } from 'react'
 
 import { AgeVerificationAlert } from '@/components/AgeVerificationAlert'
 import { useAgeVerification } from '@/lib/hooks/useAgeVerification'
+import { isPublicRoute } from '@/lib/publicRoutes'
 import { useGuestAgeVerification } from '@/lib/hooks/useGuestAgeVerification'
 import { useAppSelector } from '@/lib/store/hooks'
-
-// Routes that don't require age verification
-const PUBLIC_ROUTES = [
-  '/auth/login',
-  '/auth/register',
-  '/auth/recovery',
-  '/auth/verify-age',
-  '/terms',
-  '/privacy',
-  '/waitlist',
-  '/explore',
-  '/about',
-  '/',
-  '/watch',
-  '/search',
-  '/profile',
-  '/share',
-]
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   // ALL HOOKS MUST BE CALLED AT THE TOP LEVEL, UNCONDITIONALLY
@@ -39,17 +22,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setIsHydrated(true)
   }, [])
-
-  // Check if current path is public (including dynamic routes)
-  const isPublicRoute = (path: string) => {
-    return (
-      PUBLIC_ROUTES.includes(path) ||
-      path.startsWith('/watch/') ||
-      path.startsWith('/profile/') ||
-      path.startsWith('/v/') ||
-      path.startsWith('/p/')
-    )
-  }
 
   // Handle guest age verification for non-authenticated users
   const handleGuestAgeConfirm = () => {

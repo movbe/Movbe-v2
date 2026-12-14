@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { BarChart3, Library, Mic, Send, Upload, Users } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AdBanner } from '@/components/AdBanner'
@@ -8,6 +9,16 @@ import { Button } from '@/components/ui/button'
 import VideoCard from '@/components/VideoCard'
 import { Video } from '@/lib/services/VideoService'
 import { Category } from '@/lib/types/entities/category'
+
+/** In-house promos shown in the ad slots until real sponsors exist. */
+const MOVBE_PROMOS: { key: string; href: string; icon: ReactNode }[] = [
+  { key: 'whatsappVideo', href: '/share', icon: <Send className='h-7 w-7' /> },
+  { key: 'shareVoice', href: '/share', icon: <Mic className='h-7 w-7' /> },
+  { key: 'upload', href: '/upload', icon: <Upload className='h-7 w-7' /> },
+  { key: 'recipients', href: '/share', icon: <Users className='h-7 w-7' /> },
+  { key: 'voiceLibrary', href: '/share', icon: <Library className='h-7 w-7' /> },
+  { key: 'analytics', href: '/share', icon: <BarChart3 className='h-7 w-7' /> },
+]
 
 interface MainContentClientProps {
   initialVideos: Video[]
@@ -143,6 +154,18 @@ export default function MainContentClient({ initialVideos, categories }: MainCon
     return counts
   }, [videos, categories])
 
+  const promoProps = (index: number) => {
+    const promo = MOVBE_PROMOS[index % MOVBE_PROMOS.length]
+    return {
+      title: t(`promos.${promo.key}.title`),
+      description: t(`promos.${promo.key}.description`),
+      ctaText: t(`promos.${promo.key}.cta`),
+      ctaUrl: promo.href,
+      sponsor: t('promos.label'),
+      icon: promo.icon,
+    }
+  }
+
   const refetch = () => {
     setLoading(true)
     setTimeout(() => {
@@ -153,15 +176,7 @@ export default function MainContentClient({ initialVideos, categories }: MainCon
   return (
     <div className='w-full min-w-0'>
       <div className='p-1 xs:p-2 sm:p-4 mobile-container'>
-        <MainAdBannerWrapper
-          type='interactive'
-          size='fullwidth'
-          title={t('ads.defaultTitle')}
-          description={t('ads.defaultDescription')}
-          ctaText={t('ads.defaultCta')}
-          sponsor={t('ads.sponsor')}
-          imageUrl='/placeholder.svg?text=MOVBE+Premium'
-        />
+        <MainAdBannerWrapper type='interactive' size='fullwidth' {...promoProps(0)} />
 
         <div className='categories-container flex space-x-2 pb-4 w-full overflow-x-auto'>
           {displayCategories.length === 0 ? (
@@ -256,11 +271,7 @@ export default function MainContentClient({ initialVideos, categories }: MainCon
                         <AdBannerWrapper
                           type='banner'
                           size='medium'
-                          title={t('ads.defaultTitle')}
-                          description={t('ads.defaultDescription')}
-                          ctaText={t('ads.defaultCta')}
-                          sponsor={t('ads.sponsor')}
-                          imageUrl={`/placeholder.svg?text=Ad+${Math.floor((desktopIndex - 5) / 4)}`}
+                          {...promoProps(1 + Math.floor((desktopIndex - 5) / 4))}
                         />
                       </div>
                     )
@@ -275,11 +286,7 @@ export default function MainContentClient({ initialVideos, categories }: MainCon
                         <AdBannerWrapper
                           type='banner'
                           size='medium'
-                          title={t('ads.defaultTitle')}
-                          description={t('ads.defaultDescription')}
-                          ctaText={t('ads.defaultCta')}
-                          sponsor={t('ads.sponsor')}
-                          imageUrl={`/placeholder.svg?text=Ad+${Math.floor(actualIndex / 4)}`}
+                          {...promoProps(Math.floor(actualIndex / 4))}
                         />
                       </div>
                     )
