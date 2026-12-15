@@ -23,7 +23,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import { authFetch } from '@/lib/auth/authFetch'
 import { useToast } from '@/lib/hooks/use-toast'
 import type { VideoOEmbedMetadata } from '@/lib/shares/oembed'
-import { SHARE_TONES, type ShareToneChoice } from '@/lib/shares/quotas'
 import type { AudioTemplateRecord, ShareQuotaStatus } from '@/lib/shares/shareStore'
 import { useAppDispatch } from '@/lib/store/hooks'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
@@ -50,14 +49,6 @@ interface ShareResult {
   expiresAt?: string | null
   maxViews?: number | null
 }
-
-const TONE_LABELS: Record<ShareToneChoice, string> = {
-  auto: '✨ Automático',
-  profesional: '💼 Profesional',
-  casual: '🙂 Casual',
-  familiar: '💛 Familiar',
-}
-const TONE_CHOICES: ShareToneChoice[] = ['auto', ...SHARE_TONES]
 
 const EXPIRY_OPTIONS = [
   { value: '', label: 'Nunca' },
@@ -98,7 +89,6 @@ function SharePageInner() {
   const [selectedTemplateUrl, setSelectedTemplateUrl] = useState<string | null>(null)
   const [templates, setTemplates] = useState<AudioTemplateRecord[]>([])
 
-  const [tone, setTone] = useState<ShareToneChoice>('auto')
   const [expiresInHours, setExpiresInHours] = useState('')
   const [maxViews, setMaxViews] = useState('')
   const [plan, setPlan] = useState<ShareQuotaStatus | null>(null)
@@ -190,7 +180,6 @@ function SharePageInner() {
       fd.append('title', title.trim())
       fd.append('description', description.trim())
       fd.append('audioDurationSec', String(audioDurationSec || 8))
-      fd.append('tone', tone)
       if (features?.verticalCtaEnabled) {
         if (ctaLabel.trim()) fd.append('ctaLabel', ctaLabel.trim())
         if (ctaUrl.trim()) fd.append('ctaUrl', ctaUrl.trim())
@@ -408,30 +397,9 @@ function SharePageInner() {
 
             <Card>
               <CardHeader>
-                <CardTitle className='text-lg'>3. Contexto, tono y opciones</CardTitle>
+                <CardTitle className='text-lg'>3. Contexto y opciones</CardTitle>
               </CardHeader>
               <CardContent className='space-y-3'>
-                <div className='space-y-1.5'>
-                  <Label>Tono</Label>
-                  <div className='flex flex-wrap gap-2'>
-                    {TONE_CHOICES.map(t => (
-                      <Button
-                        key={t}
-                        type='button'
-                        size='sm'
-                        variant={tone === t ? 'default' : 'outline'}
-                        onClick={() => setTone(t)}
-                      >
-                        {TONE_LABELS[t]}
-                      </Button>
-                    ))}
-                  </div>
-                  {tone === 'auto' && (
-                    <p className='text-xs text-muted-foreground'>
-                      Elegimos el tono según el título y la descripción que escribas.
-                    </p>
-                  )}
-                </div>
                 <div className='space-y-1.5'>
                   <Label>Título del preview</Label>
                   <Input

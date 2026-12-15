@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// import { LanguageMenuItem } from '@/components/LanguageMenuItem'
+import { LanguageMenuItem } from '@/components/LanguageMenuItem'
 import { NavigationLink } from '@/components/NavigationLink'
 import { ThemeMenuItem } from '@/components/ThemeMenuItem'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { canViewAnalytics } from '@/lib/auth/permissions'
 import { signOut } from '@/lib/auth/session'
 import { useSearch } from '@/lib/hooks/useSearch'
 import { useAppSelector } from '@/lib/store/hooks'
@@ -30,7 +31,7 @@ export default function HeaderMobile({
   visible?: boolean
   onMenuClick?: () => void
 }) {
-  const { user, loading } = useAppSelector(state => state.auth)
+  const { user, userProfile, loading } = useAppSelector(state => state.auth)
   const { query, updateQuery, searchAndNavigate } = useSearch()
   const [mounted, setMounted] = useState(false)
   const [showMobileSearch, setShowMobileSearch] = useState(false)
@@ -111,129 +112,124 @@ export default function HeaderMobile({
 
       {/* Main Header Content */}
       <div
-        className={`flex items-center justify-between px-4 h-full ${showMobileSearch ? 'hidden' : ''}`}
+        className={`flex flex-nowrap items-center justify-between gap-2 px-3 h-full ${showMobileSearch ? 'hidden' : ''}`}
       >
-        <div className='flex items-center'>
-          <Button variant='ghost' size='icon' onClick={onMenuClick} className='touch-manipulation'>
+        <div className='flex min-w-0 items-center'>
+          <Button
+            variant='ghost'
+            size='icon'
+            onClick={onMenuClick}
+            className='h-9 w-9 shrink-0 touch-manipulation'
+            aria-label={t('nav.menu')}
+          >
             <Menu className='h-6 w-6' />
           </Button>
-          <NavigationLink href='/' className='flex items-center ml-2'>
+          <NavigationLink href='/' className='ml-1 flex min-w-0 items-center'>
             <Image
               src='/logo_black.png'
               alt='Movbe'
               width={112}
               height={32}
-              className='dark:hidden w-28 h-auto'
+              className='dark:hidden w-24 h-auto'
             />
             <Image
               src='/logo_white.png'
               alt='Movbe'
               width={100}
               height={32}
-              className='hidden dark:block w-28 h-8'
+              className='hidden dark:block w-24 h-auto'
             />
           </NavigationLink>
         </div>
 
-        {/* Mobile Right Section */}
-        <div className='flex items-center space-x-2'>
-          <NavigationLink href='/share' aria-label='Compartir con Voz'>
-            <Button
-              variant='default'
-              size='icon'
-              className='h-9 w-9 rounded-full touch-manipulation'
-              title='Compartir con Voz'
-            >
-              <Mic className='h-4 w-4' />
-            </Button>
-          </NavigationLink>
-          {/* Search button */}
+        {/* Mobile Right Section: everything must fit on one 64px row down to 320px */}
+        <div className='flex shrink-0 items-center gap-1'>
           <Button
             variant='ghost'
             size='icon'
-            className='touch-manipulation'
+            className='h-9 w-9 touch-manipulation'
             onClick={toggleMobileSearch}
+            aria-label={t('common.search')}
           >
             <Search className='h-5 w-5' />
           </Button>
+          <NavigationLink href='/share' aria-label={t('nav.shareWithVoice')}>
+            <span className='inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground touch-manipulation'>
+              <Mic className='h-4 w-4' />
+            </span>
+          </NavigationLink>
 
           {!mounted || loading ? (
-            // Loading state
-            <div className='flex items-center space-x-2'>
-              <Button variant='ghost' size='icon' disabled>
-                <Upload className='h-6 w-6' />
-              </Button>
-              <Button variant='ghost' size='icon' disabled>
-                <User className='h-6 w-6' />
-              </Button>
-            </div>
+            <span className='h-9 w-9 rounded-full bg-muted' aria-hidden='true' />
           ) : user ? (
-            // User is logged in
-            <>
-              <NavigationLink href='/upload'>
-                <Button variant='ghost' size='icon' className='touch-manipulation'>
-                  <Upload className='h-6 w-6' />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant='ghost'
+                  className='h-9 w-9 rounded-full p-0 touch-manipulation'
+                  aria-label={t('nav.account')}
+                >
+                  <Avatar className='h-8 w-8'>
+                    <AvatarImage src={user.photoURL || ''} alt={user.displayName || ''} />
+                    <AvatarFallback>
+                      {user.displayName ? (
+                        user.displayName.charAt(0).toUpperCase()
+                      ) : user.email ? (
+                        user.email.charAt(0).toUpperCase()
+                      ) : (
+                        <User className='h-4 w-4' />
+                      )}
+                    </AvatarFallback>
+                  </Avatar>
                 </Button>
-              </NavigationLink>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant='ghost' className='h-10 w-10 rounded-full p-0 touch-manipulation'>
-                    <Avatar className='h-8 w-8'>
-                      <AvatarImage src={user.photoURL || ''} alt={user.displayName || ''} />
-                      <AvatarFallback>
-                        {user.displayName ? (
-                          user.displayName.charAt(0).toUpperCase()
-                        ) : user.email ? (
-                          user.email.charAt(0).toUpperCase()
-                        ) : (
-                          <User className='h-4 w-4' />
-                        )}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align='end' className='w-56'>
-                  <DropdownMenuLabel className='flex flex-col'>
-                    <span>{user.displayName || t('auth.user')}</span>
-                    <span className='text-sm text-muted-foreground font-normal'>{user.email}</span>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <NavigationLink href={`/profile/${user.uid}`}>
-                    <DropdownMenuItem>
-                      <User className='mr-2 h-4 w-4' />
-                      {t('nav.profile')}
-                    </DropdownMenuItem>
-                  </NavigationLink>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end' className='w-56'>
+                <DropdownMenuLabel className='flex flex-col'>
+                  <span className='truncate'>{user.displayName || t('auth.user')}</span>
+                  <span className='truncate text-sm text-muted-foreground font-normal'>
+                    {user.email}
+                  </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <NavigationLink href='/upload'>
+                  <DropdownMenuItem>
+                    <Upload className='mr-2 h-4 w-4' />
+                    {t('nav.upload')}
+                  </DropdownMenuItem>
+                </NavigationLink>
+                <NavigationLink href={`/profile/${user.uid}`}>
+                  <DropdownMenuItem>
+                    <User className='mr-2 h-4 w-4' />
+                    {t('nav.profile')}
+                  </DropdownMenuItem>
+                </NavigationLink>
+                {userProfile && canViewAnalytics(userProfile.role) && (
                   <NavigationLink href='/analytics'>
                     <DropdownMenuItem>
                       <BarChart3 className='mr-2 h-4 w-4' />
                       {t('nav.analytics')}
                     </DropdownMenuItem>
                   </NavigationLink>
-                  <NavigationLink href='/settings'>
-                    <DropdownMenuItem>
-                      <Settings className='mr-2 h-4 w-4' />
-                      {t('nav.settings')}
-                    </DropdownMenuItem>
-                  </NavigationLink>
-                  <DropdownMenuSeparator />
-                  <ThemeMenuItem />
-                  {/* <LanguageMenuItem /> */}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout}>{t('auth.signOut')}</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+                )}
+                <NavigationLink href='/settings'>
+                  <DropdownMenuItem>
+                    <Settings className='mr-2 h-4 w-4' />
+                    {t('nav.settings')}
+                  </DropdownMenuItem>
+                </NavigationLink>
+                <DropdownMenuSeparator />
+                <ThemeMenuItem />
+                <LanguageMenuItem />
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>{t('auth.signOut')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
-            // User is not logged in
-            <NavigationLink href='/auth/login'>
-              <Button
-                variant='outline'
-                className='touch-manipulation text-sm flex items-center gap-2 rounded-full border-2'
-              >
+            <NavigationLink href='/auth/login' aria-label={t('auth.login')}>
+              <span className='inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium touch-manipulation'>
                 <User className='h-4 w-4' />
-                {t('auth.login')}
-              </Button>
+                <span className='hidden min-[400px]:inline'>{t('auth.login')}</span>
+              </span>
             </NavigationLink>
           )}
         </div>

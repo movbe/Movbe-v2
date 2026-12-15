@@ -2,12 +2,7 @@ import fs from 'fs/promises'
 import os from 'os'
 import path from 'path'
 
-import {
-  getPlanQuota,
-  type PlanQuotaConfig,
-  type PlanTier,
-  type ShareTone,
-} from '@/lib/shares/quotas'
+import { getPlanQuota, type PlanQuotaConfig, type PlanTier } from '@/lib/shares/quotas'
 import { getEffectivePlanTier } from '@/lib/billing/store'
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server'
 
@@ -77,10 +72,6 @@ export interface ShareRecord {
   options: {
     ctaLabel?: string
     ctaUrl?: string
-    /** P4 tone (chosen by the sharer or inferred automatically) */
-    tone?: ShareTone
-    /** P4: true when the tone was inferred from the voice note */
-    toneAuto?: boolean
     /** Plan-based branding, resolved when the share is created */
     hideBranding?: boolean
   }

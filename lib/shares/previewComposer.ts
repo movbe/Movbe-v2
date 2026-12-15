@@ -154,6 +154,10 @@ export const MAX_SHARE_VIDEO_BYTES = 4 * 1024 * 1024
 const MAX_SHARE_VIDEO_SEC = 30
 /** Original sound level while the sharer is talking (1 = unchanged). */
 const ORIGINAL_DUCK_LEVEL = 0.25
+/** Voice level in the mix (1 = as recorded). */
+const VOICE_GAIN = 1.1
+/** Seconds the original takes to come back to full volume after the voice ends. */
+const FADE_BACK_SEC = 0.6
 
 /**
  * Length of the shareable clip: the selected fragment, extended (by letting the source
@@ -172,12 +176,19 @@ export function shareVideoLength(clip: SourceVideoClip, voiceSec: number): numbe
 export function buildShareAudioMix(voiceSec: number, lengthSec: number): string {
   const len = lengthSec.toFixed(2)
   const voice = voiceSec.toFixed(2)
-  const fmt = 'aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo'
+  // The original fades back to full volume over FADE_BACK_SEC instead of jumping
+  const back = (voiceSec + FADE_BACK_SEC).toFixed(2)
+  const duck =
+    `if(lt(t,${voice}),${ORIGINAL_DUCK_LEVEL},` +
+    `if(lt(t,${back}),${ORIGINAL_DUCK_LEVEL}+(1-${ORIGINAL_DUCK_LEVEL})*(t-${voice})/${FADE_BACK_SEC},1))`
+  const fmt = 'aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo'
   return [
-    `[0:a]${fmt},apad,atrim=0:${len},asetpts=PTS-STARTPTS,volume='if(lt(t,${voice}),${ORIGINAL_DUCK_LEVEL},1)':eval=frame[orig]`,
-    `[1:a]${fmt},volume=1.6,apad,atrim=0:${len},asetpts=PTS-STARTPTS[voice]`,
-    // amix halves each input; both are padded to the same length, so doubling restores levels
-    `[orig][voice]amix=inputs=2:duration=longest:dropout_transition=0,volume=2,alimiter=limit=0.95[aout]`,
+    `[0:a]${fmt},apad,atrim=0:${len},asetpts=PTS-STARTPTS,volume='${duck}':eval=frame[orig]`,
+    `[1:a]${fmt},volume=${VOICE_GAIN},apad,atrim=0:${len},asetpts=PTS-STARTPTS[voice]`,
+    // amix halves each input; both are padded to the same length, so doubling restores levels.
+    // The limiter only catches rare peaks (it used to squash a ~3x boosted voice constantly,
+    // which pumped and distorted it).
+    `[orig][voice]amix=inputs=2:duration=longest:dropout_transition=0,volume=2,alimiter=limit=0.97:attack=5:release=50[aout]`,
   ].join(';')
 }
 
@@ -221,7 +232,7 @@ async function generateShareVideo(
     '-c:a',
     'aac',
     '-b:a',
-    '96k',
+    '128k',
     '-movflags',
     '+faststart',
   ]

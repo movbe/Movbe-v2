@@ -38,7 +38,7 @@ export default function WaitlistPage() {
                 </p>
                 <div className='pt-1'>
                   <Link
-                    href='/explore'
+                    href='/'
                     className='inline-flex items-center text-xs sm:text-sm text-primary hover:underline font-medium'
                   >
                     ¿Ya quieres ver contenido? Explorar videos en Movbe &rarr;

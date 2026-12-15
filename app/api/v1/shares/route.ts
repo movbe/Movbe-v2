@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getRequestUser } from '@/lib/auth/requestUser'
 import { audioExtFromMime, buildPreviewAssets } from '@/lib/shares/assetPipeline'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
-import { MAX_EXPIRY_HOURS, MAX_VIEW_LIMIT, parseShareToneChoice } from '@/lib/shares/quotas'
+import { MAX_EXPIRY_HOURS, MAX_VIEW_LIMIT } from '@/lib/shares/quotas'
 import {
   createShareRecord,
   ensureProfile,
@@ -14,7 +14,6 @@ import {
   isLocalStoreMode,
   userOwnsTemplateAudio,
 } from '@/lib/shares/shareStore'
-import { classifyShareTone } from '@/lib/shares/toneClassifier'
 import {
   isAllowedExistingAudioUrl,
   MAX_AUDIO_UPLOAD_BYTES,
@@ -30,12 +29,6 @@ import {
 export const runtime = 'nodejs'
 // ffmpeg composition (incl. fetching the source fragment) + Whisper can exceed the default timeout
 export const maxDuration = 60
-
-const TONE_DEFAULT_DESCRIPTIONS = {
-  profesional: 'Te comparto este video con una nota de voz con el contexto.',
-  casual: 'Escucha mi nota de voz antes de abrir el video.',
-  familiar: '¡Mira esto! Te dejé una nota de voz 💛',
-} as const
 
 function planError(message: string) {
   return NextResponse.json({ error: message, code: 'plan_feature' }, { status: 403 })
@@ -97,7 +90,6 @@ export async function POST(request: NextRequest) {
       .trim()
       .slice(0, 60)
     const ctaUrl = String(formData.get('ctaUrl') || '').trim()
-    const toneChoice = parseShareToneChoice(formData.get('tone'))
     const expiresInHours = optionalPositiveNumber(formData.get('expiresInHours'))
     const maxViews = optionalPositiveNumber(formData.get('maxViews'))
     const parentShareId = formData.get('parentShareId')
@@ -232,11 +224,6 @@ export async function POST(request: NextRequest) {
       shareVideo: !expiresInHours && !maxViews,
     })
 
-    const tone =
-      toneChoice === 'auto'
-        ? classifyShareTone({ transcript: built.transcript, title, description })
-        : toneChoice
-
     const record = await createShareRecord({
       id,
       shortId,
@@ -244,7 +231,8 @@ export async function POST(request: NextRequest) {
       parentShareId: validParentShareId,
       originalUrl,
       title,
-      description: description || TONE_DEFAULT_DESCRIPTIONS[tone],
+      // Empty means "use the default text", shown in the viewer's language
+      description: description || '',
       sourceThumbnailUrl: oembed.thumbnailUrl,
       segmentStart: fragmentStart,
       segmentEnd: fragmentEnd,
@@ -255,8 +243,6 @@ export async function POST(request: NextRequest) {
       options: {
         ...(ctaLabel ? { ctaLabel } : {}),
         ...(ctaUrl ? { ctaUrl } : {}),
-        tone,
-        ...(toneChoice === 'auto' ? { toneAuto: true } : {}),
         hideBranding: quota.features.hideBranding,
       },
       expiresAt: expiresInHours
@@ -277,7 +263,6 @@ export async function POST(request: NextRequest) {
       sizes: built.sizes,
       usedSourceClip: built.usedSourceClip,
       usedFfmpeg: built.usedFfmpeg,
-      tone,
       expiresAt: record.expiresAt,
       maxViews: record.maxViews,
     })

@@ -22,9 +22,16 @@ describe('shareVideoLength', () => {
 describe('buildShareAudioMix', () => {
   const graph = buildShareAudioMix(4, 10)
 
-  it('ducks the original sound only while the voice plays', () => {
+  it('ducks the original sound while the voice plays, then fades it back in', () => {
     expect(graph).toContain('[0:a]')
-    expect(graph).toContain("volume='if(lt(t,4.00),0.25,1)':eval=frame")
+    expect(graph).toContain(
+      "volume='if(lt(t,4.00),0.25,if(lt(t,4.60),0.25+(1-0.25)*(t-4.00)/0.6,1))':eval=frame"
+    )
+  })
+
+  it('keeps the voice near its recorded level instead of over-boosting it', () => {
+    expect(graph).toContain('volume=1.1,')
+    expect(graph).not.toContain('volume=1.6')
   })
 
   it('pads both tracks to the clip length and mixes them into [aout]', () => {

@@ -53,7 +53,17 @@ export function AudioRecorder({
   const startRecording = async () => {
     setError(null)
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // Browser call-processing (echo cancellation, noise suppression, auto gain) is built for
+      // video calls: with the source video playing on the speakers it chews the voice into a
+      // warbly, "robotic" sound. A voice note wants the plain microphone signal.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1,
+        },
+      })
       streamRef.current = stream
 
       const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
@@ -62,7 +72,7 @@ export function AudioRecorder({
 
       const recorder = new MediaRecorder(stream, {
         mimeType: preferredMime,
-        audioBitsPerSecond: 48000,
+        audioBitsPerSecond: 64000,
       })
 
       const chunks: BlobPart[] = []

@@ -46,6 +46,11 @@ const nextConfig = {
 
     return config
   },
+  // /explore was a second copy of the home feed; old links land on the home page
+  async redirects() {
+    return [{ source: '/explore', destination: '/', permanent: true }]
+  },
+
   // Enable compression
   compress: true,
 

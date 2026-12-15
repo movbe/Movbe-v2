@@ -1,6 +1,6 @@
 /**
  * Voice note transcription with a self-hosted Whisper server (shown as Layer 2 text on
- * /v/[shortId] and used by the automatic tone).
+ * /v/[shortId]).
  *
  * Switched off until WHISPER_API_URL is set: the function then returns null without
  * contacting any service, and shares are created without a transcript.

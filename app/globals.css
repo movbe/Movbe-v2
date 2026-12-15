@@ -336,14 +336,6 @@
     margin-right: 0 !important;
   }
 
-  /* Ensure no element overflows */
-  *,
-  *::before,
-  *::after {
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
   /* Specific fix for video cards and images */
   .aspect-video,
   .aspect-video img,
@@ -368,17 +360,6 @@
   /* Fix for main layout containers */
   [data-radix-scroll-area-viewport] {
     overflow-x: hidden !important;
-  }
-
-  /* Center text properly */
-  .text-center {
-    text-align: center !important;
-    width: 100% !important;
-  }
-
-  /* Fix for flex containers that might cause overflow */
-  .flex:not(.categories-container) {
-    flex-wrap: wrap;
   }
 
   /* Categories horizontal scroll fix */
@@ -470,12 +451,6 @@
   button,
   .cursor-pointer {
     cursor: default;
-  }
-
-  /* Larger touch targets */
-  button {
-    min-height: 44px;
-    min-width: 44px;
   }
 
   /* Better touch feedback */

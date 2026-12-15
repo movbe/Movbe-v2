@@ -1,44 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { parseShareToneChoice } from '@/lib/shares/quotas'
 import { reshareBadge, reshareHeadline } from '@/lib/shares/reshareBadge'
-import { classifyShareTone, classifyToneFromText } from '@/lib/shares/toneClassifier'
 import { getWhisperConfig, transcribeAudioNote } from '@/lib/shares/transcriber'
-
-describe('P4 automatic tone (keywords)', () => {
-  it('parses the auto choice and falls back to casual', () => {
-    expect(parseShareToneChoice('auto')).toBe('auto')
-    expect(parseShareToneChoice('familiar')).toBe('familiar')
-    expect(parseShareToneChoice('nope')).toBe('casual')
-  })
-
-  it('detects professional messages, ignoring accents and case', () => {
-    expect(classifyToneFromText('Le comparto la PROPUESTA para la Reunión con el cliente')).toBe(
-      'profesional'
-    )
-  })
-
-  it('detects family / affectionate messages', () => {
-    expect(classifyToneFromText('Mami mira esto, te quiero mucho 💛')).toBe('familiar')
-  })
-
-  it('defaults to casual without signals or on a tie', () => {
-    expect(classifyToneFromText('jaja mira este gol')).toBe('casual')
-    expect(classifyToneFromText('')).toBe('casual')
-    expect(classifyToneFromText('mami, mira la propuesta')).toBe('casual')
-  })
-
-  it('matches whole words only', () => {
-    // "tia" must not match inside "garantia"; "amor" not inside "amortizar"
-    expect(classifyToneFromText('garantia para amortizar')).toBe('casual')
-  })
-
-  it('combines title, description and transcript', () => {
-    expect(
-      classifyShareTone({ title: 'Recorrido', description: 'para el cliente', transcript: null })
-    ).toBe('profesional')
-  })
-})
 
 describe('self-hosted Whisper transcription', () => {
   afterEach(() => {

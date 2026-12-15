@@ -70,6 +70,7 @@ export function AdBanner({
     }
   }
   const isInternal = ctaUrl.startsWith('/')
+  const isTextLayout = !(type === 'video' && videoUrl)
 
   if (!isVisible) return null
 
@@ -92,13 +93,15 @@ export function AdBanner({
       className={`
       relative overflow-hidden cursor-pointer group
       ${containerClasses[type]}
-      ${sizeClasses[size]}
+      ${isTextLayout ? 'min-h-24' : sizeClasses[size]}
       ${position === 'overlay' ? 'fixed top-4 right-4 z-50 w-80' : 'w-full'}
       ${className}
     `}
     >
-      {/* Sponsor Badge */}
-      <div className='absolute top-2 left-2 px-2 py-1 bg-black/70 text-white text-xs rounded backdrop-blur-sm z-10'>
+      {/* Sponsor Badge (the text layout shows it inline above the title instead) */}
+      <div
+        className={`${isTextLayout ? 'hidden' : ''} absolute top-2 left-2 px-2 py-1 bg-black/70 text-white text-xs rounded backdrop-blur-sm z-10`}
+      >
         {adSponsor}
       </div>
 
@@ -149,7 +152,7 @@ export function AdBanner({
             )}
           </div>
         ) : (
-          <div className='flex items-center w-full h-full p-3 sm:p-4'>
+          <div className='flex items-center w-full h-full p-3 pr-11 sm:p-4 sm:pr-12'>
             {/* Image */}
             <div className='flex-shrink-0 relative w-16 h-16 sm:w-20 sm:h-20 mr-3 sm:mr-4'>
               {icon ? (
@@ -168,6 +171,9 @@ export function AdBanner({
 
             {/* Text Content */}
             <div className='flex-1 min-w-0'>
+              <p className='mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>
+                {adSponsor}
+              </p>
               <h3 className='font-semibold text-sm sm:text-base line-clamp-1 mb-1'>{adTitle}</h3>
               <p className='text-xs sm:text-sm text-muted-foreground line-clamp-2 mb-2'>
                 {adDescription}

@@ -121,7 +121,7 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
   const ogVideo = toAbsoluteUrl(assets.mp4, origin)
   const ogAudio = toAbsoluteUrl(audioUrl || undefined, origin)
 
-  let description = share.description
+  let description = share.description || 'Escucha mi nota de voz antes de abrir el video.'
   if (variant?.recipientLabel) {
     description = `Mensaje de voz para ${variant.recipientLabel}. ${description}`
   }

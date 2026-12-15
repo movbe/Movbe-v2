@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getPlanQuota, parseShareTone, PLAN_QUOTAS } from '@/lib/shares/quotas'
+import { getPlanQuota, PLAN_QUOTAS } from '@/lib/shares/quotas'
 
 describe('plan quotas (pricing table §7.3)', () => {
   it('free plan is limited and branded', () => {
@@ -36,14 +36,5 @@ describe('plan quotas (pricing table §7.3)', () => {
       }
       expect(higher.maxAudioSeconds).toBeGreaterThanOrEqual(lower.maxAudioSeconds)
     }
-  })
-})
-
-describe('parseShareTone (P4)', () => {
-  it('accepts known tones and defaults to casual', () => {
-    expect(parseShareTone('profesional')).toBe('profesional')
-    expect(parseShareTone('familiar')).toBe('familiar')
-    expect(parseShareTone('angry')).toBe('casual')
-    expect(parseShareTone(null)).toBe('casual')
   })
 })

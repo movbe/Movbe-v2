@@ -86,12 +86,6 @@ export default function Sidebar() {
         </NavigationLink>
       </Button>
       <Button variant='ghost' className='w-full justify-start' asChild>
-        <NavigationLink href='/explore'>
-          <Tv className='mr-2 h-4 w-4' />
-          Explorar Videos
-        </NavigationLink>
-      </Button>
-      <Button variant='ghost' className='w-full justify-start' asChild>
         <NavigationLink href='/share'>
           <Sparkles className='mr-2 h-4 w-4 text-cyan-500' />
           Compartir con Voz

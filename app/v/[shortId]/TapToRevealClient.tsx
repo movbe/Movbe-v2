@@ -34,22 +34,8 @@ interface TapToRevealClientProps {
   reshareCount?: number
 }
 
-/** P4 manual tone modes */
-const TONE_COPY = {
-  profesional: {
-    badge: 'Nota de voz',
-    reply: (title: string) => `Gracias por compartir "${title}". Lo revisé y te escribo.`,
-  },
-  casual: {
-    badge: 'El video lleva tu voz',
-    reply: (title: string) =>
-      `Acabo de escuchar tu nota sobre "${title}". ¡Gracias por compartirlo!`,
-  },
-  familiar: {
-    badge: '💛 Con cariño',
-    reply: (title: string) => `¡Me encantó! Gracias por mandarme "${title}" 💛`,
-  },
-} as const
+/** Shown when the sharer left the description empty */
+const DEFAULT_DESCRIPTION = 'Escucha mi nota de voz antes de abrir el video.'
 
 function formatSec(sec: number): string {
   const m = Math.floor(sec / 60)
@@ -64,7 +50,7 @@ export function TapToRevealClient({
   recipientToken = null,
   reshareCount = 0,
 }: TapToRevealClientProps) {
-  const toneCopy = TONE_COPY[share.options?.tone ?? 'casual'] ?? TONE_COPY.casual
+  const description = share.description || DEFAULT_DESCRIPTION
   const reshareLabel = reshareBadge(reshareCount)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -176,7 +162,9 @@ export function TapToRevealClient({
     ? parseSafeHttpUrl(share.options.ctaUrl)?.toString() || null
     : null
 
-  const whatsappReplyUrl = `https://wa.me/?text=${encodeURIComponent(toneCopy.reply(share.title))}`
+  const whatsappReplyUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Acabo de escuchar tu nota sobre "${share.title}". ¡Gracias por compartirlo!`
+  )}`
 
   return (
     <div className='min-h-screen bg-gradient-to-b from-zinc-950 via-zinc-900 to-black text-zinc-100 px-4 py-8'>
@@ -190,7 +178,7 @@ export function TapToRevealClient({
             Movbe
           </Link>
           <Badge variant='secondary' className='bg-cyan-500/15 text-cyan-300 border-cyan-500/30'>
-            {toneCopy.badge}
+            Nota de voz
           </Badge>
         </div>
 
@@ -313,7 +301,7 @@ export function TapToRevealClient({
                   <p className='text-sm font-medium text-cyan-200'>
                     Escuchar voz de quien comparte
                   </p>
-                  <p className='text-xs text-zinc-400 truncate'>{share.description}</p>
+                  <p className='text-xs text-zinc-400 truncate'>{description}</p>
                 </div>
                 <audio
                   ref={audioRef}
@@ -423,7 +411,7 @@ export function TapToRevealClient({
           </button>
           {showLayer2 && (
             <CardContent className='pt-0 pb-4 text-sm text-zinc-300 space-y-2'>
-              <p>{share.description}</p>
+              <p>{description}</p>
               {share.transcript && (
                 <p
                   className={`text-xs text-zinc-400 italic ${isPrivate ? 'select-none' : ''} ${

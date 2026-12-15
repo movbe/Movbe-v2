@@ -3,6 +3,9 @@
 import { Globe } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { setLocale } from '@/lib/i18n'
+import type { Locale } from '@/lib/i18n/config'
+
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-const languages = [
+const languages: { code: Locale; name: string; flag: string }[] = [
   { code: 'es', name: 'Español', flag: '🇪🇸' },
   { code: 'en', name: 'English', flag: '🇺🇸' },
 ]
@@ -19,8 +22,8 @@ const languages = [
 export function LanguageSelector() {
   const { i18n, t } = useTranslation()
 
-  const changeLanguage = (langCode: string) => {
-    i18n.changeLanguage(langCode)
+  const changeLanguage = (langCode: Locale) => {
+    void setLocale(i18n, langCode)
   }
 
   const currentLanguage =
