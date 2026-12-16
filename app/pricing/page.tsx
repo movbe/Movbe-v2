@@ -4,6 +4,7 @@ import { Check, Loader2, Minus, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { formatMoney, PageShell } from '@/components/billing/PageShell'
 import { Badge } from '@/components/ui/badge'
@@ -22,6 +23,7 @@ interface PricingPlan {
   usdPerMonth: number
   perSeat: boolean
   highlights: string[]
+  highlightKeys?: string[]
   chargePerUnit: number
 }
 
@@ -36,22 +38,18 @@ interface Overview {
   subscription: { status: string; planTier: PaidPlanTier; seats: number } | null
 }
 
-const FREE_HIGHLIGHTS = [
-  '3 videos con voz al mes',
-  'Notas de voz de hasta 5 s',
-  'Marca Movbe visible',
-]
-const ENTERPRISE_HIGHLIGHTS = [
-  'Todo lo de Business',
-  'Previews privados que expiran',
-  'Notas de voz de hasta 30 s',
-  'Soporte y acuerdos a medida',
-]
+const FREE_HIGHLIGHTS = ['videos', 'voice', 'brand'].map(
+  key => `billing.plans.highlights.free.${key}`
+)
+const ENTERPRISE_HIGHLIGHTS = ['allBusiness', 'privatePreviews', 'voice', 'support'].map(
+  key => `billing.plans.highlights.enterprise.${key}`
+)
 
 export default function PricingPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const { toast } = useToast()
+  const { t, i18n } = useTranslation()
   const [pricing, setPricing] = useState<Pricing | null>(null)
   const [overview, setOverview] = useState<Overview | null>(null)
   const [seats, setSeats] = useState(3)
@@ -95,12 +93,7 @@ export default function PricingPage() {
       router.push('/auth/login')
       return
     }
-    if (
-      isUpgrade(tier) &&
-      !window.confirm(
-        'Pagas hoy el valor completo del nuevo plan y tu suscripción anterior se cancela cuando se confirme el pago. ¿Continuar?'
-      )
-    ) {
+    if (isUpgrade(tier) && !window.confirm(t('billing.pricing.upgradeConfirm'))) {
       return
     }
     setBusy(tier)
@@ -113,14 +106,14 @@ export default function PricingPage() {
           body: JSON.stringify({ plan: tier, seats: planSeats, payerEmail }),
         })
         const data = await res.json()
-        if (!res.ok) throw new Error(data.error || 'No se pudo cambiar el plan.')
+        if (!res.ok) throw new Error(data.error || t('billing.pricing.changeFailed'))
         if (data.checkoutUrl) {
           window.location.assign(data.checkoutUrl)
           return
         }
         toast({
-          title: 'Cambio guardado',
-          description: 'Aplica con tu próximo pago. Hasta entonces conservas tu plan actual.',
+          title: t('billing.pricing.changeSaved'),
+          description: t('billing.pricing.changeSavedDescription'),
         })
         router.push('/billing')
         return
@@ -131,12 +124,12 @@ export default function PricingPage() {
         body: JSON.stringify({ plan: tier, seats: planSeats, payerEmail }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'No se pudo iniciar el pago.')
+      if (!res.ok) throw new Error(data.error || t('billing.pricing.checkoutFailed'))
       window.location.assign(data.checkoutUrl)
     } catch (err) {
       toast({
-        title: 'Error',
-        description: err instanceof Error ? err.message : 'Intenta de nuevo.',
+        title: t('common.error'),
+        description: err instanceof Error ? err.message : t('billing.errors.tryAgain'),
         variant: 'destructive',
       })
       setBusy(null)
@@ -145,42 +138,40 @@ export default function PricingPage() {
 
   const currentTier = overview?.plan.planTier ?? (user ? null : null)
 
+  const isCurrentChoice = (tier: PaidPlanTier) =>
+    active?.planTier === tier && (tier !== 'business' || active.seats === seats)
+
   const actionLabel = (tier: PaidPlanTier) => {
-    if (active?.planTier === tier && (tier !== 'business' || active.seats === seats))
-      return 'Tu plan actual'
+    if (isCurrentChoice(tier)) return t('billing.pricing.currentPlan')
     if (active)
       return tier === 'business' && active.planTier === 'business'
-        ? 'Actualizar asientos'
-        : 'Cambiar a este plan'
-    return 'Suscribirme'
+        ? t('billing.pricing.updateSeats')
+        : t('billing.pricing.switchPlan')
+    return t('billing.pricing.subscribe')
   }
 
   return (
     <PageShell wide>
       <div className='text-center space-y-2'>
-        <h1 className='text-3xl md:text-4xl font-bold'>Planes de Movbe</h1>
-        <p className='text-muted-foreground'>
-          Comparte videos con tu voz. Empieza gratis y mejora cuando lo necesites.
-        </p>
+        <h1 className='text-3xl md:text-4xl font-bold'>{t('billing.pricing.title')}</h1>
+        <p className='text-muted-foreground'>{t('billing.pricing.subtitle')}</p>
         {pricing && pricing.currency !== 'USD' && (
           <p className='text-xs text-muted-foreground'>
-            Precios en USD. Mercado Pago cobra el equivalente en {pricing.currency} cada mes.
+            {t('billing.pricing.currencyNote', { currency: pricing.currency })}
           </p>
         )}
       </div>
 
       {user && pricing?.paymentsEnabled && (
         <div className='mx-auto max-w-sm space-y-1.5'>
-          <Label htmlFor='payer-email'>Correo de tu cuenta de Mercado Pago</Label>
+          <Label htmlFor='payer-email'>{t('billing.pricing.payerEmail')}</Label>
           <Input
             id='payer-email'
             type='email'
             value={payerEmail}
             onChange={e => setPayerEmail(e.target.value)}
           />
-          <p className='text-xs text-muted-foreground'>
-            Debe ser el mismo con el que vas a pagar; si no coincide, Mercado Pago rechaza el pago.
-          </p>
+          <p className='text-xs text-muted-foreground'>{t('billing.pricing.payerEmailHelp')}</p>
         </div>
       )}
 
@@ -188,11 +179,13 @@ export default function PricingPage() {
         <PlanCard
           name='Free'
           price='USD 0'
-          highlights={FREE_HIGHLIGHTS}
+          highlights={FREE_HIGHLIGHTS.map(key => t(key))}
           current={currentTier === 'free'}
           action={
             <Button variant='outline' className='w-full' asChild>
-              <Link href='/share'>{user ? 'Empezar a compartir' : 'Crear cuenta gratis'}</Link>
+              <Link href='/share'>
+                {user ? t('billing.pricing.startSharing') : t('billing.pricing.createFreeAccount')}
+              </Link>
             </Button>
           }
         />
@@ -205,19 +198,26 @@ export default function PricingPage() {
               key={p.tier}
               name={p.name}
               price={`USD ${p.usdPerMonth * units}`}
-              priceNote={p.perSeat ? `USD ${p.usdPerMonth} por asiento` : undefined}
-              charge={
-                pricing && pricing.currency !== 'USD'
-                  ? `≈ ${formatMoney(p.chargePerUnit * units, pricing.currency)}/mes`
+              perMonth={t('billing.plans.perMonth')}
+              priceNote={
+                p.perSeat
+                  ? t('billing.pricing.perSeat', { price: `USD ${p.usdPerMonth}` })
                   : undefined
               }
-              highlights={p.highlights}
+              charge={
+                pricing && pricing.currency !== 'USD'
+                  ? t('billing.pricing.chargePerMonth', {
+                      amount: formatMoney(p.chargePerUnit * units, pricing.currency, i18n.language),
+                    })
+                  : undefined
+              }
+              highlights={p.highlightKeys ? p.highlightKeys.map(key => t(key)) : p.highlights}
               featured={p.tier === 'pro'}
               current={currentTier === p.tier}
               extra={
                 p.perSeat ? (
                   <div className='flex items-center justify-between rounded-lg border px-3 py-2'>
-                    <span className='text-sm'>Asientos</span>
+                    <span className='text-sm'>{t('billing.pricing.seats')}</span>
                     <div className='flex items-center gap-2'>
                       <Button
                         type='button'
@@ -225,7 +225,7 @@ export default function PricingPage() {
                         variant='ghost'
                         className='h-7 w-7'
                         onClick={() => setSeats(s => Math.max(1, s - 1))}
-                        aria-label='Quitar asiento'
+                        aria-label={t('billing.pricing.removeSeat')}
                       >
                         <Minus className='h-3.5 w-3.5' />
                       </Button>
@@ -236,7 +236,7 @@ export default function PricingPage() {
                         variant='ghost'
                         className='h-7 w-7'
                         onClick={() => setSeats(s => Math.min(500, s + 1))}
-                        aria-label='Agregar asiento'
+                        aria-label={t('billing.pricing.addSeat')}
                       >
                         <Plus className='h-3.5 w-3.5' />
                       </Button>
@@ -248,13 +248,11 @@ export default function PricingPage() {
                 <Button
                   className='w-full gap-2'
                   variant={p.tier === 'pro' ? 'default' : 'outline'}
-                  disabled={
-                    !pricing?.paymentsEnabled || busy !== null || label === 'Tu plan actual'
-                  }
+                  disabled={!pricing?.paymentsEnabled || busy !== null || isCurrentChoice(p.tier)}
                   onClick={() => choose(p.tier)}
                 >
                   {busy === p.tier && <Loader2 className='h-4 w-4 animate-spin' />}
-                  <span>{pricing?.paymentsEnabled ? label : 'Próximamente'}</span>
+                  <span>{pricing?.paymentsEnabled ? label : t('billing.pricing.comingSoon')}</span>
                 </Button>
               }
             />
@@ -263,23 +261,23 @@ export default function PricingPage() {
 
         <PlanCard
           name='Enterprise'
-          price='A medida'
-          highlights={ENTERPRISE_HIGHLIGHTS}
+          price={t('billing.plans.enterprisePrice')}
+          highlights={ENTERPRISE_HIGHLIGHTS.map(key => t(key))}
           current={currentTier === 'enterprise'}
           action={
             <Button variant='outline' className='w-full' asChild>
-              <Link href='/contact'>Hablar con ventas</Link>
+              <Link href='/contact'>{t('billing.pricing.contactSales')}</Link>
             </Button>
           }
         />
       </div>
 
       <p className='text-center text-xs text-muted-foreground'>
-        Pagos procesados por Mercado Pago. Cancela cuando quieras desde{' '}
+        {t('billing.pricing.footerBefore')}{' '}
         <Link href='/billing' className='underline'>
-          Facturación
+          {t('billing.pricing.footerLink')}
         </Link>
-        ; conservas tu plan hasta el final del periodo pagado.
+        {t('billing.pricing.footerAfter')}
       </p>
     </PageShell>
   )
@@ -288,6 +286,8 @@ export default function PricingPage() {
 function PlanCard(props: {
   name: string
   price: string
+  /** Suffix shown after a monthly price, e.g. "/mes" */
+  perMonth?: string
   priceNote?: string
   charge?: string
   highlights: string[]
@@ -296,22 +296,23 @@ function PlanCard(props: {
   extra?: React.ReactNode
   action: React.ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <Card className={`flex flex-col ${props.featured ? 'border-primary shadow-md' : ''}`}>
       <CardHeader className='space-y-1'>
-        <div className='flex items-center justify-between gap-2'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
           <CardTitle className='text-lg'>{props.name}</CardTitle>
           {props.current ? (
-            <Badge variant='secondary'>Actual</Badge>
+            <Badge variant='secondary'>{t('billing.pricing.currentBadge')}</Badge>
           ) : props.featured ? (
-            <Badge>Recomendado</Badge>
+            <Badge>{t('billing.pricing.recommended')}</Badge>
           ) : null}
         </div>
         <CardDescription className='space-y-0.5'>
           <span className='block text-2xl font-bold text-foreground'>
             {props.price}
-            {props.price.startsWith('USD') && props.price !== 'USD 0' && (
-              <span className='text-sm font-normal text-muted-foreground'>/mes</span>
+            {props.perMonth && (
+              <span className='text-sm font-normal text-muted-foreground'>{props.perMonth}</span>
             )}
           </span>
           {props.priceNote && <span className='block text-xs'>{props.priceNote}</span>}

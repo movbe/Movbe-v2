@@ -2,6 +2,7 @@
 
 import { CalendarIcon, Shield, UserCheck } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -14,6 +15,7 @@ import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
 import { setUserProfile } from '@/lib/store/slices/authSlice'
 
 export default function VerifyAgePage() {
+  const { t } = useTranslation()
   // Read from the same store the route guard uses, or the two disagree and bounce the user home
   const { userProfile, user, loading } = useAppSelector(state => state.auth)
   const dispatch = useAppDispatch()
@@ -56,8 +58,8 @@ export default function VerifyAgePage() {
 
     if (!user || !userProfile) {
       toast({
-        title: 'Error de autenticación',
-        description: 'Por favor, inicia sesión nuevamente',
+        title: t('auth.authError'),
+        description: t('auth.pleaseSignInAgain'),
         variant: 'destructive',
       })
       return
@@ -65,8 +67,8 @@ export default function VerifyAgePage() {
 
     if (!birthDate) {
       toast({
-        title: 'Fecha requerida',
-        description: 'Por favor, ingresa tu fecha de nacimiento',
+        title: t('auth.dateRequired'),
+        description: t('auth.enterBirthDate'),
         variant: 'destructive',
       })
       return
@@ -74,8 +76,8 @@ export default function VerifyAgePage() {
 
     if (!acceptedTerms) {
       toast({
-        title: 'Términos requeridos',
-        description: 'Debes aceptar los términos y condiciones para continuar',
+        title: t('auth.termsRequired'),
+        description: t('auth.mustAcceptTerms'),
         variant: 'destructive',
       })
       return
@@ -85,8 +87,8 @@ export default function VerifyAgePage() {
 
     if (age < 18) {
       toast({
-        title: 'Edad insuficiente',
-        description: 'Debes ser mayor de 18 años para usar esta plataforma',
+        title: t('auth.insufficientAge'),
+        description: t('auth.mustBe18Plus'),
         variant: 'destructive',
       })
       return
@@ -99,8 +101,8 @@ export default function VerifyAgePage() {
       dispatch(setUserProfile(profile))
 
       toast({
-        title: 'Verificación completada',
-        description: 'Tu edad ha sido verificada exitosamente',
+        title: t('auth.verificationComplete'),
+        description: t('auth.ageVerifiedSuccess'),
       })
 
       // Redirect to home page
@@ -108,8 +110,8 @@ export default function VerifyAgePage() {
     } catch {
       // Error updating user profile
       toast({
-        title: 'Error',
-        description: 'Hubo un problema al verificar tu edad. Intenta nuevamente.',
+        title: t('common.error'),
+        description: t('auth.ageVerificationError'),
         variant: 'destructive',
       })
     } finally {
@@ -125,7 +127,7 @@ export default function VerifyAgePage() {
       <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/30'>
         <div className='text-center'>
           <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto'></div>
-          <p className='mt-2 text-muted-foreground'>Verificando autenticación...</p>
+          <p className='mt-2 text-muted-foreground'>{t('auth.verifyingAuth')}</p>
         </div>
       </div>
     )
@@ -138,9 +140,9 @@ export default function VerifyAgePage() {
           <div className='mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4'>
             <Shield className='h-8 w-8 text-primary' />
           </div>
-          <CardTitle className='text-2xl font-bold'>Verificación de Edad</CardTitle>
+          <CardTitle className='text-2xl font-bold'>{t('auth.ageVerification')}</CardTitle>
           <CardDescription className='text-center'>
-            Para cumplir con nuestras políticas, necesitamos verificar que eres mayor de 18 años
+            {t('auth.ageVerificationDescription')}
           </CardDescription>
         </CardHeader>
 
@@ -149,7 +151,7 @@ export default function VerifyAgePage() {
             <div className='space-y-2'>
               <Label htmlFor='birthDate' className='flex items-center gap-2'>
                 <CalendarIcon className='h-4 w-4' />
-                Fecha de Nacimiento
+                {t('auth.birthDate')}
               </Label>
               <Input
                 id='birthDate'
@@ -162,7 +164,7 @@ export default function VerifyAgePage() {
               />
               {birthDate && (
                 <p className='text-sm text-muted-foreground'>
-                  Edad calculada: {calculateAge(birthDate)} años
+                  {t('auth.calculatedAge', { age: calculateAge(birthDate) })}
                 </p>
               )}
             </div>
@@ -178,11 +180,11 @@ export default function VerifyAgePage() {
                   required
                 />
                 <label htmlFor='terms' className='text-sm text-muted-foreground leading-relaxed'>
-                  Acepto los{' '}
+                  {t('auth.acceptTerms')}{' '}
                   <a href='/terms' target='_blank' className='text-primary hover:underline'>
-                    Términos y Condiciones
+                    {t('auth.termsAndConditions')}
                   </a>{' '}
-                  y confirmo que soy mayor de 18 años
+                  {t('auth.confirmAdult')}
                 </label>
               </div>
             </div>
@@ -195,12 +197,12 @@ export default function VerifyAgePage() {
               {isSubmitting ? (
                 <>
                   <div className='animate-spin rounded-full h-4 w-4 border-b-2 border-white'></div>
-                  Verificando...
+                  {t('auth.verifying')}
                 </>
               ) : (
                 <>
                   <UserCheck className='h-4 w-4' />
-                  Verificar Edad
+                  {t('auth.verifyAge')}
                 </>
               )}
             </Button>
@@ -210,11 +212,9 @@ export default function VerifyAgePage() {
             <div className='flex items-start gap-3'>
               <Shield className='h-5 w-5 text-primary mt-0.5 flex-shrink-0' />
               <div className='space-y-1'>
-                <p className='text-sm font-medium'>¿Por qué necesitamos verificar tu edad?</p>
+                <p className='text-sm font-medium'>{t('auth.whyVerifyAge')}</p>
                 <p className='text-xs text-muted-foreground'>
-                  Nuestra plataforma contiene contenido para adultos y cumplimos con regulaciones
-                  internacionales que requieren verificación de edad para usuarios mayores de 18
-                  años.
+                  {t('auth.ageVerificationExplanation')}
                 </p>
               </div>
             </div>

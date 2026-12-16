@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit'
 
+import { translate } from '@/lib/i18n'
 import { VideoService, Video } from '@/lib/services/VideoService'
 
 export interface SearchState {
@@ -94,7 +95,7 @@ const searchSlice = createSlice({
       })
       .addCase(performSearch.rejected, (state, action) => {
         state.loading = false
-        state.error = action.error.message || 'Error al realizar la búsqueda'
+        state.error = action.error.message || translate('feed.search.error')
         state.hasSearched = true
       })
   },

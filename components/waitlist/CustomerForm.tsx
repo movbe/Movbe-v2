@@ -2,6 +2,7 @@
 
 import { Briefcase, Building2, Globe, Mail, Send, User } from 'lucide-react'
 import React, { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,8 +17,24 @@ interface CustomerFormProps {
   onSuccess: (data: { name: string; email: string }) => void
 }
 
+const BASE = 'waitlist.customer'
+
+// Radio values are option keys; answers are saved in Spanish whatever the UI language
+const Q2 = ['retail', 'food', 'services', 'events', 'adult']
+const Q3 = ['censored', 'cpm', 'audience', 'time']
+const Q4 = ['sales', 'branding', 'events', 'leads', 'mixed']
+const Q5 = ['trust', 'approve', 'keep']
+const Q6 = ['under1m', 'upTo3m', 'upTo6m', 'over6m']
+const Q8 = ['yes', 'maybe', 'no']
+
+const OPTION_ROW =
+  'flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
+const OPTION_LABEL = 'text-xs sm:text-sm cursor-pointer flex-1 font-normal'
+
 export function CustomerForm({ onSuccess }: CustomerFormProps) {
   const { toast } = useToast()
+  const { t, i18n } = useTranslation()
+  const tEs = i18n.getFixedT('es')
 
   // Q1
   const [companyName, setCompanyName] = useState('')
@@ -54,14 +71,27 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
   const [privacyError, setPrivacyError] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  /** Spanish text of the chosen option, as stored before the site was bilingual. */
+  const answer = (question: string, value: string) =>
+    value ? tEs(`${BASE}.${question}Options.${value}`) : ''
+
+  const renderOptions = (question: string, keys: string[], idPrefix: string) =>
+    keys.map(key => (
+      <div key={key} className={OPTION_ROW}>
+        <RadioGroupItem value={key} id={`${idPrefix}-${key}`} />
+        <Label htmlFor={`${idPrefix}-${key}`} className={OPTION_LABEL}>
+          {t(`${BASE}.${question}Options.${key}`)}
+        </Label>
+      </div>
+    ))
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!companyName.trim() || !contactName.trim() || !email.trim()) {
       toast({
-        title: 'Campos requeridos',
-        description:
-          'Por favor completa el nombre de la empresa, persona de contacto y correo electrónico.',
+        title: t('waitlist.fields.requiredTitle'),
+        description: t(`${BASE}.requiredFields`),
         variant: 'destructive',
       })
       return
@@ -70,8 +100,8 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
     if (!privacyAccepted) {
       setPrivacyError(true)
       toast({
-        title: 'Aceptación obligatoria',
-        description: 'Debes aceptar el aviso de privacidad para registrar tu marca.',
+        title: t('waitlist.fields.privacyRequiredTitle'),
+        description: t(`${BASE}.privacyRequired`),
         variant: 'destructive',
       })
       return
@@ -91,26 +121,26 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
           companyName,
           contactName,
           websiteOrInstagram,
-          category: category === 'otra' ? `Otra: ${categoryOther}` : category,
-          adFrustration: adFrustration === 'otra' ? `Otra: ${adFrustrationOther}` : adFrustration,
-          mainObjective,
-          creativeAdaptation,
-          budgetMonthly,
+          category: category === 'otra' ? `Otra: ${categoryOther}` : answer('q2', category),
+          adFrustration:
+            adFrustration === 'otra' ? `Otra: ${adFrustrationOther}` : answer('q3', adFrustration),
+          mainObjective: answer('q4', mainObjective),
+          creativeAdaptation: answer('q5', creativeAdaptation),
+          budgetMonthly: answer('q6', budgetMonthly),
           successMetric,
-          vipWaitlistConsent,
+          vipWaitlistConsent: answer('q8', vipWaitlistConsent),
         },
       })
 
       toast({
-        title: '¡Solicitud recibida!',
-        description:
-          'Los datos de tu marca y empresa han sido registrados en la lista de espera VIP.',
+        title: t(`${BASE}.successTitle`),
+        description: t(`${BASE}.successBody`),
       })
       onSuccess({ name: contactName || companyName, email })
     } catch {
       toast({
-        title: '¡Registro guardado!',
-        description: 'Tu solicitud de marca ha sido almacenada correctamente.',
+        title: t('waitlist.fields.savedTitle'),
+        description: t(`${BASE}.savedBody`),
       })
       onSuccess({ name: contactName || companyName, email })
     } finally {
@@ -123,48 +153,40 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
       {/* Encabezado del Formulario */}
       <div className='p-4 rounded-xl bg-gradient-to-r from-emerald-500/10 via-primary/10 to-transparent border border-emerald-500/20 space-y-2'>
         <div className='flex items-center gap-2 text-emerald-500 font-bold text-xs uppercase tracking-wider'>
-          <Briefcase className='h-4 w-4' />
-          <span>Cuestionario Early Adopters - Marcas y Anunciantes (Movbe)</span>
+          <Briefcase className='h-4 w-4 shrink-0' />
+          <span>{t(`${BASE}.eyebrow`)}</span>
         </div>
-        <h3 className='text-lg sm:text-xl font-bold text-foreground'>
-          Alianza Estratégica: Pauta en el Nuevo Ecosistema de Video para Adultos (Movbe)
-        </h3>
+        <h3 className='text-lg sm:text-xl font-bold text-foreground'>{t(`${BASE}.title`)}</h3>
         <p className='text-xs sm:text-sm text-muted-foreground leading-relaxed'>
-          Movbe es el primer ecosistema de video para adultos verificados (+18) con contenido no
-          explícito. Aquí, las marcas acceden a una audiencia con alto poder adquisitivo, reglas
-          publicitarias flexibles y CPMs premium, sin el riesgo de ser bloqueados por censura
-          familiar.
+          {t(`${BASE}.intro`)}
         </p>
         <p className='text-xs sm:text-sm text-muted-foreground leading-relaxed pt-1'>
-          <strong className='text-foreground'>Nuestra propuesta de valor para ti:</strong> No es
-          solo pauta, es una alianza. Nosotros hacemos todo el trabajo primero (estrategia, creación
-          de campaña y ejecución). Tú solo pagas cuando los resultados estén sobre la mesa. Cero
-          riesgo, toda la asesoría de nuestro equipo de primer nivel.
+          <Trans
+            i18nKey={`${BASE}.valueProp`}
+            components={{ strong: <strong className='text-foreground' /> }}
+          />
         </p>
         <p className='text-xs sm:text-sm text-muted-foreground leading-relaxed pt-0.5'>
-          Si quieres ser uno de nuestros Early Adopters, completa este formulario. No importa si tu
-          producto es &ldquo;común&rdquo; (tecnología, comida, moda), aquí podemos optimizarlo para
-          este nicho de altísimo valor.
+          {t(`${BASE}.cta`)}
         </p>
       </div>
 
       {/* Pregunta 1 */}
       <div className='space-y-4 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          1. Datos de la Empresa o Marca *
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q1`)}</Label>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
           <div className='space-y-2'>
             <Label
               htmlFor='cust-q1-company'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <Building2 className='h-3.5 w-3.5 text-primary' /> Nombre de la empresa/marca: *
+              <Building2 className='h-3.5 w-3.5 shrink-0 text-primary' />{' '}
+              {t(`${BASE}.companyLabel`)}
             </Label>
             <Input
               id='cust-q1-company'
               type='text'
-              placeholder='Ej. Mi Marca SAS'
+              placeholder={t(`${BASE}.companyPlaceholder`)}
               value={companyName}
               onChange={e => setCompanyName(e.target.value)}
               required
@@ -178,12 +200,12 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
               htmlFor='cust-q1-contact'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <User className='h-3.5 w-3.5 text-primary' /> Nombre de la persona de contacto: *
+              <User className='h-3.5 w-3.5 shrink-0 text-primary' /> {t(`${BASE}.contactLabel`)}
             </Label>
             <Input
               id='cust-q1-contact'
               type='text'
-              placeholder='Ej. Andrés Morales'
+              placeholder={t(`${BASE}.contactPlaceholder`)}
               value={contactName}
               onChange={e => setContactName(e.target.value)}
               required
@@ -199,12 +221,12 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
               htmlFor='cust-q1-email'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <Mail className='h-3.5 w-3.5 text-primary' /> Correo electrónico corporativo: *
+              <Mail className='h-3.5 w-3.5 shrink-0 text-primary' /> {t(`${BASE}.emailLabel`)}
             </Label>
             <Input
               id='cust-q1-email'
               type='email'
-              placeholder='andres@mimarca.com'
+              placeholder={t(`${BASE}.emailPlaceholder`)}
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
@@ -218,12 +240,12 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
               htmlFor='cust-q1-web'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <Globe className='h-3.5 w-3.5 text-emerald-500' /> Sitio web o Instagram de la marca:
+              <Globe className='h-3.5 w-3.5 shrink-0 text-emerald-500' /> {t(`${BASE}.webLabel`)}
             </Label>
             <Input
               id='cust-q1-web'
               type='text'
-              placeholder='mimarca.com o @mimarca'
+              placeholder={t(`${BASE}.webPlaceholder`)}
               value={websiteOrInstagram}
               onChange={e => setWebsiteOrInstagram(e.target.value)}
               disabled={isSubmitting}
@@ -235,46 +257,25 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
 
       {/* Pregunta 2 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          2. ¿Cuál es la categoría principal de tu marca?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q2`)}</Label>
         <RadioGroup value={category} onValueChange={setCategory} className='space-y-2 pt-1'>
-          {[
-            'E-commerce / Retail (Moda, tecnología, hogar)',
-            'Gastronomía / Restaurantes / Bebidas',
-            'Servicios profesionales / Educación / Finanzas',
-            'Eventos / Entretenimiento / Música',
-            'Marcas para adultos (Bienestar, juguetes, lencería, etc.)',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`cat-${opt}`} />
-              <Label
-                htmlFor={`cat-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q2', Q2, 'cat')}
           <div className='flex items-center space-x-2.5 p-2.5 rounded-lg border border-transparent'>
             <RadioGroupItem value='otra' id='cat-otra' />
             <Label
               htmlFor='cat-otra'
               className='text-xs sm:text-sm cursor-pointer font-normal shrink-0'
             >
-              Otra:
+              {t('waitlist.fields.otherFeminine')}
             </Label>
             <Input
-              placeholder='Especifica tu categoría...'
+              placeholder={t(`${BASE}.q2OtherPlaceholder`)}
               value={categoryOther}
               onChange={e => {
                 setCategoryOther(e.target.value)
                 setCategory('otra')
               }}
-              className='h-8 text-xs flex-1'
+              className='h-8 text-xs flex-1 min-w-0'
             />
           </div>
         </RadioGroup>
@@ -282,50 +283,29 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
 
       {/* Pregunta 3 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          3. Actualmente, ¿cuál es tu mayor frustración al pautar en redes sociales tradicionales
-          (Meta, Google, TikTok)?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q3`)}</Label>
         <RadioGroup
           value={adFrustration}
           onValueChange={setAdFrustration}
           className='space-y-2 pt-1'
         >
-          {[
-            'Mis anuncios son censurados o rechazados injustificadamente.',
-            'Mis CPMs son muy altos y el alcance es cada vez menor.',
-            'Me es imposible llegar a un público adulto de alto poder adquisitivo sin que me limiten el contenido.',
-            'Mi equipo pierde mucho tiempo lidiando con restricciones de las plataformas.',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`frust-${opt}`} />
-              <Label
-                htmlFor={`frust-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q3', Q3, 'frust')}
           <div className='flex items-center space-x-2.5 p-2.5 rounded-lg border border-transparent'>
             <RadioGroupItem value='otra' id='frust-otra' />
             <Label
               htmlFor='frust-otra'
               className='text-xs sm:text-sm cursor-pointer font-normal shrink-0'
             >
-              Otra:
+              {t('waitlist.fields.otherFeminine')}
             </Label>
             <Input
-              placeholder='Cuéntanos tu frustración...'
+              placeholder={t(`${BASE}.q3OtherPlaceholder`)}
               value={adFrustrationOther}
               onChange={e => {
                 setAdFrustrationOther(e.target.value)
                 setAdFrustration('otra')
               }}
-              className='h-8 text-xs flex-1'
+              className='h-8 text-xs flex-1 min-w-0'
             />
           </div>
         </RadioGroup>
@@ -333,115 +313,48 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
 
       {/* Pregunta 4 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          4. Si te dijéramos que podemos llegar a una audiencia adulta (+18), verificada y con
-          capacidad de compra, ¿cuál sería tu objetivo principal en esta plataforma?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q4`)}</Label>
         <RadioGroup
           value={mainObjective}
           onValueChange={setMainObjective}
           className='space-y-2 pt-1'
         >
-          {[
-            'Ventas Directas: Quiero que compren mi producto o servicio inmediatamente.',
-            'Difusión / Branding: Quiero dar a conocer mi marca y posicionarla en este nicho.',
-            'Eventos / Registros: Quiero que se inscriban o asistan a un evento específico.',
-            'Leads: Quiero capturar datos de contacto calificados.',
-            'Mixto: Un poco de branding y ventas directas.',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`obj-${opt}`} />
-              <Label
-                htmlFor={`obj-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q4', Q4, 'obj')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 5 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          5. En Movbe sabemos que un producto &ldquo;común&rdquo; (ej. una hamburguesa, un curso de
-          finanzas o un celular) puede romperla en este ecosistema si se adapta al tono adulto.
-          ¿Estás dispuesto a dejar que nuestro equipo asesore y modifique los ángulos creativos de
-          tu marca para este nicho?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q5`)}</Label>
         <RadioGroup
           value={creativeAdaptation}
           onValueChange={setCreativeAdaptation}
           className='space-y-2 pt-1'
         >
-          {[
-            'Sí, confío en el equipo de Movbe para adaptar mi mensaje.',
-            'Sí, pero necesito aprobar los cambios finales.',
-            'No, quiero mantener mi publicidad exactamente igual a como la tengo en otras redes.',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`adapt-${opt}`} />
-              <Label
-                htmlFor={`adapt-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q5', Q5, 'adapt')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 6 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          6. Entendiendo nuestra oferta de &ldquo;Cero Riesgo&rdquo; (Nosotros ejecutamos la pauta
-          primero, tú pagas al ver los resultados), si la campaña cumple tus expectativas, ¿cuál es
-          el presupuesto mensual que estarías dispuesto a invertir?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q6`)}</Label>
         <RadioGroup
           value={budgetMonthly}
           onValueChange={setBudgetMonthly}
           className='space-y-2 pt-1'
         >
-          {[
-            'Menos de $1.000.000 COP (aprox. $250 USD)',
-            'De $1.000.000 a $3.000.000 COP (aprox. $250 - $750 USD)',
-            'De $3.000.001 a $6.000.000 COP (aprox. $750 - $1.500 USD)',
-            'Más de $6.000.000 COP (Más de $1.500 USD - Escala Premium)',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`budget-${opt}`} />
-              <Label
-                htmlFor={`budget-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q6', Q6, 'budget')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 7 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
         <Label htmlFor='cust-success-metric' className='text-sm sm:text-base font-semibold block'>
-          7. ¿Qué métrica o resultado exacto necesitas ver para sentir que esta alianza con Movbe
-          fue un éxito rotundo? (Ej: X número de ventas, X de ROI, X de asistentes al evento, etc.)
+          {t(`${BASE}.q7`)}
         </Label>
         <Textarea
           id='cust-success-metric'
-          placeholder='Escribe tu respuesta aquí...'
+          placeholder={t('waitlist.fields.answerPlaceholder')}
           value={successMetric}
           onChange={e => setSuccessMetric(e.target.value)}
           disabled={isSubmitting}
@@ -452,34 +365,13 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
 
       {/* Pregunta 8 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          8. Como Early Adopter, tendrás acceso prioritario y acompañamiento personalizado. ¿Aceptas
-          entrar a nuestra lista de espera VIP y que nos pongamos en contacto contigo para diseñar
-          la estrategia de tu primera campaña gratuita/por resultados?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q8`)}</Label>
         <RadioGroup
           value={vipWaitlistConsent}
           onValueChange={setVipWaitlistConsent}
           className='space-y-2 pt-1'
         >
-          {[
-            'Sí, quiero ser de los primeros y agendar mi asesoría.',
-            'Tal vez, envíenme más información primero.',
-            'No por ahora.',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`vip-${opt}`} />
-              <Label
-                htmlFor={`vip-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q8', Q8, 'vip')}
         </RadioGroup>
       </div>
 
@@ -500,17 +392,17 @@ export function CustomerForm({ onSuccess }: CustomerFormProps) {
       <Button
         type='submit'
         disabled={isSubmitting}
-        className='w-full h-12 text-sm sm:text-base font-semibold bg-gradient-to-r from-emerald-600 via-primary to-emerald-600 hover:opacity-95 shadow-lg shadow-emerald-500/20'
+        className='w-full h-auto min-h-12 py-3 whitespace-normal text-sm sm:text-base font-semibold bg-gradient-to-r from-emerald-600 via-primary to-emerald-600 hover:opacity-95 shadow-lg shadow-emerald-500/20'
       >
         {isSubmitting ? (
           <>
-            <div className='animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2' />
-            Registrando solicitud de marca...
+            <div className='animate-spin rounded-full h-4 w-4 shrink-0 border-2 border-white border-t-transparent mr-2' />
+            {t(`${BASE}.submitting`)}
           </>
         ) : (
           <>
-            <Send className='h-4 w-4 mr-2' />
-            Enviar Cuestionario de Marca / Anunciante
+            <Send className='h-4 w-4 shrink-0 mr-2' />
+            {t(`${BASE}.submit`)}
           </>
         )}
       </Button>

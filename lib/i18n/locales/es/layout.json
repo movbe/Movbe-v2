@@ -3,5 +3,34 @@
     "title": "MOVBE - Plataforma de Videos para Creadores",
     "description": "MOVBE es la plataforma definitiva para creadores de contenido. Publica videos sin restricciones, conecta con tu audiencia y monetiza tu contenido.",
     "ogAlt": "MOVBE - Plataforma de Videos"
+  },
+  "sidebar": {
+    "waitlist": "Lista de Espera",
+    "categories": "Categorías",
+    "funnyVideos": "Videos de risa",
+    "videoGames": "Videojuegos",
+    "history": "Historial",
+    "likedVideos": "Videos que me gustan",
+    "pricing": "Planes y precios",
+    "billing": "Facturación",
+    "icebreakerWaitlist": "Lista de espera Rompehielo",
+    "contact": "Contacto",
+    "language": "Idioma"
+  },
+  "loading": {
+    "verifyingAccess": "Verificando acceso...",
+    "verifyingPermissions": "Verificando permisos..."
+  },
+  "adBanner": {
+    "playVideo": "Reproducir video publicitario",
+    "defaultBrand": "Marca",
+    "adFrom": "Publicidad de {{brand}}"
+  },
+  "seo": {
+    "keywords": "videos, streaming, creadores, contenido, entretenimiento, MOVBE",
+    "creatorTitle": "{{name}} - Creador en MOVBE"
+  },
+  "contactPage": {
+    "sendFailed": "Error al enviar el email"
   }
 }

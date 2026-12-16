@@ -3,6 +3,7 @@
 import { Clock, Search, X } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import HeaderDynamic from '@/components/HeaderDynamic'
 import Sidebar from '@/components/Sidebar'
@@ -14,6 +15,7 @@ import { useAppDispatch } from '@/lib/store/hooks'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
 
 function SearchContent() {
+  const { t } = useTranslation()
   const searchParams = useSearchParams()
   const dispatch = useAppDispatch()
   const { trackPage, trackSearch, trackInteraction } = useAnalytics()
@@ -64,32 +66,35 @@ function SearchContent() {
             {/* Búsquedas recientes */}
             {!hasSearched && recentSearches.length > 0 && (
               <div className='max-w-2xl mx-auto'>
-                <div className='flex items-center justify-between mb-3'>
-                  <h3 className='text-sm font-medium text-muted-foreground'>Búsquedas recientes</h3>
+                <div className='flex items-center justify-between gap-2 mb-3'>
+                  <h3 className='text-sm font-medium text-muted-foreground min-w-0 truncate'>
+                    {t('feed.search.recent')}
+                  </h3>
                   <Button
                     variant='ghost'
                     size='sm'
                     onClick={clearAllRecentSearches}
-                    className='text-xs'
+                    className='text-xs flex-shrink-0'
                   >
-                    Limpiar todo
+                    {t('feed.search.clearAll')}
                   </Button>
                 </div>
                 <div className='space-y-2'>
                   {recentSearches.map((recentQuery, index) => (
-                    <div key={index} className='flex items-center justify-between group'>
+                    <div key={index} className='flex items-center justify-between gap-2 group'>
                       <button
                         onClick={() => handleRecentSearch(recentQuery)}
-                        className='flex items-center gap-2 text-sm hover:text-primary transition-colors flex-1 text-left'
+                        className='flex items-center gap-2 text-sm hover:text-primary transition-colors flex-1 min-w-0 text-left'
                       >
-                        <Clock className='h-4 w-4 text-muted-foreground' />
-                        {recentQuery}
+                        <Clock className='h-4 w-4 text-muted-foreground flex-shrink-0' />
+                        <span className='truncate'>{recentQuery}</span>
                       </button>
                       <Button
                         variant='ghost'
                         size='sm'
                         onClick={() => removeFromRecentSearches(recentQuery)}
-                        className='opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0'
+                        className='sm:opacity-0 sm:group-hover:opacity-100 transition-opacity h-6 w-6 p-0 flex-shrink-0'
+                        aria-label={t('feed.search.removeRecent', { query: recentQuery })}
                       >
                         <X className='h-3 w-3' />
                       </Button>
@@ -102,7 +107,7 @@ function SearchContent() {
             {/* Estado de carga */}
             {loading && (
               <div className='text-center py-8'>
-                <p className='text-muted-foreground'>Buscando videos...</p>
+                <p className='text-muted-foreground'>{t('feed.search.searching')}</p>
               </div>
             )}
 
@@ -117,10 +122,13 @@ function SearchContent() {
             {hasSearched && !loading && !error && (
               <>
                 <div className='max-w-2xl mx-auto'>
-                  <p className='text-sm text-muted-foreground'>
+                  <p className='text-sm text-muted-foreground break-words'>
                     {results.length > 0
-                      ? `${results.length} resultado${results.length === 1 ? '' : 's'} para "${urlQuery || query}"`
-                      : `No se encontraron resultados para "${urlQuery || query}"`}
+                      ? t('feed.search.resultsFor', {
+                          count: results.length,
+                          query: urlQuery || query,
+                        })
+                      : t('feed.search.noResultsFor', { query: urlQuery || query })}
                   </p>
                 </div>
 
@@ -139,10 +147,10 @@ function SearchContent() {
                 {results.length === 0 && (
                   <div className='text-center py-12'>
                     <Search className='h-12 w-12 text-muted-foreground mx-auto mb-4' />
-                    <p className='text-lg text-muted-foreground mb-2'>No se encontraron videos</p>
-                    <p className='text-sm text-muted-foreground'>
-                      Intenta con diferentes palabras clave o revisa la ortografía
+                    <p className='text-lg text-muted-foreground mb-2'>
+                      {t('feed.search.noVideosFound')}
                     </p>
+                    <p className='text-sm text-muted-foreground'>{t('feed.search.noVideosHint')}</p>
                   </div>
                 )}
               </>
@@ -152,10 +160,8 @@ function SearchContent() {
             {!hasSearched && !loading && recentSearches.length === 0 && (
               <div className='text-center py-12'>
                 <Search className='h-12 w-12 text-muted-foreground mx-auto mb-4' />
-                <p className='text-lg text-muted-foreground mb-2'>Busca videos en MOVBE</p>
-                <p className='text-sm text-muted-foreground'>
-                  Escribe algo en la barra de búsqueda para comenzar
-                </p>
+                <p className='text-lg text-muted-foreground mb-2'>{t('feed.search.emptyTitle')}</p>
+                <p className='text-sm text-muted-foreground'>{t('feed.search.emptyHint')}</p>
               </div>
             )}
           </div>
@@ -165,17 +171,20 @@ function SearchContent() {
   )
 }
 
+function SearchFallback() {
+  const { t } = useTranslation()
+  return (
+    <div className='flex flex-col min-h-screen'>
+      <div className='flex-1 flex items-center justify-center'>
+        <p>{t('feed.search.loadingPage')}</p>
+      </div>
+    </div>
+  )
+}
+
 export default function SearchPage() {
   return (
-    <Suspense
-      fallback={
-        <div className='flex flex-col min-h-screen'>
-          <div className='flex-1 flex items-center justify-center'>
-            <p>Cargando búsqueda...</p>
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<SearchFallback />}>
       <SearchContent />
     </Suspense>
   )

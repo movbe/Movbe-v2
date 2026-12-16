@@ -2,6 +2,7 @@
 
 import { AlertCircle, Shield } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ interface Props {
 
 /** Second step of a sign-in: the 6-digit code from the user's authenticator app. */
 export default function TwoFactorVerification({ onSuccess, onCancel }: Props) {
+  const { t } = useTranslation()
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -43,11 +45,9 @@ export default function TwoFactorVerification({ onSuccess, onCancel }: Props) {
       <CardHeader className='text-center'>
         <CardTitle className='flex items-center justify-center gap-2'>
           <Shield className='h-5 w-5' />
-          Verificación en dos pasos
+          {t('authPages.twoFactor.title')}
         </CardTitle>
-        <CardDescription>
-          Abre tu app de autenticación y escribe el código de 6 dígitos de Movbe.
-        </CardDescription>
+        <CardDescription>{t('authPages.twoFactor.verifyDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className='space-y-4'>
@@ -58,7 +58,7 @@ export default function TwoFactorVerification({ onSuccess, onCancel }: Props) {
             </Alert>
           )}
           <div className='space-y-2'>
-            <Label htmlFor='verification-code'>Código de verificación</Label>
+            <Label htmlFor='verification-code'>{t('authPages.twoFactor.codeLabel')}</Label>
             <Input
               id='verification-code'
               inputMode='numeric'
@@ -72,7 +72,7 @@ export default function TwoFactorVerification({ onSuccess, onCancel }: Props) {
             />
           </div>
           <Button type='submit' disabled={loading || code.length < 6} className='w-full'>
-            {loading ? 'Verificando...' : 'Verificar'}
+            {loading ? t('auth.verifying') : t('authPages.twoFactor.verify')}
           </Button>
           <Button
             type='button'
@@ -81,7 +81,7 @@ export default function TwoFactorVerification({ onSuccess, onCancel }: Props) {
             disabled={loading}
             className='w-full'
           >
-            Cancelar
+            {t('common.cancel')}
           </Button>
         </form>
       </CardContent>

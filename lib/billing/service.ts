@@ -126,10 +126,7 @@ async function closeUnpaidCheckouts(userId: string): Promise<void> {
     if (!fresh || fresh.status === 'cancelled' || fresh.accessUntil) continue
     const age = Date.now() - Date.parse(fresh.createdAt)
     if (fresh.status === 'authorized' && age < FIRST_PAYMENT_WAIT_MS) {
-      throw new BillingError(
-        'Tu pago anterior aún se está confirmando. Espera unos minutos o cancélalo desde Facturación.',
-        409
-      )
+      throw new BillingError('billing.errors.previousPaymentConfirming', 409)
     }
     await cancelSubscription(fresh)
   }
@@ -156,7 +153,7 @@ export async function startCheckout(req: CheckoutRequest): Promise<CheckoutStart
     current?.status === 'authorized' &&
     monthlyUsd(req.plan, req.seats) <= monthlyUsd(current.planTier, current.seats)
   ) {
-    throw new BillingError('Ya tienes un plan activo. Cámbialo desde Facturación.', 409)
+    throw new BillingError('billing.errors.alreadyActive', 409)
   }
   // The team itself is only created once the payment is confirmed
   if (req.plan === 'business') await assertTeamFits(req.userId, req.seats)
@@ -179,7 +176,7 @@ export async function startCheckout(req: CheckoutRequest): Promise<CheckoutStart
     backUrl: req.backUrl,
   })
   await attachProviderSubscription(pending.id, pre.id)
-  if (!pre.init_point) throw new BillingError('Mercado Pago no devolvió el enlace de pago.', 502)
+  if (!pre.init_point) throw new BillingError('billing.errors.noCheckoutLink', 502)
   return { checkoutUrl: pre.init_point, subscriptionId: pending.id }
 }
 
@@ -194,13 +191,10 @@ export interface ChangeScheduled {
 export async function changePlan(req: CheckoutRequest): Promise<CheckoutStarted | ChangeScheduled> {
   const current = selectCurrentSubscription(await listLiveSubscriptions(req.userId))
   if (!current?.providerSubscriptionId || current.status !== 'authorized') {
-    throw new BillingError('No tienes un plan activo para cambiar.', 404)
+    throw new BillingError('billing.errors.noPlanToChange', 404)
   }
   if (!hasAccess(current)) {
-    throw new BillingError(
-      'Tu pago aún se está confirmando. Intenta de nuevo en unos minutos.',
-      409
-    )
+    throw new BillingError('billing.errors.paymentConfirming', 409)
   }
   if (monthlyUsd(req.plan, req.seats) > monthlyUsd(current.planTier, current.seats)) {
     return startCheckout(req)
@@ -251,7 +245,7 @@ export async function stopAllCharges(userId: string): Promise<void> {
 export async function cancelAllSubscriptions(userId: string): Promise<string | null> {
   const live = (await listLiveSubscriptions(userId)).filter(s => s.providerSubscriptionId)
   if (!live.some(s => s.status !== 'pending')) {
-    throw new BillingError('No tienes un plan activo para cancelar.', 404)
+    throw new BillingError('billing.errors.noPlanToCancel', 404)
   }
   let latest = 0
   for (const sub of live) {

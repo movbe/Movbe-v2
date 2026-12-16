@@ -2,6 +2,7 @@
 
 import { Star } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface StarRatingProps {
   rating: number
@@ -20,6 +21,7 @@ export default function StarRating({
   showValue = false,
   className = '',
 }: StarRatingProps) {
+  const { t } = useTranslation()
   const [hoverRating, setHoverRating] = useState(0)
 
   const sizeClasses = {
@@ -71,6 +73,7 @@ export default function StarRating({
             onClick={() => handleStarClick(starIndex)}
             onMouseEnter={() => handleStarHover(starIndex)}
             disabled={readonly}
+            aria-label={t('feed.rating.star', { count: starIndex })}
           >
             <Star className={`${sizeClasses[size]} transition-all ${getStarFill(starIndex)}`} />
           </button>
@@ -79,7 +82,7 @@ export default function StarRating({
 
       {showValue && (
         <span className='text-sm text-muted-foreground ml-1'>
-          {rating > 0 ? rating.toFixed(1) : 'Sin calificar'}
+          {rating > 0 ? rating.toFixed(1) : t('feed.rating.unrated')}
         </span>
       )}
     </div>

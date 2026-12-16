@@ -1,9 +1,10 @@
 'use client'
 
 import { formatDistanceToNow } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { enUS, es } from 'date-fns/locale'
 import { Play } from 'lucide-react'
 import Image from 'next/image'
+import { useTranslation } from 'react-i18next'
 
 import { NavigationLink } from '@/components/NavigationLink'
 import StarRating from '@/components/StarRating'
@@ -22,6 +23,7 @@ export default function VideoCard({
   priority = false,
   featured = false,
 }: VideoCardProps) {
+  const { t, i18n } = useTranslation()
   const formatViewCount = (views: number) => {
     if (views >= 1000000) return `${(views / 1000000).toFixed(1)}M`
     if (views >= 1000) return `${(views / 1000).toFixed(1)}K`
@@ -35,8 +37,11 @@ export default function VideoCard({
   }
 
   const getTimeAgo = (date: string) => {
-    if (!date) return 'Hace un momento'
-    return formatDistanceToNow(new Date(date), { addSuffix: true, locale: es })
+    if (!date) return t('feed.card.justNow')
+    return formatDistanceToNow(new Date(date), {
+      addSuffix: true,
+      locale: i18n.language === 'en' ? enUS : es,
+    })
   }
 
   return (
@@ -77,8 +82,11 @@ export default function VideoCard({
           </p>
           <div className='flex items-center justify-between w-full'>
             <div className='text-xs text-muted-foreground truncate flex-1'>
-              {formatViewCount(video.viewCount)} vistas •{' '}
-              {getTimeAgo(video.publishedAt || video.uploadDate)}
+              {t('feed.card.views', {
+                count: video.viewCount,
+                formatted: formatViewCount(video.viewCount),
+              })}{' '}
+              • {getTimeAgo(video.publishedAt || video.uploadDate)}
             </div>
             {video?.rating && video?.rating > 0 && (
               <StarRating

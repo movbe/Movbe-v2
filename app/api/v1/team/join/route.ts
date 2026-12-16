@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     async user => {
       const body = (await request.json().catch(() => ({}))) as { token?: unknown }
       if (typeof body.token !== 'string' || !/^[\w-]{10,64}$/.test(body.token)) {
-        throw new BillingError('Invitación no válida.')
+        throw new BillingError('billing.errors.invalidInvite')
       }
       const result = await acceptTeamInvite(user.uid, body.token)
       return NextResponse.json({ ok: true, teamId: result.teamId })

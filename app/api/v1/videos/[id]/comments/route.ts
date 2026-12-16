@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getMyAccount } from '@/lib/account/profile'
 import { ApiError, handleErrors, readJson, withUser } from '@/lib/api/handler'
 import { getRequestUser } from '@/lib/auth/requestUser'
+import { getServerT } from '@/lib/i18n/server'
 import { RATE_LIMITS } from '@/lib/utils/apiRateLimit'
 import { addComment, listComments, requireVideo } from '@/lib/videos/store'
 
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest, context: { params: { id: string
       const body = await readJson(request)
       const text = typeof body.text === 'string' ? body.text.trim() : ''
       if (!text || text.length > 2000) {
-        throw new ApiError('Escribe un comentario de hasta 2000 caracteres.')
+        throw new ApiError(getServerT()('feed.api.commentLength'))
       }
       const video = await requireVideo(context.params.id, user.uid)
       await getMyAccount(user)

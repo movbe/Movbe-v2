@@ -3,5 +3,34 @@
     "title": "MOVBE - Video Platform for Creators",
     "description": "MOVBE is the ultimate platform for content creators. Publish videos without restrictions, connect with your audience and monetize your content.",
     "ogAlt": "MOVBE - Video Platform"
+  },
+  "sidebar": {
+    "waitlist": "Waitlist",
+    "categories": "Categories",
+    "funnyVideos": "Funny videos",
+    "videoGames": "Video games",
+    "history": "History",
+    "likedVideos": "Liked videos",
+    "pricing": "Plans and pricing",
+    "billing": "Billing",
+    "icebreakerWaitlist": "Rompehielo waitlist",
+    "contact": "Contact",
+    "language": "Language"
+  },
+  "loading": {
+    "verifyingAccess": "Checking access...",
+    "verifyingPermissions": "Checking permissions..."
+  },
+  "adBanner": {
+    "playVideo": "Play sponsored video",
+    "defaultBrand": "Brand",
+    "adFrom": "Ad from {{brand}}"
+  },
+  "seo": {
+    "keywords": "videos, streaming, creators, content, entertainment, MOVBE",
+    "creatorTitle": "{{name}} - Creator on MOVBE"
+  },
+  "contactPage": {
+    "sendFailed": "Couldn't send the email"
   }
 }

@@ -1,4 +1,5 @@
 import { apiJson } from '@/lib/auth/authFetch'
+import { translate } from '@/lib/i18n'
 import type { UploadKind } from '@/lib/storage/uploads'
 
 /** Browsers report some formats with other names, or not at all. */
@@ -37,8 +38,8 @@ export async function uploadFile(
     xhr.onload = () =>
       xhr.status >= 200 && xhr.status < 300
         ? resolve()
-        : reject(new Error(`No se pudo subir el archivo (${xhr.status}).`))
-    xhr.onerror = () => reject(new Error('Se perdió la conexión al subir el archivo.'))
+        : reject(new Error(translate('account.errors.uploadFailed', { status: xhr.status })))
+    xhr.onerror = () => reject(new Error(translate('account.errors.uploadConnectionLost')))
     xhr.send(file)
   })
   return publicUrl

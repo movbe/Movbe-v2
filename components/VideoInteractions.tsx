@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import StarRating from '@/components/StarRating'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -42,6 +43,7 @@ export function VideoInteractions({
   className = '',
   showComments = true,
 }: VideoInteractionsProps) {
+  const { t, i18n } = useTranslation()
   const dispatch = useAppDispatch()
   const { user } = useAuth()
   const router = useRouter()
@@ -139,8 +141,8 @@ export function VideoInteractions({
     if (!user) {
       trackInteraction('login_required', 'like_button')
       toast({
-        title: 'Inicia sesión requerido',
-        description: 'Inicia sesión para dar like a los videos',
+        title: t('feed.interactions.loginRequired'),
+        description: t('feed.interactions.loginToLike'),
         variant: 'destructive',
       })
       return
@@ -154,8 +156,8 @@ export function VideoInteractions({
     } else {
       trackCustomEvent('like_error', 'Error', videoId)
       toast({
-        title: 'Error',
-        description: 'Error al procesar el like',
+        title: t('common.error'),
+        description: t('feed.interactions.likeError'),
         variant: 'destructive',
       })
     }
@@ -165,8 +167,8 @@ export function VideoInteractions({
     if (!user) {
       trackInteraction('login_required', 'dislike_button')
       toast({
-        title: 'Inicia sesión requerido',
-        description: 'Inicia sesión para dar dislike a los videos',
+        title: t('feed.interactions.loginRequired'),
+        description: t('feed.interactions.loginToDislike'),
         variant: 'destructive',
       })
       return
@@ -180,8 +182,8 @@ export function VideoInteractions({
     } else {
       trackCustomEvent('dislike_error', 'Error', videoId)
       toast({
-        title: 'Error',
-        description: 'Error al procesar el dislike',
+        title: t('common.error'),
+        description: t('feed.interactions.dislikeError'),
         variant: 'destructive',
       })
     }
@@ -201,10 +203,10 @@ export function VideoInteractions({
     )
 
     toast({
-      title: saved ? 'Removido de guardados' : 'Video guardado',
+      title: saved ? t('feed.interactions.unsavedTitle') : t('feed.interactions.savedTitle'),
       description: saved
-        ? 'El video se removió de tu lista'
-        : 'Video añadido a tu lista de guardados',
+        ? t('feed.interactions.unsavedDescription')
+        : t('feed.interactions.savedDescription'),
     })
   }
 
@@ -214,14 +216,14 @@ export function VideoInteractions({
 
     if (navigator.share) {
       navigator.share({
-        title: 'Video en MOVBE',
+        title: t('feed.interactions.shareTitle'),
         url: window.location.href,
       })
     } else {
       navigator.clipboard.writeText(window.location.href)
       toast({
-        title: 'Link copiado',
-        description: 'El enlace del video se copió al portapapeles',
+        title: t('feed.interactions.linkCopied'),
+        description: t('feed.interactions.linkCopiedDescription'),
       })
     }
   }
@@ -230,8 +232,8 @@ export function VideoInteractions({
     if (!user) {
       trackInteraction('login_required', 'rating_stars')
       toast({
-        title: 'Inicia sesión requerido',
-        description: 'Inicia sesión para calificar este video',
+        title: t('feed.interactions.loginRequired'),
+        description: t('feed.interactions.loginToRate'),
         variant: 'destructive',
       })
       return
@@ -255,14 +257,14 @@ export function VideoInteractions({
       await refetchVideo()
 
       toast({
-        title: 'Calificación enviada',
-        description: `Has calificado este video con ${newRating} estrellas`,
+        title: t('feed.interactions.ratingSent'),
+        description: t('feed.interactions.youRated', { count: newRating }),
       })
     } catch {
       trackCustomEvent('rating_error', 'Error', videoId)
       toast({
-        title: 'Error al calificar',
-        description: 'No se pudo enviar tu calificación. Intenta de nuevo.',
+        title: t('feed.interactions.ratingErrorTitle'),
+        description: t('feed.interactions.ratingErrorDescription'),
         variant: 'destructive',
       })
     } finally {
@@ -276,8 +278,8 @@ export function VideoInteractions({
     if (!user) {
       trackInteraction('login_required', 'comment_form')
       toast({
-        title: 'Inicia sesión requerido',
-        description: 'Inicia sesión para comentar en los videos',
+        title: t('feed.interactions.loginRequired'),
+        description: t('feed.interactions.loginToComment'),
         variant: 'destructive',
       })
       return
@@ -285,8 +287,8 @@ export function VideoInteractions({
 
     if (!newComment.trim()) {
       toast({
-        title: 'Comentario vacío',
-        description: 'Escribe algo antes de comentar',
+        title: t('feed.interactions.emptyCommentTitle'),
+        description: t('feed.interactions.emptyCommentDescription'),
         variant: 'destructive',
       })
       return
@@ -299,14 +301,14 @@ export function VideoInteractions({
       trackCustomEvent('comment_added', 'Video Engagement', videoId, 1)
       setNewComment('')
       toast({
-        title: 'Comentario publicado',
-        description: 'Tu comentario se ha añadido al video',
+        title: t('feed.interactions.commentPostedTitle'),
+        description: t('feed.interactions.commentPostedDescription'),
       })
     } else {
       trackCustomEvent('comment_error', 'Error', videoId)
       toast({
-        title: 'Error',
-        description: 'Error al publicar el comentario',
+        title: t('common.error'),
+        description: t('feed.interactions.commentError'),
         variant: 'destructive',
       })
     }
@@ -315,8 +317,8 @@ export function VideoInteractions({
   const handleCommentLike = (_commentId: string) => {
     if (!user) {
       toast({
-        title: 'Inicia sesión requerido',
-        description: 'Inicia sesión para dar like a los comentarios',
+        title: t('feed.interactions.loginRequired'),
+        description: t('feed.interactions.loginToLikeComments'),
         variant: 'destructive',
       })
       return
@@ -325,8 +327,8 @@ export function VideoInteractions({
     // Comment likes functionality would need to be implemented in Redux
     // For now, just show a toast
     toast({
-      title: 'Función en desarrollo',
-      description: 'Los likes de comentarios estarán disponibles pronto',
+      title: t('feed.interactions.comingSoonTitle'),
+      description: t('feed.interactions.commentLikesComingSoon'),
     })
   }
 
@@ -352,10 +354,12 @@ export function VideoInteractions({
                 className='flex items-center gap-1 sm:gap-2 touch-manipulation min-w-[60px] sm:min-w-[80px] h-9 sm:h-10'
                 aria-label={
                   user
-                    ? `${isLiked ? 'Quitar' : 'Dar'} like al video`
-                    : 'Inicia sesión para dar like'
+                    ? isLiked
+                      ? t('feed.interactions.removeLike')
+                      : t('feed.interactions.like')
+                    : t('feed.interactions.loginToLikeShort')
                 }
-                title={!user ? 'Inicia sesión para dar like' : ''}
+                title={!user ? t('feed.interactions.loginToLikeShort') : ''}
               >
                 <ThumbsUp className={`h-4 w-4 ${user && isLiked ? 'fill-current' : ''}`} />
                 <span className='text-xs sm:text-sm'>{formatNumber(currentLikes)}</span>
@@ -368,9 +372,9 @@ export function VideoInteractions({
                 disabled={!user || likesLoading}
                 className='flex items-center gap-1 sm:gap-2 touch-manipulation min-w-[60px] sm:min-w-[80px] h-9 sm:h-10'
                 aria-label={
-                  user ? 'Dar feedback negativo al video' : 'Inicia sesión para dar dislike'
+                  user ? t('feed.interactions.dislike') : t('feed.interactions.loginToDislikeShort')
                 }
-                title={!user ? 'Inicia sesión para dar dislike' : ''}
+                title={!user ? t('feed.interactions.loginToDislikeShort') : ''}
               >
                 <ThumbsDown className={`h-4 w-4 ${user && isDisliked ? 'fill-current' : ''}`} />
                 <span className='text-xs sm:text-sm'>{formatNumber(currentDislikes)}</span>
@@ -383,11 +387,13 @@ export function VideoInteractions({
                 size='sm'
                 onClick={handleSave}
                 className='touch-manipulation flex items-center gap-1 sm:gap-2 h-9 sm:h-10'
-                aria-label={`${saved ? 'Remover de' : 'Añadir a'} guardados`}
+                aria-label={
+                  saved ? t('feed.interactions.removeFromSaved') : t('feed.interactions.addToSaved')
+                }
               >
                 <Bookmark className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} />
                 <span className='hidden xs:inline text-xs sm:text-sm'>
-                  {saved ? 'Guardado' : 'Guardar'}
+                  {saved ? t('feed.interactions.saved') : t('common.save')}
                 </span>
               </Button>
 
@@ -396,10 +402,10 @@ export function VideoInteractions({
                 size='sm'
                 onClick={handleShare}
                 className='flex items-center gap-1 sm:gap-2 touch-manipulation h-9 sm:h-10'
-                aria-label='Compartir video'
+                aria-label={t('feed.interactions.shareVideo')}
               >
                 <Share2 className='h-4 w-4' />
-                <span className='hidden xs:inline text-xs sm:text-sm'>Compartir</span>
+                <span className='hidden xs:inline text-xs sm:text-sm'>{t('video.share')}</span>
               </Button>
 
               <Button
@@ -410,20 +416,24 @@ export function VideoInteractions({
                   router.push(`/share?url=${encodeURIComponent(watchUrl)}`)
                 }}
                 className='flex items-center gap-1 sm:gap-2 touch-manipulation h-9 sm:h-10'
-                aria-label='Compartir con Voz'
+                aria-label={t('nav.shareWithVoice')}
               >
                 <Mic className='h-4 w-4' />
-                <span className='hidden xs:inline text-xs sm:text-sm'>Con Voz</span>
+                <span className='hidden xs:inline text-xs sm:text-sm'>
+                  {t('feed.interactions.withVoice')}
+                </span>
               </Button>
 
               <Button
                 variant='outline'
                 size='sm'
                 className='flex items-center gap-1 sm:gap-2 touch-manipulation h-9 sm:h-10'
-                aria-label='Reportar video'
+                aria-label={t('feed.interactions.reportVideo')}
               >
                 <Flag className='h-4 w-4' />
-                <span className='hidden sm:inline text-xs sm:text-sm'>Reportar</span>
+                <span className='hidden sm:inline text-xs sm:text-sm'>
+                  {t('feed.interactions.report')}
+                </span>
               </Button>
             </div>
           </div>
@@ -434,11 +444,13 @@ export function VideoInteractions({
       <Card>
         <CardHeader className='pb-3'>
           <div className='flex flex-col xs:flex-row xs:items-center xs:justify-between gap-2'>
-            <h3 className='text-base sm:text-lg font-semibold'>Calificación</h3>
+            <h3 className='text-base sm:text-lg font-semibold'>
+              {t('feed.interactions.ratingHeading')}
+            </h3>
             <div className='flex flex-col xs:items-end gap-1'>
               {currentRatingCount && currentRatingCount > 0 && (
                 <span className='text-xs text-muted-foreground'>
-                  ({currentRatingCount} calificación{currentRatingCount !== 1 ? 'es' : ''})
+                  ({t('feed.interactions.ratingCount', { count: currentRatingCount })})
                 </span>
               )}
             </div>
@@ -449,14 +461,17 @@ export function VideoInteractions({
             <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'>
               <div className='flex flex-col gap-2'>
                 <p className='text-xs sm:text-sm text-muted-foreground'>
-                  {user
-                    ? 'Califica este video y ve la calificación promedio'
-                    : 'Inicia sesión para calificar este video'}
+                  {user ? t('feed.interactions.rateHint') : t('feed.interactions.loginToRate')}
                 </p>
                 {currentVideoRating > 0 && (
                   <div className='text-sm text-muted-foreground'>
-                    Calificación promedio:{' '}
-                    <span className='font-medium'>{currentVideoRating.toFixed(1)} estrellas</span>
+                    {t('feed.interactions.averageRating')}{' '}
+                    <span className='font-medium'>
+                      {t('feed.interactions.stars', {
+                        count: currentVideoRating,
+                        value: currentVideoRating.toFixed(1),
+                      })}
+                    </span>
                   </div>
                 )}
               </div>
@@ -473,8 +488,7 @@ export function VideoInteractions({
             </div>
             {currentUserRating > 0 && (
               <p className='text-xs sm:text-sm text-green-600 text-center sm:text-left'>
-                Has calificado este video con {currentUserRating} estrella
-                {currentUserRating > 1 ? 's' : ''}
+                {t('feed.interactions.youRated', { count: currentUserRating })}
               </p>
             )}
           </div>
@@ -487,7 +501,7 @@ export function VideoInteractions({
           <CardHeader className='pb-3'>
             <h3 className='text-base sm:text-lg font-semibold flex items-center gap-2'>
               <MessageCircle className='h-4 w-4 sm:h-5 sm:w-5' />
-              Comentarios ({localComments.length})
+              {t('video.comments')} ({localComments.length})
             </h3>
           </CardHeader>
           <CardContent className='space-y-3 sm:space-y-4'>
@@ -495,11 +509,11 @@ export function VideoInteractions({
             {user ? (
               <form onSubmit={handleCommentSubmit} className='space-y-3'>
                 <Textarea
-                  placeholder='Escribe un comentario...'
+                  placeholder={t('feed.interactions.commentPlaceholder')}
                   value={newComment}
                   onChange={e => setNewComment(e.target.value)}
                   rows={3}
-                  aria-label='Escribir comentario'
+                  aria-label={t('feed.interactions.writeComment')}
                   className='resize-none touch-manipulation'
                 />
                 <div className='flex justify-end'>
@@ -510,7 +524,7 @@ export function VideoInteractions({
                     className='flex items-center gap-2 touch-manipulation h-9'
                   >
                     <MessageCircle className='h-4 w-4' />
-                    <span className='text-sm'>Comentar</span>
+                    <span className='text-sm'>{t('feed.interactions.commentButton')}</span>
                   </Button>
                 </div>
               </form>
@@ -518,9 +532,9 @@ export function VideoInteractions({
               <div className='p-3 sm:p-4 bg-muted/30 rounded-lg text-center'>
                 <p className='text-sm text-muted-foreground'>
                   <Button variant='link' className='p-0 h-auto font-normal text-sm'>
-                    Inicia sesión
+                    {t('auth.signIn')}
                   </Button>{' '}
-                  para comentar en este video
+                  {t('feed.interactions.toCommentOnVideo')}
                 </p>
               </div>
             )}
@@ -531,7 +545,7 @@ export function VideoInteractions({
             <div className='space-y-3 sm:space-y-4'>
               {commentsLoading ? (
                 <div className='text-center py-6 sm:py-8'>
-                  <p className='text-sm sm:text-base'>Cargando comentarios...</p>
+                  <p className='text-sm sm:text-base'>{t('feed.interactions.loadingComments')}</p>
                 </div>
               ) : localComments.length > 0 ? (
                 localComments.map(comment => (
@@ -560,27 +574,32 @@ export function VideoInteractions({
                                   date.getDate()
                                 )
 
-                                const time = date.toLocaleTimeString('es-ES', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                  hour12: false,
-                                })
+                                const time = date.toLocaleTimeString(
+                                  i18n.language === 'en' ? 'en-US' : 'es-CO',
+                                  {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    hour12: false,
+                                  }
+                                )
 
                                 // Today
                                 if (commentDate.getTime() === today.getTime()) {
-                                  return `Hoy ${time}`
+                                  return t('feed.interactions.todayAt', { time })
                                 }
 
                                 // Yesterday
                                 const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000)
                                 if (commentDate.getTime() === yesterday.getTime()) {
-                                  return `Ayer ${time}`
+                                  return t('feed.interactions.yesterdayAt', { time })
                                 }
 
                                 // Always show year for dates that are not today or yesterday
-                                return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()} ${time}`
+                                return `${date.toLocaleDateString(
+                                  i18n.language === 'en' ? 'en-US' : 'es-CO'
+                                )} ${time}`
                               })()
-                            : 'Ahora'}
+                            : t('feed.interactions.now')}
                         </span>
                       </div>
                       <p className='text-sm leading-relaxed break-words'>{comment.text}</p>
@@ -593,8 +612,8 @@ export function VideoInteractions({
                           className={`flex items-center gap-1 h-7 px-2 text-muted-foreground touch-manipulation ${
                             !user ? 'opacity-50 cursor-not-allowed' : ''
                           }`}
-                          aria-label='Dar like al comentario'
-                          title={!user ? 'Inicia sesión para dar like' : ''}
+                          aria-label={t('feed.interactions.likeComment')}
+                          title={!user ? t('feed.interactions.loginToLikeShort') : ''}
                         >
                           <Heart className='h-3 w-3' />
                           {comment.likeCount > 0 && (
@@ -608,8 +627,8 @@ export function VideoInteractions({
               ) : (
                 <div className='text-center py-6 sm:py-8 text-muted-foreground'>
                   <MessageCircle className='h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-3 opacity-50' />
-                  <p className='text-sm sm:text-base'>No hay comentarios aún</p>
-                  <p className='text-xs sm:text-sm'>¡Sé el primero en comentar!</p>
+                  <p className='text-sm sm:text-base'>{t('feed.interactions.noComments')}</p>
+                  <p className='text-xs sm:text-sm'>{t('feed.interactions.beFirst')}</p>
                 </div>
               )}
             </div>

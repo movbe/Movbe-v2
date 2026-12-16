@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { ValidationResult } from '@/lib/utils/validation'
@@ -27,11 +28,12 @@ export interface BaseFormProps {
 export function BaseForm({
   fields,
   onSubmit,
-  submitText = 'Enviar',
+  submitText,
   loading = false,
   initialValues = {},
   className = '',
 }: BaseFormProps) {
+  const { t } = useTranslation()
   const [formData, setFormData] = useState<Record<string, unknown>>(initialValues)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -57,7 +59,7 @@ export function BaseForm({
 
       // Check required fields
       if (field.required && (value === undefined || value === null || value === '')) {
-        newErrors[field.name] = 'Este campo es obligatorio'
+        newErrors[field.name] = t('errors.forms.requiredField')
         return
       }
 
@@ -123,7 +125,7 @@ export function BaseForm({
       case 'select':
         input = (
           <select {...commonProps}>
-            <option value=''>Selecciona una opción</option>
+            <option value=''>{t('errors.forms.selectOption')}</option>
             {field.options?.map(option => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -153,8 +155,12 @@ export function BaseForm({
       {fields.map(renderField)}
 
       <div className='flex justify-end'>
-        <Button type='submit' disabled={loading || isSubmitting} className='px-6 py-2'>
-          {isSubmitting ? 'Enviando...' : submitText}
+        <Button
+          type='submit'
+          disabled={loading || isSubmitting}
+          className='w-full sm:w-auto px-6 py-2'
+        >
+          {isSubmitting ? t('errors.forms.submitting') : (submitText ?? t('errors.forms.submit'))}
         </Button>
       </div>
     </form>

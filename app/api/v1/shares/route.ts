@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getRequestUser } from '@/lib/auth/requestUser'
+import { getServerT } from '@/lib/i18n/server'
 import { audioExtFromMime, buildPreviewAssets } from '@/lib/shares/assetPipeline'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { MAX_EXPIRY_HOURS, MAX_VIEW_LIMIT } from '@/lib/shares/quotas'
@@ -41,13 +42,11 @@ function optionalPositiveNumber(value: FormDataEntryValue | null): number | null
 }
 
 export async function POST(request: NextRequest) {
+  const t = getServerT()
   try {
     const authUser = await getRequestUser(request)
     if (!authUser && !isLocalStoreMode()) {
-      return NextResponse.json(
-        { error: 'Inicia sesión para crear un preview con voz.' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: t('share.api.signInRequired') }, { status: 401 })
     }
 
     // Rate limit before reading the body: each share costs storage + ffmpeg + Whisper
@@ -56,7 +55,7 @@ export async function POST(request: NextRequest) {
       const rl = await checkRateLimit(rule, limiterId)
       if (!rl.allowed) {
         return NextResponse.json(
-          { error: 'Demasiadas solicitudes. Intenta de nuevo en un momento.' },
+          { error: t('share.api.tooManyRequests') },
           { status: 429, headers: rateLimitHeaders(rl) }
         )
       }
@@ -69,7 +68,11 @@ export async function POST(request: NextRequest) {
     if (!quota.canCreateShare) {
       return NextResponse.json(
         {
-          error: `Límite mensual alcanzado (${quota.usedThisMonth}/${quota.monthlyLimit}) para el plan ${quota.planTier}.`,
+          error: t('share.api.monthlyLimit', {
+            used: quota.usedThisMonth,
+            limit: quota.monthlyLimit,
+            tier: quota.planTier,
+          }),
         },
         { status: 429 }
       )
@@ -102,14 +105,14 @@ export async function POST(request: NextRequest) {
       : null
 
     if (!originalUrl || !parseSafeHttpUrl(originalUrl)) {
-      return NextResponse.json({ error: 'Valid http(s) originalUrl is required' }, { status: 400 })
+      return NextResponse.json({ error: t('share.api.invalidVideoUrl') }, { status: 400 })
     }
 
     if (ctaUrl && !parseSafeHttpUrl(ctaUrl)) {
-      return NextResponse.json({ error: 'Invalid http(s) ctaUrl' }, { status: 400 })
+      return NextResponse.json({ error: t('share.api.invalidCtaUrl') }, { status: 400 })
     }
     if ((ctaLabel || ctaUrl) && !quota.features.verticalCtaEnabled) {
-      return planError('Los botones CTA están disponibles en el plan Business.')
+      return planError(t('share.api.ctaPlan'))
     }
 
     // P9: expiring / view-limited previews
@@ -129,7 +132,7 @@ export async function POST(request: NextRequest) {
       )
     }
     if ((expiresInHours || maxViews) && !quota.features.expiringPreviewsEnabled) {
-      return planError('Los previews con expiración están disponibles en el plan Enterprise.')
+      return planError(t('share.api.expiringPlan'))
     }
 
     const safeSegmentStart = Number.isFinite(segmentStart) ? Math.max(0, segmentStart) : 0
@@ -145,13 +148,13 @@ export async function POST(request: NextRequest) {
 
     if (audioFile instanceof File && audioFile.size > 0) {
       if (audioFile.size > MAX_AUDIO_UPLOAD_BYTES) {
-        return NextResponse.json({ error: 'Audio file exceeds 5 MB limit' }, { status: 413 })
+        return NextResponse.json({ error: t('share.api.audioTooLarge') }, { status: 413 })
       }
       audioBuffer = Buffer.from(await audioFile.arrayBuffer())
       audioExt = audioExtFromMime(audioFile.type)
     } else if (existingAudioUrl) {
       if (!quota.features.voiceLibraryEnabled) {
-        return planError('La Voice Library está disponible desde el plan Pro.')
+        return planError(t('share.api.voiceLibraryPlan'))
       }
       if (!isAllowedExistingAudioUrl(existingAudioUrl)) {
         return NextResponse.json({ error: 'Invalid existingAudioUrl' }, { status: 400 })
@@ -170,17 +173,14 @@ export async function POST(request: NextRequest) {
       if (res.ok) {
         const buf = Buffer.from(await res.arrayBuffer())
         if (buf.length > MAX_AUDIO_UPLOAD_BYTES) {
-          return NextResponse.json({ error: 'Audio file exceeds 5 MB limit' }, { status: 413 })
+          return NextResponse.json({ error: t('share.api.audioTooLarge') }, { status: 413 })
         }
         audioBuffer = buf
       }
     }
 
     if (!audioBuffer) {
-      return NextResponse.json(
-        { error: 'Audio commentary file or existingAudioUrl is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: t('share.api.audioRequired') }, { status: 400 })
     }
 
     const clampedDurationSec = Math.min(safeDurationSec, quota.maxAudioSeconds)
@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
     const id = crypto.randomUUID()
 
     const oembed = await fetchVideoOEmbed(originalUrl)
-    const title = customTitle || oembed.title || 'Video compartido con Movbe'
+    const title = customTitle || oembed.title || t('share.api.defaultTitle')
 
     // C2: keep the fragment within the video and within the 3–15 s preview window
     const videoDuration = oembed.duration && oembed.duration > 0 ? oembed.duration : null
@@ -270,7 +270,7 @@ export async function POST(request: NextRequest) {
     // eslint-disable-next-line no-console
     console.error('Error creating Movbe share:', err)
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to create share' },
+      { error: err instanceof Error ? err.message : t('share.api.createFailed') },
       { status: 500 }
     )
   }

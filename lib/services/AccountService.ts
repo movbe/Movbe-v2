@@ -7,6 +7,7 @@ import {
   signOut,
   usesPassword,
 } from '@/lib/auth/session'
+import { translate } from '@/lib/i18n'
 import type { NotificationSettings } from '@/lib/types/entities/user'
 
 import { uploadFile } from './uploadFile'
@@ -28,9 +29,10 @@ const MB = 1024 * 1024
 
 async function changeImage(kind: 'avatar' | 'cover', file: File, maxMb: number) {
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-    throw new Error('La imagen debe ser JPG, PNG, WebP o GIF.')
+    throw new Error(translate('account.errors.imageType'))
   }
-  if (file.size > maxMb * MB) throw new Error(`La imagen no puede ser mayor a ${maxMb} MB.`)
+  if (file.size > maxMb * MB)
+    throw new Error(translate('account.errors.imageTooLarge', { max: maxMb }))
   const url = await uploadFile(kind, file)
   return updateMyAccount(kind === 'avatar' ? { photoURL: url } : { coverImageURL: url })
 }
@@ -52,8 +54,8 @@ export async function deleteAccount(user: AppUser, password?: string): Promise<v
     const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string }
     throw new Error(
       body.code === 'recent_login'
-        ? 'Por seguridad, cierra sesión, vuelve a entrar y elimina la cuenta en los siguientes 10 minutos.'
-        : body.error || 'No se pudo eliminar la cuenta.'
+        ? translate('account.errors.recentLogin')
+        : body.error || translate('settings.accountDeleteError')
     )
   }
   await signOut().catch(() => {}) // The account no longer exists; this only clears the browser

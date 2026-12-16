@@ -4,6 +4,7 @@ import { Check, Copy, Link2, Loader2, LogOut, Trash2, UserMinus, Users } from 'l
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { formatMoney, PageShell } from '@/components/billing/PageShell'
 import { Badge } from '@/components/ui/badge'
@@ -34,22 +35,13 @@ const PLAN_NAMES: Record<string, string> = {
   enterprise: 'Enterprise',
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  authorized: 'Activa',
-  paused: 'Pausada (revisa tu medio de pago en Mercado Pago)',
-  cancelled: 'Cancelada',
-  pending: 'Pendiente de pago',
-}
-
-const fmtDate = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })
-    : '—'
+const STATUSES = ['authorized', 'paused', 'cancelled', 'pending']
 
 export default function BillingPage() {
   const { user, loading: authLoading } = useAuth()
   const { toast } = useToast()
   const router = useRouter()
+  const { t, i18n } = useTranslation()
   const [data, setData] = useState<Overview | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
@@ -73,6 +65,17 @@ export default function BillingPage() {
     load().catch(() => setLoading(false))
   }, [authLoading, user, load])
 
+  const dateLocale = i18n.language.startsWith('en') ? 'en-US' : 'es-CO'
+  const fmtDate = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleDateString(dateLocale, {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })
+      : '—'
+  const seatCount = (count: number | null) => t('billing.page.seatCount', { count: count ?? 1 })
+
   const call = async (key: string, url: string, init: RequestInit, success?: string) => {
     setBusy(key)
     try {
@@ -81,14 +84,14 @@ export default function BillingPage() {
         headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
       })
       const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(body.error || 'No se pudo completar la acción.')
+      if (!res.ok) throw new Error(body.error || t('billing.page.actionFailed'))
       if (success) toast({ title: success })
       await load()
       return body
     } catch (err) {
       toast({
-        title: 'Error',
-        description: err instanceof Error ? err.message : 'Intenta de nuevo.',
+        title: t('common.error'),
+        description: err instanceof Error ? err.message : t('billing.errors.tryAgain'),
         variant: 'destructive',
       })
       return null
@@ -118,12 +121,12 @@ export default function BillingPage() {
       <PageShell>
         <Card>
           <CardHeader>
-            <CardTitle>Facturación</CardTitle>
-            <CardDescription>Inicia sesión para ver y gestionar tu plan.</CardDescription>
+            <CardTitle>{t('billing.page.title')}</CardTitle>
+            <CardDescription>{t('billing.page.signInPrompt')}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild>
-              <Link href='/auth/login'>Iniciar sesión</Link>
+              <Link href='/auth/login'>{t('billing.page.signIn')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -136,8 +139,8 @@ export default function BillingPage() {
       <PageShell>
         <Card>
           <CardHeader>
-            <CardTitle>Facturación</CardTitle>
-            <CardDescription>No pudimos cargar tu plan. Intenta de nuevo.</CardDescription>
+            <CardTitle>{t('billing.page.title')}</CardTitle>
+            <CardDescription>{t('billing.page.loadFailed')}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button
@@ -146,7 +149,7 @@ export default function BillingPage() {
                 load().catch(() => setLoading(false))
               }}
             >
-              Reintentar
+              {t('billing.page.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -164,66 +167,81 @@ export default function BillingPage() {
   return (
     <PageShell>
       <div>
-        <h1 className='text-2xl md:text-3xl font-bold'>Facturación</h1>
-        <p className='text-sm text-muted-foreground mt-1'>Tu plan, pagos y equipo.</p>
+        <h1 className='text-2xl md:text-3xl font-bold'>{t('billing.page.title')}</h1>
+        <p className='text-sm text-muted-foreground mt-1'>{t('billing.page.subtitle')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <div className='flex items-center justify-between gap-2'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
             <CardTitle className='text-lg'>
-              Plan {PLAN_NAMES[data.plan.planTier] ?? data.plan.planTier}
+              {t('billing.page.planTitle', {
+                name: PLAN_NAMES[data.plan.planTier] ?? data.plan.planTier,
+              })}
             </CardTitle>
             {sub && (
               <Badge variant='secondary'>
-                {awaitingPayment ? 'Confirmando pago' : (STATUS_LABELS[sub.status] ?? sub.status)}
+                {awaitingPayment
+                  ? t('billing.status.confirming')
+                  : STATUSES.includes(sub.status)
+                    ? t(`billing.status.${sub.status}`)
+                    : sub.status}
               </Badge>
             )}
           </div>
           <CardDescription>
             {data.plan.monthlyLimit !== null
-              ? `${data.plan.usedThisMonth} de ${data.plan.monthlyLimit} videos con voz este mes.`
-              : 'Videos con voz ilimitados.'}
+              ? t('billing.page.usage', {
+                  used: data.plan.usedThisMonth,
+                  limit: data.plan.monthlyLimit,
+                })
+              : t('billing.page.unlimited')}
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-4 text-sm'>
           {sub ? (
             <>
-              <div className='grid grid-cols-2 gap-3'>
+              <div className='grid grid-cols-1 gap-3 min-[400px]:grid-cols-2'>
                 <div>
-                  <p className='text-muted-foreground text-xs'>Suscripción</p>
+                  <p className='text-muted-foreground text-xs'>{t('billing.page.subscription')}</p>
                   <p className='font-medium'>
                     {PLAN_NAMES[sub.planTier]}
-                    {sub.planTier === 'business' ? ` · ${sub.seats} asientos` : ''}
+                    {sub.planTier === 'business' ? ` · ${seatCount(sub.seats)}` : ''}
                   </p>
                 </div>
                 <div>
-                  <p className='text-muted-foreground text-xs'>Valor mensual</p>
-                  <p className='font-medium'>{formatMoney(sub.amount, sub.currency)}</p>
+                  <p className='text-muted-foreground text-xs'>{t('billing.page.monthlyAmount')}</p>
+                  <p className='font-medium'>
+                    {formatMoney(sub.amount, sub.currency, i18n.language)}
+                  </p>
                 </div>
                 <div>
                   <p className='text-muted-foreground text-xs'>
-                    {sub.status === 'cancelled' ? 'Acceso hasta' : 'Próximo cobro'}
+                    {sub.status === 'cancelled'
+                      ? t('billing.page.accessUntil')
+                      : t('billing.page.nextCharge')}
                   </p>
                   <p className='font-medium'>
                     {fmtDate(sub.status === 'cancelled' ? sub.accessUntil : sub.nextPaymentAt)}
                   </p>
                 </div>
                 <div>
-                  <p className='text-muted-foreground text-xs'>Último pago</p>
+                  <p className='text-muted-foreground text-xs'>{t('billing.page.lastPayment')}</p>
                   <p className='font-medium'>{fmtDate(sub.lastPaymentAt)}</p>
                 </div>
               </div>
               {sub.nextPlanTier && sub.status === 'authorized' && (
                 <p className='rounded-lg border px-3 py-2 text-xs text-muted-foreground'>
-                  Con tu próximo pago cambias a {PLAN_NAMES[sub.nextPlanTier]}
-                  {sub.nextPlanTier === 'business' ? ` (${sub.nextSeats} asientos)` : ''}. Hasta
-                  entonces conservas tu plan actual.
+                  {t('billing.page.nextPlanChange', {
+                    plan:
+                      PLAN_NAMES[sub.nextPlanTier] +
+                      (sub.nextPlanTier === 'business' ? ` (${seatCount(sub.nextSeats)})` : ''),
+                  })}
                 </p>
               )}
               <div className='flex flex-wrap gap-2'>
                 <Button asChild variant='outline' size='sm'>
-                  <Link href='/pricing'>Cambiar de plan</Link>
+                  <Link href='/pricing'>{t('billing.page.changePlan')}</Link>
                 </Button>
                 {(sub.status === 'authorized' || sub.status === 'paused') && (
                   <Button
@@ -232,27 +250,23 @@ export default function BillingPage() {
                     className='text-destructive'
                     disabled={busy !== null}
                     onClick={() => {
-                      if (
-                        window.confirm(
-                          '¿Cancelar tu suscripción? Conservas tu plan hasta el final del periodo que ya pagaste.'
-                        )
-                      ) {
+                      if (window.confirm(t('billing.page.cancelConfirm'))) {
                         call(
                           'cancel',
                           '/api/v1/billing/cancel',
                           { method: 'POST' },
-                          'Suscripción cancelada'
+                          t('billing.page.cancelled')
                         )
                       }
                     }}
                   >
                     {busy === 'cancel' && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
-                    Cancelar suscripción
+                    {t('billing.page.cancelSubscription')}
                   </Button>
                 )}
                 {sub.status === 'cancelled' && (
                   <Button asChild size='sm'>
-                    <Link href='/pricing'>Volver a suscribirme</Link>
+                    <Link href='/pricing'>{t('billing.page.resubscribe')}</Link>
                   </Button>
                 )}
               </div>
@@ -260,12 +274,10 @@ export default function BillingPage() {
           ) : (
             <div className='flex flex-wrap items-center justify-between gap-3'>
               <p className='text-muted-foreground'>
-                {team && !isOwner
-                  ? 'Tu acceso Business lo paga tu equipo.'
-                  : 'No tienes una suscripción de pago.'}
+                {team && !isOwner ? t('billing.page.paidByTeam') : t('billing.page.noSubscription')}
               </p>
               <Button asChild size='sm'>
-                <Link href='/pricing'>Ver planes</Link>
+                <Link href='/pricing'>{t('billing.page.viewPlans')}</Link>
               </Button>
             </div>
           )}
@@ -275,19 +287,21 @@ export default function BillingPage() {
       {team && (
         <Card>
           <CardHeader>
-            <div className='flex items-center justify-between gap-2'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
               <CardTitle className='text-lg flex items-center gap-2'>
                 <Users className='h-5 w-5' />
-                Equipo
+                {t('billing.page.team')}
               </CardTitle>
               <Badge variant={team.active ? 'secondary' : 'destructive'}>
-                {team.active ? 'Business activo' : 'Business inactivo'}
+                {team.active
+                  ? t('billing.page.businessActive')
+                  : t('billing.page.businessInactive')}
               </Badge>
             </div>
             <CardDescription>
               {isOwner
-                ? `${seatsUsed} de ${team.seats} asientos en uso (personas e invitaciones pendientes).`
-                : 'Eres parte de un equipo Business: tienes todas sus funciones.'}
+                ? t('billing.page.seatsUsed', { used: seatsUsed, total: team.seats })
+                : t('billing.page.teamMember')}
             </CardDescription>
           </CardHeader>
           <CardContent className='space-y-5 text-sm'>
@@ -296,29 +310,32 @@ export default function BillingPage() {
                 <li key={m.userId} className='flex items-center justify-between gap-2 px-3 py-2'>
                   <div className='min-w-0'>
                     <p className='font-medium truncate'>
-                      {m.name || m.email || 'Miembro'}
-                      {m.userId === user.uid ? ' (tú)' : ''}
+                      {m.name || m.email || t('billing.page.member')}
+                      {m.userId === user.uid ? t('billing.page.you') : ''}
                     </p>
                     {m.email && m.name && (
                       <p className='text-xs text-muted-foreground truncate'>{m.email}</p>
                     )}
                   </div>
                   <div className='flex items-center gap-2 shrink-0'>
-                    {m.role === 'owner' && <Badge variant='outline'>Dueño</Badge>}
+                    {m.role === 'owner' && (
+                      <Badge variant='outline'>{t('billing.page.owner')}</Badge>
+                    )}
                     {isOwner && m.role !== 'owner' && (
                       <Button
                         size='icon'
                         variant='ghost'
                         className='h-8 w-8'
-                        title='Quitar del equipo'
+                        title={t('billing.page.removeMember')}
+                        aria-label={t('billing.page.removeMember')}
                         disabled={busy !== null}
                         onClick={() => {
-                          if (window.confirm('¿Quitar a esta persona del equipo?')) {
+                          if (window.confirm(t('billing.page.removeMemberConfirm'))) {
                             call(
                               `rm-${m.userId}`,
                               `/api/v1/team/members/${encodeURIComponent(m.userId)}`,
                               { method: 'DELETE' },
-                              'Miembro eliminado'
+                              t('billing.page.memberRemoved')
                             )
                           }
                         }}
@@ -334,20 +351,17 @@ export default function BillingPage() {
             {isOwner && (
               <>
                 <div className='space-y-2'>
-                  <p className='font-medium'>Invitar a alguien</p>
-                  <p className='text-xs text-muted-foreground'>
-                    Crea un link de invitación de un solo uso y envíaselo. Ocupa un asiento hasta
-                    que se use o lo elimines.
-                  </p>
-                  <div className='flex gap-2'>
+                  <p className='font-medium'>{t('billing.page.inviteTitle')}</p>
+                  <p className='text-xs text-muted-foreground'>{t('billing.page.inviteHelp')}</p>
+                  <div className='flex flex-col gap-2 sm:flex-row'>
                     <Input
                       value={inviteLabel}
                       onChange={e => setInviteLabel(e.target.value)}
-                      placeholder='Para quién (opcional), ej: Laura – ventas'
+                      placeholder={t('billing.page.invitePlaceholder')}
                       maxLength={80}
                     />
                     <Button
-                      className='gap-1.5 shrink-0'
+                      className='gap-1.5 shrink-0 w-full sm:w-auto'
                       disabled={busy !== null || !team.active || seatsUsed >= team.seats}
                       onClick={async () => {
                         const body = await call('invite', '/api/v1/team/invites', {
@@ -366,24 +380,20 @@ export default function BillingPage() {
                       ) : (
                         <Link2 className='h-4 w-4' />
                       )}
-                      <span>Crear link</span>
+                      <span>{t('billing.page.createLink')}</span>
                     </Button>
                   </div>
                   {seatsUsed >= team.seats && (
-                    <p className='text-xs text-amber-600'>
-                      No quedan asientos libres. Agrega asientos abajo.
-                    </p>
+                    <p className='text-xs text-amber-600'>{t('billing.page.noFreeSeats')}</p>
                   )}
                   {lastInviteUrl && (
-                    <p className='text-xs text-emerald-600'>
-                      Link copiado. Envíalo por WhatsApp o correo.
-                    </p>
+                    <p className='text-xs text-emerald-600'>{t('billing.page.linkCopied')}</p>
                   )}
                 </div>
 
                 {team.invites && team.invites.length > 0 && (
                   <div className='space-y-2'>
-                    <p className='font-medium'>Invitaciones pendientes</p>
+                    <p className='font-medium'>{t('billing.page.pendingInvites')}</p>
                     <ul className='divide-y rounded-lg border'>
                       {team.invites.map(inv => {
                         const url = `${origin}/team/join?token=${encodeURIComponent(inv.token)}`
@@ -393,9 +403,9 @@ export default function BillingPage() {
                             className='flex items-center justify-between gap-2 px-3 py-2'
                           >
                             <div className='min-w-0'>
-                              <p className='truncate'>{inv.label || 'Invitación'}</p>
+                              <p className='truncate'>{inv.label || t('billing.page.invite')}</p>
                               <p className='text-xs text-muted-foreground'>
-                                Vence el {fmtDate(inv.expiresAt)}
+                                {t('billing.page.expires', { date: fmtDate(inv.expiresAt) })}
                               </p>
                             </div>
                             <div className='flex gap-1 shrink-0'>
@@ -403,7 +413,8 @@ export default function BillingPage() {
                                 size='icon'
                                 variant='ghost'
                                 className='h-8 w-8'
-                                title='Copiar link'
+                                title={t('billing.page.copyLink')}
+                                aria-label={t('billing.page.copyLink')}
                                 onClick={() => copy(url, inv.id)}
                               >
                                 {copied === inv.id ? (
@@ -416,7 +427,8 @@ export default function BillingPage() {
                                 size='icon'
                                 variant='ghost'
                                 className='h-8 w-8'
-                                title='Eliminar invitación'
+                                title={t('billing.page.deleteInvite')}
+                                aria-label={t('billing.page.deleteInvite')}
                                 disabled={busy !== null}
                                 onClick={() =>
                                   call(`inv-${inv.id}`, `/api/v1/team/invites/${inv.id}`, {
@@ -436,7 +448,7 @@ export default function BillingPage() {
 
                 {sub?.planTier === 'business' && sub.status === 'authorized' && (
                   <div className='space-y-2'>
-                    <p className='font-medium'>Asientos</p>
+                    <p className='font-medium'>{t('billing.page.seats')}</p>
                     <div className='flex items-center gap-2'>
                       <Input
                         type='number'
@@ -467,19 +479,16 @@ export default function BillingPage() {
                               method: 'POST',
                               body: JSON.stringify({ plan: 'business', seats: seatDraft }),
                             },
-                            'Cambio programado para tu próximo pago'
+                            t('billing.page.seatsScheduled')
                           )
                           if (body) setSeatDraft(null)
                         }}
                       >
                         {busy === 'seats' && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
-                        Actualizar
+                        {t('billing.page.update')}
                       </Button>
                     </div>
-                    <p className='text-xs text-muted-foreground'>
-                      Para agregar asientos pagas el nuevo valor ahora. Si quitas, el cambio aplica
-                      con tu próximo pago.
-                    </p>
+                    <p className='text-xs text-muted-foreground'>{t('billing.page.seatsHelp')}</p>
                   </div>
                 )}
               </>
@@ -492,13 +501,18 @@ export default function BillingPage() {
                 className='text-destructive gap-1.5'
                 disabled={busy !== null}
                 onClick={() => {
-                  if (window.confirm('¿Eliminar el equipo? Se quitará a todas las personas.')) {
-                    call('leave', '/api/v1/team/leave', { method: 'POST' }, 'Equipo eliminado')
+                  if (window.confirm(t('billing.page.deleteTeamConfirm'))) {
+                    call(
+                      'leave',
+                      '/api/v1/team/leave',
+                      { method: 'POST' },
+                      t('billing.page.teamDeleted')
+                    )
                   }
                 }}
               >
                 <Trash2 className='h-4 w-4' />
-                Eliminar equipo
+                {t('billing.page.deleteTeam')}
               </Button>
             )}
 
@@ -509,13 +523,18 @@ export default function BillingPage() {
                 className='text-destructive gap-1.5'
                 disabled={busy !== null}
                 onClick={() => {
-                  if (window.confirm('¿Salir del equipo? Perderás el acceso Business.')) {
-                    call('leave', '/api/v1/team/leave', { method: 'POST' }, 'Saliste del equipo')
+                  if (window.confirm(t('billing.page.leaveTeamConfirm'))) {
+                    call(
+                      'leave',
+                      '/api/v1/team/leave',
+                      { method: 'POST' },
+                      t('billing.page.leftTeam')
+                    )
                   }
                 }}
               >
                 <LogOut className='h-4 w-4' />
-                Salir del equipo
+                {t('billing.page.leaveTeam')}
               </Button>
             )}
           </CardContent>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { getServerT } from '@/lib/i18n/server'
 import { getSupabaseAdminClient, getSupabaseServerClient } from '@/lib/supabase/server'
 import {
   checkRateLimit,
@@ -9,11 +10,12 @@ import {
 } from '@/lib/utils/apiRateLimit'
 
 export async function POST(request: NextRequest) {
+  const t = getServerT()
   try {
     const rl = await checkRateLimit(RATE_LIMITS.waitlistIp, getClientIp(request))
     if (!rl.allowed) {
       return NextResponse.json(
-        { error: 'Too many requests' },
+        { error: t('waitlist.api.tooManyRequests') },
         { status: 429, headers: rateLimitHeaders(rl) }
       )
     }
@@ -32,12 +34,12 @@ export async function POST(request: NextRequest) {
     const email = body.email?.trim().toLowerCase().slice(0, 254)
 
     if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: 'Valid name and email are required' }, { status: 400 })
+      return NextResponse.json({ error: t('waitlist.api.invalidInput') }, { status: 400 })
     }
 
     const supabase = getSupabaseAdminClient() ?? (await getSupabaseServerClient())
     if (!supabase) {
-      return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 })
+      return NextResponse.json({ error: t('waitlist.api.unavailable') }, { status: 503 })
     }
 
     const { data, error } = await supabase
@@ -55,14 +57,15 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      // eslint-disable-next-line no-console
+      console.error('[movbe] waitlist insert failed:', error.message)
+      return NextResponse.json({ error: t('waitlist.api.failed') }, { status: 500 })
     }
 
     return NextResponse.json({ id: data.id })
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to join waitlist' },
-      { status: 500 }
-    )
+    // eslint-disable-next-line no-console
+    console.error('[movbe] waitlist request failed:', err)
+    return NextResponse.json({ error: t('waitlist.api.failed') }, { status: 500 })
   }
 }

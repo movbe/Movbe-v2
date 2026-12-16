@@ -1,1 +1,126 @@
-{}
+{
+  "legal": {
+    "common": {
+      "back": "Volver",
+      "lastUpdated": "Última actualización: {{date}}",
+      "copyright": "© {{year}} Movbe. Todos los derechos reservados.",
+      "controller": "Responsable del tratamiento:",
+      "contactEmail": "Correo electrónico de contacto:"
+    },
+    "terms": {
+      "title": "Términos y Condiciones",
+      "s1": {
+        "title": "1. Aceptación de los Términos",
+        "p1": "Al acceder y utilizar Movbe, usted acepta estar sujeto a estos Términos y Condiciones de uso. Si no está de acuerdo con alguna parte de estos términos, no debe utilizar nuestro servicio."
+      },
+      "s2": {
+        "title": "2. Descripción del Servicio",
+        "p1": "Movbe es una plataforma de compartición de videos que permite a los usuarios cargar, ver, compartir y comentar contenido de video. Nos reservamos el derecho de modificar o discontinuar el servicio en cualquier momento."
+      },
+      "s3": {
+        "title": "3. Registro de Cuenta",
+        "intro": "Para utilizar ciertas funciones del servicio, debe registrar una cuenta. Al registrarse, usted se compromete a:",
+        "items": {
+          "i1": "Proporcionar información precisa y completa",
+          "i2": "Mantener la seguridad de su contraseña",
+          "i3": "Actualizar su información cuando sea necesario",
+          "i4": "Ser responsable de toda actividad en su cuenta"
+        }
+      },
+      "s4": {
+        "title": "4. Contenido del Usuario",
+        "intro": "Al cargar contenido a Movbe, usted declara que:",
+        "items": {
+          "i1": "Es el propietario del contenido o tiene los derechos necesarios",
+          "i2": "El contenido no infringe derechos de terceros",
+          "i3": "El contenido cumple con nuestras políticas comunitarias",
+          "i4": "No contiene material ilegal, difamatorio o dañino"
+        }
+      },
+      "s5": {
+        "title": "5. Conducta Prohibida",
+        "intro": "Los usuarios no pueden:",
+        "items": {
+          "i1": "Cargar contenido que viole derechos de autor",
+          "i2": "Acosar, intimidar o amenazar a otros usuarios",
+          "i3": "Usar el servicio para actividades ilegales",
+          "i4": "Intentar acceder a cuentas de otros usuarios",
+          "i5": "Distribuir virus o código malicioso"
+        }
+      },
+      "s6": {
+        "title": "6. Privacidad",
+        "p1": "Su privacidad es importante para nosotros. Recopilamos y utilizamos su información personal de acuerdo con nuestra Política de Privacidad, que forma parte integral de estos términos."
+      },
+      "s7": {
+        "title": "7. Propiedad Intelectual",
+        "p1": "Movbe y su contenido original, características y funcionalidad son propiedad de Movbe y están protegidos por derechos de autor, marcas comerciales y otras leyes de propiedad intelectual."
+      },
+      "s8": {
+        "title": "8. Limitación de Responsabilidad",
+        "p1": "Movbe no será responsable por daños indirectos, incidentales, especiales o consecuentes que resulten del uso o la imposibilidad de usar el servicio, incluso si hemos sido advertidos de la posibilidad de tales daños."
+      },
+      "s9": {
+        "title": "9. Modificaciones",
+        "p1": "Nos reservamos el derecho de modificar estos términos en cualquier momento. Las modificaciones serán efectivas inmediatamente después de su publicación. Su uso continuado del servicio constituye su aceptación de los términos modificados."
+      },
+      "s10": {
+        "title": "10. Contacto",
+        "p1": "Si tiene preguntas sobre estos Términos y Condiciones, puede contactarnos en:",
+        "email": "Email:",
+        "phone": "Teléfono:"
+      },
+      "privacySection": {
+        "title": "Política de Privacidad y Tratamiento de Datos Personales (Privacy Policy)",
+        "consentTitle": "Aceptaciones y Consentimientos en formularios",
+        "noticeLabel": "Aceptación del aviso de privacidad:",
+        "noticeRequired": "(Casilla obligatoria)",
+        "marketingLabel": "Consentimiento para recibir correos promocionales:",
+        "marketingOptional": "(Casilla opcional, sin marcar por defecto)",
+        "privacyContact": "Contacto para consultas sobre privacidad:"
+      }
+    },
+    "privacy": {
+      "title": "Aviso de Privacidad y Tratamiento de Datos Personales",
+      "collect": {
+        "title": "¿Qué información recopilamos?",
+        "body": "Recopilamos tu nombre, dirección de correo electrónico y las respuestas que proporciones al completar este formulario."
+      },
+      "use": {
+        "title": "¿Para qué utilizamos tus datos?",
+        "intro": "Utilizaremos tus datos personales para:",
+        "items": {
+          "i1": "Gestionar tu inscripción en la lista de espera de Rompehielo.",
+          "i2": "Contactarte sobre la versión Beta, su disponibilidad y el acceso anticipado.",
+          "i3": "Enviarte novedades, actualizaciones y comunicaciones promocionales si has dado tu consentimiento para recibirlas.",
+          "i4": "Analizar las respuestas para comprender las necesidades de los usuarios y mejorar Rompehielo."
+        }
+      },
+      "protect": {
+        "title": "¿Cómo protegemos tu información?",
+        "body": "Movbe adoptará medidas razonables para proteger tus datos personales frente al acceso, uso, divulgación o pérdida no autorizados. El acceso a esta información estará limitado a las personas y proveedores que necesiten utilizarla para las finalidades descritas."
+      },
+      "sharing": {
+        "title": "¿Compartiremos tus datos personales?",
+        "body": "Movbe no venderá tus datos personales. Podremos utilizar proveedores tecnológicos para gestionar el formulario, almacenar información o enviar correos electrónicos, de acuerdo con las condiciones y garantías de privacidad aplicables."
+      },
+      "retention": {
+        "title": "¿Durante cuánto tiempo conservaremos tus datos?",
+        "body": "Conservaremos tus datos durante el tiempo necesario para gestionar la lista de espera y cumplir las finalidades descritas, salvo que la legislación aplicable exija o permita un período diferente."
+      },
+      "rights": {
+        "title": "¿Cuáles son tus derechos?",
+        "body": "Puedes solicitar información sobre el tratamiento de tus datos personales, pedir su actualización o eliminación cuando corresponda, retirar tu consentimiento y ejercer los demás derechos que te reconozca la legislación aplicable.",
+        "request": "Para realizar una solicitud relacionada con tus datos personales, escribe a:"
+      },
+      "consent": {
+        "title": "Términos de Consentimiento en Formularios",
+        "noticeLabel": "Aceptación del aviso de privacidad (Obligatoria):",
+        "noticeQuote": "He leído el aviso de privacidad y entiendo cómo Movbe utilizará mis datos personales para gestionar mi inscripción en la lista de espera de Rompehielo y atender mi solicitud.",
+        "marketingLabel": "Consentimiento para recibir correos promocionales (Opcional):",
+        "marketingQuote": "Autorizo expresamente a Movbe a utilizar mi correo electrónico para enviarme novedades, actualizaciones, invitaciones a probar nuevas funciones y comunicaciones comerciales o promocionales relacionadas con Rompehielo. Entiendo que puedo retirar mi consentimiento en cualquier momento escribiendo a movbe58@gmail.com o utilizando el enlace para cancelar la suscripción incluido en los correos electrónicos, cuando corresponda."
+      },
+      "waitlistLink": "Ir al formulario de lista de espera"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -24,6 +25,7 @@ import { useAppSelector } from '@/lib/store/hooks'
 import TwoFactorVerification from '@/components/TwoFactorVerification'
 
 export default function LoginPage() {
+  const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -52,12 +54,10 @@ export default function LoginPage() {
   useEffect(() => {
     const errorParam = searchParams?.get('error')
     if (errorParam === 'underage') {
-      setError(
-        'No puedes acceder a esta plataforma. Debes ser mayor de 18 años para usar nuestros servicios.'
-      )
+      setError(t('auth.underageMessage'))
       trackAppError('underage_access_attempt', 'login_page')
     }
-  }, [searchParams, trackAppError])
+  }, [searchParams, trackAppError, t])
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -136,14 +136,15 @@ export default function LoginPage() {
             size='icon'
             className='absolute top-4 left-4 z-10'
             onClick={() => router.back()}
+            aria-label={t('common.back')}
           >
             <ArrowLeft className='h-6 w-6' />
           </Button>
 
           <CardHeader className='space-y-1 px-4 sm:px-6'>
-            <CardTitle className='text-xl sm:text-2xl text-center'>Iniciar sesión</CardTitle>
+            <CardTitle className='text-xl sm:text-2xl text-center'>{t('auth.login')}</CardTitle>
             <CardDescription className='text-center text-sm sm:text-base'>
-              Ingresa tus credenciales para acceder
+              {t('auth.loginDescription')}
             </CardDescription>
           </CardHeader>
           <form onSubmit={onSubmit}>
@@ -154,18 +155,18 @@ export default function LoginPage() {
                 </Alert>
               )}
               <div className='space-y-2'>
-                <Label htmlFor='email'>Correo electrónico</Label>
+                <Label htmlFor='email'>{t('auth.email')}</Label>
                 <Input
                   id='email'
                   name='email'
                   type='email'
-                  placeholder='ejemplo@correo.com'
+                  placeholder={t('auth.emailPlaceholder')}
                   required
                   disabled={isLoading}
                 />
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='password'>Contraseña</Label>
+                <Label htmlFor='password'>{t('auth.password')}</Label>
                 <div className='relative'>
                   <Input
                     id='password'
@@ -180,6 +181,9 @@ export default function LoginPage() {
                     size='icon'
                     className='absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent'
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? t('authPages.hidePassword') : t('authPages.showPassword')
+                    }
                   >
                     {showPassword ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
                   </Button>
@@ -187,19 +191,21 @@ export default function LoginPage() {
               </div>
               <div className='flex items-center justify-end'>
                 <Link href='/auth/recovery' className='text-sm text-primary hover:underline'>
-                  ¿Olvidaste tu contraseña?
+                  {t('auth.forgotPassword')}
                 </Link>
               </div>
               <div className='space-y-4'>
                 <Button className='w-full' disabled={isLoading}>
-                  {isLoading ? 'Iniciando sesión...' : 'Iniciar sesión'}
+                  {isLoading ? t('auth.loggingIn') : t('auth.login')}
                 </Button>
                 <div className='relative'>
                   <div className='absolute inset-0 flex items-center'>
                     <div className='w-full border-t'></div>
                   </div>
                   <div className='relative flex justify-center text-xs uppercase'>
-                    <span className='bg-background px-2 text-muted-foreground'>O continúa con</span>
+                    <span className='bg-background px-2 text-muted-foreground'>
+                      {t('auth.orContinueWith')}
+                    </span>
                   </div>
                 </div>
                 <Button
@@ -227,16 +233,16 @@ export default function LoginPage() {
                       d='M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z'
                     />
                   </svg>
-                  Continuar con Google
+                  {t('auth.continueWithGoogle')}
                 </Button>
               </div>
             </CardContent>
           </form>
           <CardFooter className='flex flex-col items-center px-4 sm:px-6'>
             <p className='text-xs sm:text-sm text-muted-foreground text-center'>
-              ¿No tienes una cuenta?{' '}
+              {t('authPages.login.noAccount')}{' '}
               <Link href='/auth/register' className='text-primary hover:underline'>
-                Regístrate
+                {t('authPages.login.signUp')}
               </Link>
             </p>
           </CardFooter>

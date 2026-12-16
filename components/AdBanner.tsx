@@ -49,10 +49,10 @@ export function AdBanner({
   const { t } = useTranslation()
 
   // Use translations with fallback to props or default values
-  const adTitle = title || t('ads.defaultTitle', 'Publicidad Patrocinada')
+  const adTitle = title || t('ads.defaultTitle')
   const adDescription = description || t('ads.defaultDescription')
   const adCtaText = ctaText || t('ads.defaultCta')
-  const adSponsor = sponsor || t('ads.sponsor', 'Patrocinado')
+  const adSponsor = sponsor || t('ads.sponsor')
 
   const handleClose = () => {
     setIsVisible(false)
@@ -136,7 +136,7 @@ export function AdBanner({
                     setIsVideoPlaying(true)
                   }}
                   className='absolute inset-0 text-white hover:bg-white/20'
-                  aria-label='Reproducir video publicitario'
+                  aria-label={t('adBanner.playVideo')}
                 >
                   <Play className='h-12 w-12' />
                 </Button>
@@ -215,7 +215,7 @@ export function AdBanner({
 // Componente para marca de agua interactiva
 export function WatermarkAd({
   logoUrl = '/placeholder.svg?text=Logo',
-  brandName = 'Marca',
+  brandName,
   onClick,
   className = '',
 }: {
@@ -224,6 +224,8 @@ export function WatermarkAd({
   onClick?: () => void
   className?: string
 }) {
+  const { t } = useTranslation()
+  const brand = brandName || t('adBanner.defaultBrand')
   return (
     <div
       className={`
@@ -237,11 +239,11 @@ export function WatermarkAd({
       onClick={onClick}
       role='button'
       tabIndex={0}
-      aria-label={`Publicidad de ${brandName}`}
+      aria-label={t('adBanner.adFrom', { brand })}
     >
       <div className='flex items-center gap-2 px-2'>
-        <Image src={logoUrl} alt={brandName} width={24} height={24} className='rounded-full' />
-        <span className='text-xs font-medium'>{brandName}</span>
+        <Image src={logoUrl} alt={brand} width={24} height={24} className='rounded-full' />
+        <span className='text-xs font-medium'>{brand}</span>
       </div>
     </div>
   )
@@ -270,10 +272,9 @@ export function FullPageAd({
   const { t } = useTranslation()
 
   // Use translations with fallback to props or default values
-  const adTitle = title || t('ads.defaultTitle', 'Publicidad Especial')
-  const adDescription =
-    description || t('ads.defaultDescription', 'Oferta limitada por tiempo limitado')
-  const adCtaText = ctaText || t('ads.defaultCta', 'Aprovechar Oferta')
+  const adTitle = title || t('ads.defaultTitle')
+  const adDescription = description || t('ads.defaultDescription')
+  const adCtaText = ctaText || t('ads.defaultCta')
 
   // Auto-close después del tiempo especificado
   useState(() => {

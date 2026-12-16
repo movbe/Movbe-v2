@@ -1,5 +1,7 @@
 import Head from 'next/head'
 
+import { currentLocale, translate } from '@/lib/i18n'
+
 interface SEOHeadProps {
   title?: string
   description?: string
@@ -16,9 +18,9 @@ interface SEOHeadProps {
 }
 
 export function SEOHead({
-  title = 'MOVBE - Plataforma de Videos para Creadores',
-  description = 'MOVBE es la plataforma definitiva para creadores de contenido. Publica videos sin restricciones, conecta con tu audiencia y monetiza tu contenido.',
-  keywords = ['videos', 'streaming', 'creadores', 'contenido', 'entertainment', 'MOVBE'],
+  title = translate('meta.title'),
+  description = translate('meta.description'),
+  keywords = translate('seo.keywords').split(', '),
   image = '/og-image.jpg',
   url = 'https://movbe.com',
   type = 'website',
@@ -26,7 +28,7 @@ export function SEOHead({
   modifiedTime,
   author = 'MOVBE',
   siteName = 'MOVBE',
-  locale = 'es_CO',
+  locale = currentLocale() === 'en' ? 'en_US' : 'es_CO',
   noIndex = false,
 }: SEOHeadProps) {
   const fullTitle = title.includes('MOVBE') ? title : `${title} | MOVBE`
@@ -39,7 +41,7 @@ export function SEOHead({
       <meta name='description' content={description} />
       <meta name='keywords' content={keywordsString} />
       <meta name='author' content={author} />
-      <meta name='language' content='es' />
+      <meta name='language' content={currentLocale()} />
       <meta name='robots' content={noIndex ? 'noindex, nofollow' : 'index, follow'} />
       <meta name='viewport' content='width=device-width, initial-scale=1.0' />
 
@@ -235,7 +237,7 @@ export function ProfileSEOHead({
   return (
     <>
       <SEOHead
-        title={`${creatorName} - Creador en MOVBE`}
+        title={translate('seo.creatorTitle', { name: creatorName })}
         description={creatorBio}
         image={profileImage}
         type='website'

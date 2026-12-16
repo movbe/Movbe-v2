@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import TwoFactorVerification from '@/components/TwoFactorVerification'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -17,6 +18,7 @@ import { Validator } from '@/lib/utils/validation'
 
 /** Opened from the password recovery email, which signs the user in with a one-time link. */
 export default function ResetPasswordPage() {
+  const { t } = useTranslation()
   const { user, needsSecondFactor, loading } = useAppSelector(state => state.auth)
   const { toast } = useToast()
   const router = useRouter()
@@ -35,7 +37,7 @@ export default function ResetPasswordPage() {
     setError('')
     try {
       await setNewPassword(password)
-      toast({ title: 'Contraseña actualizada' })
+      toast({ title: t('authPages.reset.passwordUpdated') })
       router.push('/')
     } catch (err) {
       setError(authErrorMessage(err))
@@ -55,17 +57,17 @@ export default function ResetPasswordPage() {
       ) : (
         <Card className='w-full max-w-md'>
           <CardHeader className='space-y-1'>
-            <CardTitle className='text-2xl text-center'>Nueva contraseña</CardTitle>
+            <CardTitle className='text-2xl text-center'>{t('authPages.reset.title')}</CardTitle>
             <CardDescription className='text-center'>
               {loading || user
-                ? 'Escribe la nueva contraseña de tu cuenta'
-                : 'Este enlace ya venció o no es válido.'}
+                ? t('authPages.reset.description')
+                : t('authPages.reset.linkExpired')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {!loading && !user ? (
               <Button className='w-full' asChild>
-                <Link href='/auth/recovery'>Pedir un enlace nuevo</Link>
+                <Link href='/auth/recovery'>{t('authPages.reset.requestNewLink')}</Link>
               </Button>
             ) : (
               <form onSubmit={submit} className='space-y-4'>
@@ -75,7 +77,7 @@ export default function ResetPasswordPage() {
                   </Alert>
                 )}
                 <div className='space-y-2'>
-                  <Label htmlFor='new-password'>Nueva contraseña</Label>
+                  <Label htmlFor='new-password'>{t('authPages.reset.newPassword')}</Label>
                   <Input
                     id='new-password'
                     type='password'
@@ -87,7 +89,7 @@ export default function ResetPasswordPage() {
                   />
                 </div>
                 <Button className='w-full' disabled={saving || !user || !password}>
-                  {saving ? 'Guardando...' : 'Guardar contraseña'}
+                  {saving ? t('settings.saving') : t('authPages.reset.savePassword')}
                 </Button>
               </form>
             )}

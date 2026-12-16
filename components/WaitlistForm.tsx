@@ -4,6 +4,7 @@ import { CheckCircle2, Film, Info, Share2, Sparkles, Users } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ interface WaitlistFormProps {
 export function WaitlistForm({ defaultTab = 'icebreaker' }: WaitlistFormProps) {
   const searchParams = useSearchParams()
   const [activeTab, setActiveTab] = useState<WaitlistTabType>(defaultTab)
+  const { t } = useTranslation()
 
   // Submitted state
   const [submittedData, setSubmittedData] = useState<{
@@ -50,20 +52,8 @@ export function WaitlistForm({ defaultTab = 'icebreaker' }: WaitlistFormProps) {
   }
 
   if (submittedData) {
-    const typeLabels: Record<WaitlistTabType, { label: string; desc: string }> = {
-      icebreaker: {
-        label: 'Lista de Espera - Rompehielo 🧊',
-        desc: 'Recibirás prioridad por haber comentado Rompehielo y llegado a través de redes sociales.',
-      },
-      customer: {
-        label: 'Alianza Estratégica: Marcas y Anunciantes',
-        desc: 'Tu solicitud de marca ha sido registrada para diseñar la estrategia de tu primera campaña.',
-      },
-      creator: {
-        label: 'Early Adopters - Creadores (Beta LATAM)',
-        desc: 'Has sido registrado para ser de los primeros 100 creadores en Movbe con monetización por vista.',
-      },
-    }
+    const typeLabel = t(`waitlist.success.${submittedData.type}Label`)
+    const typeDesc = t(`waitlist.success.${submittedData.type}Desc`)
 
     return (
       <Card className='w-full max-w-2xl mx-auto border border-primary/20 bg-card/95 shadow-2xl backdrop-blur-sm animate-in fade-in zoom-in-95 duration-300'>
@@ -75,38 +65,45 @@ export function WaitlistForm({ defaultTab = 'icebreaker' }: WaitlistFormProps) {
           <div className='space-y-2'>
             <Badge
               variant='outline'
-              className='bg-primary/5 text-primary border-primary/20 px-3 py-1'
+              className='bg-primary/5 text-primary border-primary/20 px-3 py-1 max-w-full'
             >
-              <Sparkles className='h-3.5 w-3.5 mr-1.5' /> {typeLabels[submittedData.type].label}
+              <Sparkles className='h-3.5 w-3.5 mr-1.5 shrink-0' /> {typeLabel}
             </Badge>
-            <h2 className='text-2xl sm:text-3xl font-bold tracking-tight'>
-              ¡Gracias por registrarte, {submittedData.name}!
+            <h2 className='text-2xl sm:text-3xl font-bold tracking-tight break-words'>
+              {t('waitlist.success.thanks', { name: submittedData.name })}
             </h2>
             <p className='text-muted-foreground max-w-md mx-auto text-sm sm:text-base'>
-              {typeLabels[submittedData.type].desc}
+              {typeDesc}
             </p>
-            <p className='text-xs text-muted-foreground'>
-              Te notificaremos a{' '}
-              <span className='font-semibold text-foreground'>{submittedData.email}</span> cuando la
-              versión Beta esté lista.
+            <p className='text-xs text-muted-foreground break-words'>
+              <Trans
+                i18nKey='waitlist.success.notify'
+                values={{ email: submittedData.email }}
+                components={{ email: <span className='font-semibold text-foreground' /> }}
+              />
             </p>
           </div>
 
           <div className='p-4 rounded-xl bg-muted/40 border border-muted text-xs sm:text-sm text-muted-foreground text-left space-y-2'>
             <div className='flex items-center gap-2 text-foreground font-medium'>
               <Info className='h-4 w-4 text-primary shrink-0' />
-              <span>Resumen de tu registro</span>
+              <span>{t('waitlist.success.summaryTitle')}</span>
             </div>
             <p>
-              &bull; <strong className='text-foreground'>Formulario:</strong>{' '}
-              {typeLabels[submittedData.type].label}
+              &bull;{' '}
+              <strong className='text-foreground'>{t('waitlist.success.summaryForm')}</strong>{' '}
+              {typeLabel}
             </p>
             <p>
-              &bull; <strong className='text-foreground'>Aviso de privacidad:</strong> Aceptado y
-              vigente
+              &bull;{' '}
+              <strong className='text-foreground'>{t('waitlist.success.summaryPrivacy')}</strong>{' '}
+              {t('waitlist.success.summaryPrivacyValue')}
             </p>
             <p>
-              &bull; <strong className='text-foreground'>Contacto de privacidad:</strong>{' '}
+              &bull;{' '}
+              <strong className='text-foreground'>
+                {t('waitlist.success.summaryPrivacyContact')}
+              </strong>{' '}
               <a href='mailto:movbe58@gmail.com' className='text-primary hover:underline'>
                 movbe58@gmail.com
               </a>
@@ -115,10 +112,10 @@ export function WaitlistForm({ defaultTab = 'icebreaker' }: WaitlistFormProps) {
 
           <div className='flex flex-col sm:flex-row gap-3 justify-center pt-2'>
             <Button asChild className='bg-primary hover:bg-primary/90'>
-              <Link href='/'>Explorar Movbe</Link>
+              <Link href='/'>{t('waitlist.success.explore')}</Link>
             </Button>
             <Button variant='outline' onClick={handleReset}>
-              Completar otro formulario
+              {t('waitlist.success.another')}
             </Button>
           </div>
         </CardContent>
@@ -132,18 +129,16 @@ export function WaitlistForm({ defaultTab = 'icebreaker' }: WaitlistFormProps) {
         <div className='flex items-center justify-center sm:justify-start gap-2'>
           <Badge
             variant='outline'
-            className='bg-primary/10 text-primary border-primary/30 px-3 py-1 font-medium'
+            className='bg-primary/10 text-primary border-primary/30 px-3 py-1 font-medium max-w-full'
           >
-            <Sparkles className='h-3.5 w-3.5 mr-1.5' /> Acceso Anticipado &bull; Beta Movbe &bull;
-            Rompehielo
+            <Sparkles className='h-3.5 w-3.5 mr-1.5 shrink-0' /> {t('waitlist.form.badge')}
           </Badge>
         </div>
         <CardTitle className='text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-foreground via-foreground to-foreground/80 bg-clip-text'>
-          Cuestionarios Early Adopters & Lista de Espera
+          {t('waitlist.form.title')}
         </CardTitle>
         <CardDescription className='text-sm sm:text-base leading-relaxed'>
-          Selecciona tu perfil para responder el cuestionario correspondiente y entrar a la lista de
-          espera prioritaria.
+          {t('waitlist.form.description')}
         </CardDescription>
 
         {/* Tabs de Selección entre los 3 formularios */}
@@ -156,26 +151,26 @@ export function WaitlistForm({ defaultTab = 'icebreaker' }: WaitlistFormProps) {
             <TabsList className='grid grid-cols-3 w-full h-auto p-1.5 bg-muted/70 rounded-xl gap-1'>
               <TabsTrigger
                 value='icebreaker'
-                className='flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:bg-background data-[state=active]:text-blue-500 data-[state=active]:shadow-md transition-all'
+                className='flex min-w-0 items-center justify-center gap-1.5 py-2.5 px-2 text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:bg-background data-[state=active]:text-blue-500 data-[state=active]:shadow-md transition-all'
               >
                 <Share2 className='h-4 w-4 shrink-0' />
-                <span className='truncate'>Rompehielo 🧊</span>
+                <span className='truncate'>{t('waitlist.form.tabIcebreaker')}</span>
               </TabsTrigger>
 
               <TabsTrigger
                 value='customer'
-                className='flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:bg-background data-[state=active]:text-emerald-500 data-[state=active]:shadow-md transition-all'
+                className='flex min-w-0 items-center justify-center gap-1.5 py-2.5 px-2 text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:bg-background data-[state=active]:text-emerald-500 data-[state=active]:shadow-md transition-all'
               >
                 <Users className='h-4 w-4 shrink-0' />
-                <span className='truncate'>Marcas & Pauta</span>
+                <span className='truncate'>{t('waitlist.form.tabCustomer')}</span>
               </TabsTrigger>
 
               <TabsTrigger
                 value='creator'
-                className='flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:bg-background data-[state=active]:text-purple-500 data-[state=active]:shadow-md transition-all'
+                className='flex min-w-0 items-center justify-center gap-1.5 py-2.5 px-2 text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:bg-background data-[state=active]:text-purple-500 data-[state=active]:shadow-md transition-all'
               >
                 <Film className='h-4 w-4 shrink-0' />
-                <span className='truncate'>Creadores</span>
+                <span className='truncate'>{t('waitlist.form.tabCreator')}</span>
               </TabsTrigger>
             </TabsList>
 

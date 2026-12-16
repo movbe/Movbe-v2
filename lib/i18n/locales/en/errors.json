@@ -1,1 +1,80 @@
-{}
+{
+  "errors": {
+    "auth": {
+      "invalidCredentials": "Invalid credentials",
+      "userNotFound": "User not found",
+      "emailAlreadyExists": "This email is already registered",
+      "weakPassword": "The password is too weak",
+      "networkError": "Connection error. Please try again",
+      "unauthorized": "You don't have permission to do this"
+    },
+    "user": {
+      "notFound": "User not found",
+      "updateFailed": "Couldn't update the user",
+      "deleteFailed": "Couldn't delete the user",
+      "avatarUploadFailed": "Couldn't upload the avatar"
+    },
+    "video": {
+      "notFound": "Video not found",
+      "uploadFailed": "Couldn't upload the video",
+      "invalidFormat": "Unsupported video format",
+      "fileTooLarge": "The file is too large",
+      "processingError": "Couldn't process the video"
+    },
+    "comments": {
+      "emptyContent": "The comment can't be empty",
+      "createFailed": "Couldn't post the comment",
+      "updateFailed": "Couldn't update the comment",
+      "deleteFailed": "Couldn't delete the comment"
+    },
+    "general": {
+      "networkError": "Connection error",
+      "serverError": "Server error",
+      "validationError": "Validation error",
+      "permissionDenied": "Insufficient permissions",
+      "rateLimitExceeded": "Too many requests. Please try again later"
+    },
+    "forms": {
+      "requiredField": "This field is required",
+      "invalidEmail": "Invalid email",
+      "passwordTooShort": "Password must be at least 6 characters",
+      "passwordsDontMatch": "Passwords don't match",
+      "minLength": "Must be at least {{min}} characters",
+      "maxLength": "Must be at most {{max}} characters",
+      "invalidUrl": "Invalid URL",
+      "submit": "Submit",
+      "submitting": "Submitting...",
+      "selectOption": "Select an option"
+    },
+    "password": {
+      "minLength": "Password must be at least 12 characters",
+      "uppercase": "Password must include at least one uppercase letter",
+      "lowercase": "Password must include at least one lowercase letter",
+      "number": "Password must include at least one number",
+      "symbol": "Password must include at least one symbol (!@#$%^&*(),.?\":{}|<>)",
+      "repeating": "Password can't have the same character 3 or more times in a row",
+      "common": "This password is too common. Please choose a different one"
+    },
+    "session": {
+      "invalid_credentials": "Incorrect email or password.",
+      "email_not_confirmed": "Verify your email before signing in. Check your inbox.",
+      "email_exists": "This email already has an account.",
+      "email_address_invalid": "This email isn't valid.",
+      "weak_password": "The password is too weak.",
+      "same_password": "Your new password must be different from your current one.",
+      "over_email_send_rate_limit": "We've sent too many emails. Please try again later.",
+      "over_request_rate_limit": "Too many attempts. Wait a few minutes.",
+      "user_banned": "This account is disabled.",
+      "signup_disabled": "Sign-ups are turned off for now.",
+      "mfa_verification_failed": "The code is wrong or has expired.",
+      "mfa_challenge_expired": "The code has expired. Enter the new one.",
+      "insufficient_aal": "Complete two-step verification first.",
+      "session_not_found": "Your session has ended. Please sign in again.",
+      "otp_expired": "This link has expired. Request a new one.",
+      "emailHasAccount": "This email already has an account. Sign in or reset your password.",
+      "noAccountEmail": "Couldn't get the email for this account.",
+      "noSecondFactor": "This account doesn't have two-step verification.",
+      "fallback": "We couldn't complete that. Please try again."
+    }
+  }
+}

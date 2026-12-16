@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     async user => {
       const { kind, contentType, size } = await readJson(request)
       if (!isUploadKind(kind) || typeof contentType !== 'string') {
-        throw new ApiError('Archivo no válido.')
+        throw ApiError.of('account.api.invalidFile')
       }
       return NextResponse.json(await createUpload(user.uid, kind, contentType, Number(size)))
     },

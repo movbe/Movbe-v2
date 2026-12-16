@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
+import { requestT } from '@/lib/billing/http'
 import { isMercadoPagoConfigured } from '@/lib/billing/mercadopago'
 import { chargeAmount, getChargeConfig, PAID_PLANS, PLAN_INFO } from '@/lib/billing/plans'
 
@@ -15,14 +16,18 @@ export interface PricingResponse {
     name: string
     usdPerMonth: number
     perSeat: boolean
+    /** Feature texts in the visitor's language */
     highlights: string[]
+    /** Translation keys of `highlights`, so the page can follow a language switch */
+    highlightKeys: string[]
     /** Monthly charge for one unit (one seat for Business) in `currency` */
     chargePerUnit: number
   }>
 }
 
 /** Public: plan list with USD list prices and the amount actually charged. */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const t = requestT(request)
   const config = getChargeConfig()
   const body: PricingResponse = {
     currency: config.currency,
@@ -30,8 +35,13 @@ export async function GET() {
     plans: PAID_PLANS.map(tier => ({
       tier,
       ...PLAN_INFO[tier],
+      highlights: PLAN_INFO[tier].highlights.map(key => t(key)),
+      highlightKeys: PLAN_INFO[tier].highlights,
       chargePerUnit: chargeAmount(tier, 1, config),
     })),
   }
-  return NextResponse.json(body, { headers: { 'cache-control': 'public, max-age=300' } })
+  return NextResponse.json(body, {
+    // The texts depend on the visitor's language
+    headers: { 'cache-control': 'private, max-age=300', vary: 'Cookie, Accept-Language' },
+  })
 }

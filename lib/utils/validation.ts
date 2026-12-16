@@ -1,4 +1,5 @@
 import { ERROR_MESSAGES } from '@/lib/constants/errorMessages'
+import { translate } from '@/lib/i18n'
 
 export interface ValidationRule<T> {
   field: keyof T
@@ -29,7 +30,7 @@ export class Validator {
   static minLength(length: number) {
     return (value: string): string | null => {
       if (value && value.length < length) {
-        return `Debe tener al menos ${length} caracteres`
+        return translate('errors.forms.minLength', { min: length })
       }
       return null
     }
@@ -38,7 +39,7 @@ export class Validator {
   static maxLength(length: number) {
     return (value: string): string | null => {
       if (value && value.length > length) {
-        return `Debe tener máximo ${length} caracteres`
+        return translate('errors.forms.maxLength', { max: length })
       }
       return null
     }
@@ -46,7 +47,7 @@ export class Validator {
 
   static passwordStrength(value: string): string | null {
     if (value.length < 12) {
-      return 'La contraseña debe tener al menos 12 caracteres'
+      return translate('errors.password.minLength')
     }
 
     const hasUpperCase = /[A-Z]/.test(value)
@@ -56,23 +57,23 @@ export class Validator {
     const hasRepeatingChars = /(.)\1{2,}/.test(value)
 
     if (!hasUpperCase) {
-      return 'La contraseña debe incluir al menos una mayúscula'
+      return translate('errors.password.uppercase')
     }
 
     if (!hasLowerCase) {
-      return 'La contraseña debe incluir al menos una minúscula'
+      return translate('errors.password.lowercase')
     }
 
     if (!hasNumbers) {
-      return 'La contraseña debe incluir al menos un número'
+      return translate('errors.password.number')
     }
 
     if (!hasSpecialChar) {
-      return 'La contraseña debe incluir al menos un símbolo (!@#$%^&*(),.?":{}|<>)'
+      return translate('errors.password.symbol')
     }
 
     if (hasRepeatingChars) {
-      return 'La contraseña no puede tener 3 o más caracteres consecutivos iguales'
+      return translate('errors.password.repeating')
     }
 
     // Check against common passwords
@@ -90,7 +91,7 @@ export class Validator {
     ]
 
     if (commonPasswords.includes(value.toLowerCase())) {
-      return 'Esta contraseña es muy común, por favor elige una diferente'
+      return translate('errors.password.common')
     }
 
     return null
@@ -110,7 +111,7 @@ export class Validator {
       new URL(value)
       return null
     } catch {
-      return 'URL inválida'
+      return translate('errors.forms.invalidUrl')
     }
   }
 

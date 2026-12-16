@@ -1,6 +1,6 @@
 'use client'
 
-import { Bell, Camera, Edit, Lock, Save, Shield, Trash2, User, X } from 'lucide-react'
+import { Bell, Camera, Edit, Globe, Lock, Save, Shield, Trash2, User, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,13 +22,17 @@ import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { authErrorMessage, changePassword, usesPassword } from '@/lib/auth/session'
 import { useToast } from '@/lib/hooks/use-toast'
+import { setLocale } from '@/lib/i18n'
+import { LOCALES, type Locale } from '@/lib/i18n/config'
 import { changeAvatar, getMyAccount, updateMyAccount } from '@/lib/services/AccountService'
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks'
 import { setUserProfile } from '@/lib/store/slices/authSlice'
 import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
 
+const LANGUAGE_NAMES: Record<Locale, string> = { es: 'Español', en: 'English' }
+
 export default function SettingsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user, loading: authLoading } = useAppSelector(state => state.auth)
   const dispatch = useAppDispatch()
   const router = useRouter()
@@ -279,8 +283,8 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className='space-y-6'>
                   {/* Avatar y nombre */}
-                  <div className='flex items-start gap-4'>
-                    <div className='relative'>
+                  <div className='flex flex-col gap-4 sm:flex-row sm:items-start'>
+                    <div className='relative self-start'>
                       <Avatar className='h-20 w-20'>
                         <AvatarImage src={user.photoURL || ''} alt={user.displayName || ''} />
                         <AvatarFallback className='text-lg'>
@@ -308,11 +312,12 @@ export default function SettingsPage() {
                       </label>
                     </div>
 
-                    <div className='flex-1 space-y-4'>
+                    <div className='flex-1 min-w-0 space-y-4'>
                       <div className='space-y-2'>
                         <Label htmlFor='displayName'>{t('settings.username')}</Label>
                         <div className='flex gap-2'>
                           <Input
+                            className='min-w-0'
                             id='displayName'
                             value={displayName}
                             onChange={e => handleDisplayNameChange(e.target.value)}
@@ -363,14 +368,18 @@ export default function SettingsPage() {
                 <CardContent className='space-y-6'>
                   {!isGoogleUser && (
                     <>
-                      <div className='flex items-center justify-between'>
+                      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                         <div className='space-y-1'>
                           <Label>{t('settings.changePassword')}</Label>
                           <p className='text-sm text-muted-foreground'>
                             {t('settings.changePasswordDescription')}
                           </p>
                         </div>
-                        <Button variant='outline' onClick={() => setIsPasswordModalOpen(true)}>
+                        <Button
+                          variant='outline'
+                          className='w-full sm:w-auto'
+                          onClick={() => setIsPasswordModalOpen(true)}
+                        >
                           <Lock className='h-4 w-4 mr-2' />
                           {t('common.change')}
                         </Button>
@@ -384,8 +393,8 @@ export default function SettingsPage() {
                     <TwoFactorSetup
                       onComplete={() => {
                         toast({
-                          title: 'Configuración actualizada',
-                          description: 'La configuración de 2FA se ha actualizado correctamente.',
+                          title: t('account.settings.twoFactorUpdated'),
+                          description: t('account.settings.twoFactorUpdatedDescription'),
                         })
                       }}
                     />
@@ -664,6 +673,40 @@ export default function SettingsPage() {
                 </CardContent>
               </Card>
 
+              {/* Idioma */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className='flex items-center gap-2'>
+                    <Globe className='h-5 w-5' />
+                    {t('account.settings.languageTitle')}
+                  </CardTitle>
+                  <CardDescription>{t('account.settings.languageDescription')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div
+                    role='radiogroup'
+                    aria-label={t('language.changeLanguage')}
+                    className='flex flex-wrap gap-2'
+                  >
+                    {LOCALES.map(code => {
+                      const active = i18n.language.startsWith(code)
+                      return (
+                        <Button
+                          key={code}
+                          role='radio'
+                          aria-checked={active}
+                          variant={active ? 'default' : 'outline'}
+                          lang={code}
+                          onClick={() => void setLocale(i18n, code)}
+                        >
+                          {LANGUAGE_NAMES[code]}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Zona de peligro */}
               <Card className='border-destructive/50 bg-destructive/5'>
                 <CardHeader>
@@ -674,7 +717,7 @@ export default function SettingsPage() {
                   <CardDescription>{t('settings.dangerZoneDescription')}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className='flex items-center justify-between p-4 border border-destructive/20 rounded-lg'>
+                  <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 border border-destructive/20 rounded-lg'>
                     <div className='space-y-1'>
                       <Label className='text-destructive'>{t('settings.deleteAccount')}</Label>
                       <p className='text-sm text-muted-foreground'>

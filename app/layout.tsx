@@ -110,8 +110,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = getRequestLocale()
   return (
-    <html lang={locale} suppressHydrationWarning>
+    // translate='no': the site has its own Spanish and English. Browser machine translation
+    // rewrites React's text nodes, and page changes then crash with removeChild/insertBefore errors.
+    <html lang={locale} translate='no' suppressHydrationWarning>
       <head>
+        <meta name='google' content='notranslate' />
         <GoogleAnalytics />
       </head>
       <body className={`${inter.className} antialiased overflow-x-hidden overflow-y-auto`}>

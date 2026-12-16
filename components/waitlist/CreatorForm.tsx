@@ -2,6 +2,7 @@
 
 import { Film, Link as LinkIcon, Mail, Send, User } from 'lucide-react'
 import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,8 +17,24 @@ interface CreatorFormProps {
   onSuccess: (data: { name: string; email: string }) => void
 }
 
+const BASE = 'waitlist.creator'
+
+// Radio values are option keys; answers are saved in Spanish whatever the UI language
+const Q2 = ['comedy', 'fitness', 'sensual', 'gaming']
+const Q3 = ['upTo10k', 'upTo50k', 'upTo200k', 'over200k']
+const Q4 = ['youtube', 'onlyfans', 'flagged', 'fairer']
+const Q5 = ['yes', 'maybe', 'no']
+const Q6 = ['yes', 'no']
+const Q8 = ['yes', 'no']
+
+const OPTION_ROW =
+  'flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
+const OPTION_LABEL = 'text-xs sm:text-sm cursor-pointer flex-1 font-normal'
+
 export function CreatorForm({ onSuccess }: CreatorFormProps) {
   const { toast } = useToast()
+  const { t, i18n } = useTranslation()
+  const tEs = i18n.getFixedT('es')
 
   // Q1
   const [name, setName] = useState('')
@@ -53,13 +70,27 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
   const [privacyError, setPrivacyError] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  /** Spanish text of the chosen option, as stored before the site was bilingual. */
+  const answer = (question: string, value: string) =>
+    value ? tEs(`${BASE}.${question}Options.${value}`) : ''
+
+  const renderOptions = (question: string, keys: string[], idPrefix: string) =>
+    keys.map(key => (
+      <div key={key} className={OPTION_ROW}>
+        <RadioGroupItem value={key} id={`${idPrefix}-${key}`} />
+        <Label htmlFor={`${idPrefix}-${key}`} className={OPTION_LABEL}>
+          {t(`${BASE}.${question}Options.${key}`)}
+        </Label>
+      </div>
+    ))
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!name.trim() || !email.trim()) {
       toast({
-        title: 'Campos requeridos',
-        description: 'Por favor completa tu nombre y correo electrónico.',
+        title: t('waitlist.fields.requiredTitle'),
+        description: t(`${BASE}.requiredFields`),
         variant: 'destructive',
       })
       return
@@ -68,8 +99,8 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
     if (!privacyAccepted) {
       setPrivacyError(true)
       toast({
-        title: 'Aceptación obligatoria',
-        description: 'Debes aceptar el aviso de privacidad para registrarte.',
+        title: t('waitlist.fields.privacyRequiredTitle'),
+        description: t('waitlist.fields.privacyRequired'),
         variant: 'destructive',
       })
       return
@@ -87,26 +118,28 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
         promotionalConsent,
         responses: {
           socialLink,
-          niche: niche === 'otro' ? `Otro: ${nicheOther}` : niche,
-          audienceSize,
+          niche: niche === 'otro' ? `Otro: ${nicheOther}` : answer('q2', niche),
+          audienceSize: answer('q3', audienceSize),
           censorshipHistory:
-            censorshipHistory === 'otro' ? `Otro: ${censorshipOther}` : censorshipHistory,
-          payPerViewWillingness,
-          pitchConsent,
+            censorshipHistory === 'otro'
+              ? `Otro: ${censorshipOther}`
+              : answer('q4', censorshipHistory),
+          payPerViewWillingness: answer('q5', payPerViewWillingness),
+          pitchConsent: answer('q6', pitchConsent),
           biggestProblem,
-          betaContactConsent,
+          betaContactConsent: answer('q8', betaContactConsent),
         },
       })
 
       toast({
-        title: '¡Postulación enviada!',
-        description: 'Te has registrado como Creador Early Adopter en Movbe con éxito.',
+        title: t(`${BASE}.successTitle`),
+        description: t(`${BASE}.successBody`),
       })
       onSuccess({ name, email })
     } catch {
       toast({
-        title: '¡Registro guardado!',
-        description: 'Tu postulación de creador ha sido almacenada correctamente.',
+        title: t('waitlist.fields.savedTitle'),
+        description: t(`${BASE}.savedBody`),
       })
       onSuccess({ name, email })
     } finally {
@@ -119,37 +152,30 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
       {/* Encabezado del Formulario */}
       <div className='p-4 rounded-xl bg-gradient-to-r from-purple-500/10 via-primary/10 to-transparent border border-purple-500/20 space-y-2'>
         <div className='flex items-center gap-2 text-purple-500 font-bold text-xs uppercase tracking-wider'>
-          <Film className='h-4 w-4' />
-          <span>🧊 Cuestionario Early Adopters - Creadores (Movbe)</span>
+          <Film className='h-4 w-4 shrink-0' />
+          <span>{t(`${BASE}.eyebrow`)}</span>
         </div>
-        <h3 className='text-lg sm:text-xl font-bold text-foreground'>
-          Sé de los primeros creadores en Movbe (Beta LATAM)
-        </h3>
+        <h3 className='text-lg sm:text-xl font-bold text-foreground'>{t(`${BASE}.title`)}</h3>
         <p className='text-xs sm:text-sm text-muted-foreground leading-relaxed'>
-          Movbe es la nueva plataforma de video para adultos verificados (no explícita) donde las
-          reglas las pones tú. Gana por vista, sin censura familiar y con anunciantes premium.
-          Estamos buscando a los primeros 100 creadores en LATAM para nuestra Beta. Al registrarte,
-          entras a la lista de espera prioritaria.
+          {t(`${BASE}.intro`)}
         </p>
       </div>
 
       {/* Pregunta 1 */}
       <div className='space-y-4 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          1. ¿Cuál es tu nombre, correo electrónico y link a tu red social principal? *
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q1`)}</Label>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
           <div className='space-y-2'>
             <Label
               htmlFor='creator-q1-name'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <User className='h-3.5 w-3.5 text-primary' /> Nombre:
+              <User className='h-3.5 w-3.5 text-primary' /> {t('waitlist.fields.name')}
             </Label>
             <Input
               id='creator-q1-name'
               type='text'
-              placeholder='Tu nombre completo o artístico'
+              placeholder={t(`${BASE}.namePlaceholder`)}
               value={name}
               onChange={e => setName(e.target.value)}
               required
@@ -163,12 +189,12 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
               htmlFor='creator-q1-email'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <Mail className='h-3.5 w-3.5 text-primary' /> Email:
+              <Mail className='h-3.5 w-3.5 text-primary' /> {t('waitlist.fields.email')}
             </Label>
             <Input
               id='creator-q1-email'
               type='email'
-              placeholder='correo@ejemplo.com'
+              placeholder={t('waitlist.fields.emailPlaceholder')}
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
@@ -183,13 +209,12 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
             htmlFor='creator-q1-social'
             className='text-xs text-muted-foreground flex items-center gap-1'
           >
-            <LinkIcon className='h-3.5 w-3.5 text-purple-500' /> Link a tu Instagram, TikTok o
-            YouTube:
+            <LinkIcon className='h-3.5 w-3.5 shrink-0 text-purple-500' /> {t(`${BASE}.socialLabel`)}
           </Label>
           <Input
             id='creator-q1-social'
             type='text'
-            placeholder='instagram.com/tu_usuario o youtube.com/@canal...'
+            placeholder={t(`${BASE}.socialPlaceholder`)}
             value={socialLink}
             onChange={e => setSocialLink(e.target.value)}
             disabled={isSubmitting}
@@ -200,45 +225,25 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
 
       {/* Pregunta 2 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          2. ¿Cuál es tu nicho principal de contenido para adultos?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q2`)}</Label>
         <RadioGroup value={niche} onValueChange={setNiche} className='space-y-2 pt-1'>
-          {[
-            'Comedia adulta / Stand-up / Podcast',
-            'Fitness / Modelaje / Try-on Hauls',
-            'Sensual / Creador de OnlyFans (no explícito)',
-            'Gaming / Streamer sin filtros',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`niche-${opt}`} />
-              <Label
-                htmlFor={`niche-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q2', Q2, 'niche')}
           <div className='flex items-center space-x-2.5 p-2.5 rounded-lg border border-transparent'>
             <RadioGroupItem value='otro' id='niche-otro' />
             <Label
               htmlFor='niche-otro'
               className='text-xs sm:text-sm cursor-pointer font-normal shrink-0'
             >
-              Otro:
+              {t('waitlist.fields.other')}
             </Label>
             <Input
-              placeholder='Especifica tu nicho...'
+              placeholder={t(`${BASE}.q2OtherPlaceholder`)}
               value={nicheOther}
               onChange={e => {
                 setNicheOther(e.target.value)
                 setNiche('otro')
               }}
-              className='h-8 text-xs flex-1'
+              className='h-8 text-xs flex-1 min-w-0'
             />
           </div>
         </RadioGroup>
@@ -246,77 +251,37 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
 
       {/* Pregunta 3 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          3. ¿Cuál es el tamaño actual de tu audiencia?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q3`)}</Label>
         <RadioGroup value={audienceSize} onValueChange={setAudienceSize} className='space-y-2 pt-1'>
-          {[
-            'De 0 a 10.000 seguidores',
-            'De 10.001 a 50.000 seguidores',
-            'De 50.001 a 200.000 seguidores',
-            'Más de 200.000 seguidores',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`audience-${opt}`} />
-              <Label
-                htmlFor={`audience-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q3', Q3, 'audience')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 4 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          4. ¿Has sufrido de demonetización, shadowban o censura en las plataformas actuales?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q4`)}</Label>
         <RadioGroup
           value={censorshipHistory}
           onValueChange={setCensorshipHistory}
           className='space-y-2 pt-1'
         >
-          {[
-            'Sí, YouTube me quitó la monetización por "lenguaje adulto"',
-            'Sí, en OnlyFans me exigen ser explícito para ganar bien',
-            'Sí, mis videos de fitness/modelaje fueron marcados como "sexuales"',
-            'No, pero busco una alternativa con reglas más justas',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`censor-${opt}`} />
-              <Label
-                htmlFor={`censor-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q4', Q4, 'censor')}
           <div className='flex items-center space-x-2.5 p-2.5 rounded-lg border border-transparent'>
             <RadioGroupItem value='otro' id='censor-otro' />
             <Label
               htmlFor='censor-otro'
               className='text-xs sm:text-sm cursor-pointer font-normal shrink-0'
             >
-              Otro:
+              {t('waitlist.fields.other')}
             </Label>
             <Input
-              placeholder='Describe tu situación...'
+              placeholder={t(`${BASE}.q4OtherPlaceholder`)}
               value={censorshipOther}
               onChange={e => {
                 setCensorshipOther(e.target.value)
                 setCensorshipHistory('otro')
               }}
-              className='h-8 text-xs flex-1'
+              className='h-8 text-xs flex-1 min-w-0'
             />
           </div>
         </RadioGroup>
@@ -324,61 +289,21 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
 
       {/* Pregunta 5 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          5. Si Movbe te ofrece un modelo de pago por vista (sin necesidad de ser explícito y con
-          anunciantes premium), ¿estarías dispuesto a mudar o crear contenido exclusivo aquí?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q5`)}</Label>
         <RadioGroup
           value={payPerViewWillingness}
           onValueChange={setPayPerViewWillingness}
           className='space-y-2 pt-1'
         >
-          {[
-            'Sí, definitivamente',
-            'Tal vez, depende de cuánto se pueda ganar por vista',
-            'No, prefiero mi plataforma actual',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`ppv-${opt}`} />
-              <Label
-                htmlFor={`ppv-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q5', Q5, 'ppv')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 6 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          6. Para nuestro Pitch a inversionistas: ¿Aceptas que usemos tu perfil y tu respuesta (sin
-          datos privados) como &ldquo;Evidencia de Demanda&rdquo; para demostrar que los creadores
-          necesitan esta plataforma?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q6`)}</Label>
         <RadioGroup value={pitchConsent} onValueChange={setPitchConsent} className='space-y-2 pt-1'>
-          {[
-            'Sí, acepto que usen mi perfil público y mi testimonio.',
-            'No, prefiero mantener mi participación en privado.',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`pitch-${opt}`} />
-              <Label
-                htmlFor={`pitch-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q6', Q6, 'pitch')}
         </RadioGroup>
       </div>
 
@@ -388,12 +313,11 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
           htmlFor='creator-biggest-problem'
           className='text-sm sm:text-base font-semibold block'
         >
-          7. ¿Cuál es el mayor problema que tienes hoy con las plataformas donde publicas? (Tu
-          respuesta nos ayuda a construir la solución exacta que necesitas)
+          {t(`${BASE}.q7`)}
         </Label>
         <Textarea
           id='creator-biggest-problem'
-          placeholder='Escribe tu respuesta aquí...'
+          placeholder={t('waitlist.fields.answerPlaceholder')}
           value={biggestProblem}
           onChange={e => setBiggestProblem(e.target.value)}
           disabled={isSubmitting}
@@ -404,32 +328,13 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
 
       {/* Pregunta 8 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          8. ¿Quieres entrar a la lista de espera y aceptas que nos pongamos en contacto contigo
-          cuando la Beta esté lista?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q8`)}</Label>
         <RadioGroup
           value={betaContactConsent}
           onValueChange={setBetaContactConsent}
           className='space-y-2 pt-1'
         >
-          {[
-            'Sí, quiero ser de los primeros Early Adopters y acepto ser contactado.',
-            'No por ahora.',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`contact-${opt}`} />
-              <Label
-                htmlFor={`contact-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q8', Q8, 'contact')}
         </RadioGroup>
       </div>
 
@@ -450,17 +355,17 @@ export function CreatorForm({ onSuccess }: CreatorFormProps) {
       <Button
         type='submit'
         disabled={isSubmitting}
-        className='w-full h-12 text-sm sm:text-base font-semibold bg-gradient-to-r from-purple-600 via-primary to-purple-600 hover:opacity-95 shadow-lg shadow-purple-500/20'
+        className='w-full h-auto min-h-12 py-3 whitespace-normal text-sm sm:text-base font-semibold bg-gradient-to-r from-purple-600 via-primary to-purple-600 hover:opacity-95 shadow-lg shadow-purple-500/20'
       >
         {isSubmitting ? (
           <>
-            <div className='animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2' />
-            Enviando postulación...
+            <div className='animate-spin rounded-full h-4 w-4 shrink-0 border-2 border-white border-t-transparent mr-2' />
+            {t(`${BASE}.submitting`)}
           </>
         ) : (
           <>
-            <Send className='h-4 w-4 mr-2' />
-            Enviar Cuestionario de Creador (Beta LATAM)
+            <Send className='h-4 w-4 shrink-0 mr-2' />
+            {t(`${BASE}.submit`)}
           </>
         )}
       </Button>

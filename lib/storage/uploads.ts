@@ -45,8 +45,7 @@ export function isUploadKind(value: unknown): value is UploadKind {
 }
 
 function requireR2(): void {
-  if (!isR2Configured())
-    throw new ApiError('El almacenamiento de archivos no está configurado.', 503)
+  if (!isR2Configured()) throw ApiError.of('account.api.storageNotConfigured', 503)
 }
 
 const publicBase = () => process.env.R2_PUBLIC_URL!.replace(/\/+$/, '')
@@ -60,9 +59,9 @@ export async function createUpload(
   requireR2()
   const { folder, maxBytes, types } = UPLOAD_KINDS[kind]
   const ext = (types as Record<string, string>)[contentType]
-  if (!ext) throw new ApiError('Formato de archivo no soportado.')
+  if (!ext) throw ApiError.of('account.api.unsupportedFormat')
   if (!Number.isInteger(size) || size <= 0 || size > maxBytes) {
-    throw new ApiError(`El archivo es demasiado grande. Máximo ${maxBytes / MB} MB.`)
+    throw ApiError.of('account.api.fileTooLarge', 400, { max: maxBytes / MB })
   }
   const key = `${folder}/${userId}/${crypto.randomUUID()}.${ext}`
   const uploadUrl = await getSignedUrl(
@@ -92,7 +91,7 @@ export async function assertUploaded(
     !url.startsWith(prefix) ||
     !/^[\w.-]+$/.test(url.slice(prefix.length))
   ) {
-    throw new ApiError('Archivo no válido.')
+    throw ApiError.of('account.api.invalidFile')
   }
   try {
     await getR2Client().send(
@@ -102,7 +101,7 @@ export async function assertUploaded(
       })
     )
   } catch {
-    throw new ApiError('El archivo no terminó de subirse. Intenta de nuevo.')
+    throw ApiError.of('account.api.uploadIncomplete')
   }
   return url
 }

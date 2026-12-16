@@ -2,6 +2,7 @@
 
 import { BookmarkPlus, Mic, RotateCcw, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +18,7 @@ export function AudioRecorder({
   onAudioReady,
   onSaveToLibrary,
 }: AudioRecorderProps) {
+  const { t } = useTranslation()
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
@@ -102,7 +104,7 @@ export function AudioRecorder({
         }
       }, 1000)
     } catch {
-      setError('No se pudo acceder al micrófono. Verifica los permisos del navegador.')
+      setError(t('share.recorder.micError'))
     }
   }
 
@@ -130,8 +132,10 @@ export function AudioRecorder({
     <div className='space-y-3 rounded-xl border border-border bg-muted/30 p-4'>
       <div className='flex items-center justify-between'>
         <div>
-          <p className='text-sm font-medium'>Tu nota de voz</p>
-          <p className='text-xs text-muted-foreground'>Hasta {maxSeconds} segundos</p>
+          <p className='text-sm font-medium'>{t('share.recorder.title')}</p>
+          <p className='text-xs text-muted-foreground'>
+            {t('share.recorder.upTo', { count: maxSeconds })}
+          </p>
         </div>
         <span className='font-mono text-sm tabular-nums' translate='no'>
           0:{String(seconds).padStart(2, '0')} / 0:{String(maxSeconds).padStart(2, '0')}
@@ -148,7 +152,7 @@ export function AudioRecorder({
           {!recording ? (
             <Button key='start' type='button' onClick={startRecording} className='gap-2'>
               <Mic className='h-4 w-4' />
-              <span>Grabar mi voz</span>
+              <span>{t('share.recorder.record')}</span>
             </Button>
           ) : (
             <Button
@@ -159,7 +163,7 @@ export function AudioRecorder({
               className='gap-2'
             >
               <Square className='h-4 w-4' />
-              <span>Detener</span>
+              <span>{t('share.recorder.stop')}</span>
               <span translate='no'>({maxSeconds - seconds}s)</span>
             </Button>
           )}
@@ -168,7 +172,14 @@ export function AudioRecorder({
         <div className='space-y-3'>
           <div className='flex items-center gap-2'>
             <audio src={audioUrl} controls className='h-9 flex-1' />
-            <Button type='button' variant='outline' size='icon' onClick={reset} title='Re-grabar'>
+            <Button
+              type='button'
+              variant='outline'
+              size='icon'
+              onClick={reset}
+              title={t('share.recorder.rerecord')}
+              aria-label={t('share.recorder.rerecord')}
+            >
               <RotateCcw className='h-4 w-4' />
             </Button>
           </div>
@@ -178,7 +189,7 @@ export function AudioRecorder({
               <Input
                 value={templateTitle}
                 onChange={e => setTemplateTitle(e.target.value)}
-                placeholder='Guardar en Voice Library (ej: Intro propiedad)...'
+                placeholder={t('share.recorder.savePlaceholder')}
                 className='h-8 text-xs'
               />
               <Button
@@ -190,7 +201,7 @@ export function AudioRecorder({
                 className='shrink-0 gap-1.5'
               >
                 <BookmarkPlus className='h-3.5 w-3.5' />
-                Guardar
+                {t('common.save')}
               </Button>
             </div>
           )}

@@ -25,9 +25,10 @@ export function PageShell({ children, wide = false }: { children: ReactNode; wid
   )
 }
 
-export function formatMoney(amount: number, currency: string): string {
+/** Formats an amount for the active language ('es' -> es-CO, 'en' -> en-US). */
+export function formatMoney(amount: number, currency: string, language = 'es'): string {
   try {
-    return new Intl.NumberFormat('es-CO', {
+    return new Intl.NumberFormat(language.startsWith('en') ? 'en-US' : 'es-CO', {
       style: 'currency',
       currency,
       maximumFractionDigits: currency === 'COP' ? 0 : 2,

@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 
+import { getServerT } from '@/lib/i18n/server'
 import { getVideo, listPublicVideos } from '@/lib/videos/store'
 
 import WatchPageClient from './WatchPageClient'
@@ -15,22 +16,24 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+  const t = getServerT()
   try {
     const video = await getVideo(id)
 
     if (!video) {
       return {
-        title: 'Video no encontrado | MOVBE',
-        description: 'El video que buscas no existe o ha sido eliminado.',
+        title: `${t('feed.watch.meta.notFoundTitle')} | MOVBE`,
+        description: t('feed.watch.meta.notFoundDescription'),
       }
     }
 
+    const fallbackDescription = t('feed.watch.meta.byUploader', { name: video.uploaderName })
     return {
       title: `${video.title} | MOVBE`,
-      description: video.description || `Video de ${video.uploaderName} en MOVBE`,
+      description: video.description || fallbackDescription,
       openGraph: {
         title: video.title,
-        description: video.description || `Video de ${video.uploaderName} en MOVBE`,
+        description: video.description || fallbackDescription,
         images: video.thumbnailURL ? [video.thumbnailURL] : [],
         type: 'video.other',
         siteName: 'MOVBE',
@@ -38,14 +41,14 @@ export async function generateMetadata({
       twitter: {
         card: 'summary_large_image',
         title: video.title,
-        description: video.description || `Video de ${video.uploaderName} en MOVBE`,
+        description: video.description || fallbackDescription,
         images: video.thumbnailURL ? [video.thumbnailURL] : [],
       },
     }
   } catch {
     return {
-      title: 'Error al cargar video | MOVBE',
-      description: 'Hubo un problema al cargar el video solicitado.',
+      title: `${t('feed.watch.meta.errorTitle')} | MOVBE`,
+      description: t('feed.watch.meta.errorDescription'),
     }
   }
 }

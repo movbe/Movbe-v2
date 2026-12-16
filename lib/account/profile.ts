@@ -23,7 +23,7 @@ export interface MyAccount {
 
 function db() {
   const client = getSupabaseAdminClient()
-  if (!client) throw new ApiError('La base de datos no está configurada.', 503)
+  if (!client) throw ApiError.of('account.api.databaseNotConfigured', 503)
   return client
 }
 
@@ -118,7 +118,7 @@ export async function updateMyAccount(
 
   if (body.displayName !== undefined) {
     const name = text(body.displayName, 80)
-    if (!name) throw new ApiError('Escribe tu nombre.')
+    if (!name) throw ApiError.of('account.api.nameRequired')
     changes.display_name = name
   }
   if (body.notifications && typeof body.notifications === 'object') {
@@ -132,9 +132,9 @@ export async function updateMyAccount(
   }
   if (body.dateOfBirth !== undefined && !current.profile.ageVerified) {
     const age = ageFrom(body.dateOfBirth)
-    if (age === null) throw new ApiError('Fecha de nacimiento no válida.')
-    if (age < 18) throw new ApiError('Debes ser mayor de 18 años para usar esta plataforma.', 403)
-    if (body.acceptTerms !== true) throw new ApiError('Debes aceptar los términos y condiciones.')
+    if (age === null) throw ApiError.of('account.api.invalidBirthDate')
+    if (age < 18) throw ApiError.of('account.api.mustBeAdult', 403)
+    if (body.acceptTerms !== true) throw ApiError.of('account.api.mustAcceptTerms')
     changes.date_of_birth = body.dateOfBirth
     changes.age_verified = true
     changes.terms_accepted_at = new Date().toISOString()

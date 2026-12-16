@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import type { Locale } from '@/lib/i18n/config'
+import { getRequestLocale, getServerT } from '@/lib/i18n/server'
 import { reshareHeadline } from '@/lib/shares/reshareBadge'
 import {
   getReshareCount,
@@ -28,15 +30,19 @@ function toAbsoluteUrl(assetUrl: string | undefined, origin: string): string {
 }
 
 function redirectPage(params: {
+  locale: Locale
+  openingText: string
+  continueText: string
   title: string
   description: string
   canonicalUrl: string
   tapUrl: string
   metaTags: string
 }): string {
-  const { title, description, canonicalUrl, tapUrl, metaTags } = params
+  const { locale, openingText, continueText, title, description, canonicalUrl, tapUrl, metaTags } =
+    params
   return `<!DOCTYPE html>
-<html lang="es">
+<html lang="${locale}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -51,7 +57,7 @@ function redirectPage(params: {
   <meta http-equiv="refresh" content="0;url=${escapeHtml(tapUrl)}" />
 </head>
 <body style="background:#09090b;color:#fafafa;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
-  <p>Abriendo preview con voz... <a href="${escapeHtml(tapUrl)}" style="color:#22d3ee;">Continuar</a></p>
+  <p>${escapeHtml(openingText)} <a href="${escapeHtml(tapUrl)}" style="color:#22d3ee;">${escapeHtml(continueText)}</a></p>
   <script>window.location.replace(${JSON.stringify(tapUrl).replace(/</g, '\\u003c')});</script>
 </body>
 </html>`
@@ -80,9 +86,18 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
   const query = variant ? `?r=${encodeURIComponent(variant.token)}` : ''
   const canonicalUrl = `${origin}/p/${shortId}${query}`
   const tapUrl = `${origin}/v/${shortId}${query}`
+  // Texts follow the visitor's language (cookie / Accept-Language), so caches must vary on them
+  const locale = getRequestLocale()
+  const t = getServerT(locale)
+  const pageText = {
+    locale,
+    openingText: t('share.og.opening'),
+    continueText: t('share.og.continue'),
+  }
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'public, max-age=300',
+    vary: 'Accept-Language, Cookie',
   }
 
   // P9: expired / used-up previews reveal nothing about the content (no title or media)
@@ -90,11 +105,12 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
   if (unavailable) {
     return new NextResponse(
       redirectPage({
-        title: 'Preview no disponible — Movbe',
+        ...pageText,
+        title: `${t('share.viewer.unavailableTitle')} — Movbe`,
         description:
           unavailable === 'expired'
-            ? 'Este preview con voz ya expiró.'
-            : 'Este preview con voz ya fue visto el máximo de veces permitido.',
+            ? t('share.viewer.unavailableExpired')
+            : t('share.viewer.unavailableViewLimit'),
         canonicalUrl,
         tapUrl,
         metaTags: '<meta property="og:type" content="website" />',
@@ -121,18 +137,18 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
   const ogVideo = toAbsoluteUrl(assets.mp4, origin)
   const ogAudio = toAbsoluteUrl(audioUrl || undefined, origin)
 
-  let description = share.description || 'Escucha mi nota de voz antes de abrir el video.'
+  let description = share.description || t('share.viewer.defaultDescription')
   if (variant?.recipientLabel) {
-    description = `Mensaje de voz para ${variant.recipientLabel}. ${description}`
+    description = `${t('share.og.voiceMessageFor', { name: variant.recipientLabel })} ${description}`
   }
   // P10: popular shares get a more prominent card (never gates anything)
   const reshareCount = await getReshareCount(share).catch(() => 0)
-  const headline = reshareHeadline(reshareCount)
+  const headline = reshareHeadline(reshareCount, t)
   if (headline) {
     description = `${headline} · ${description}`
   }
   if (!share.options?.hideBranding) {
-    description = `${description} · Enviado con Movbe`
+    description = `${description} · ${t('share.og.sentWithMovbe')}`
   }
 
   // Non-blocking preview_view tracking. The preview itself is always served (unfurlers
@@ -170,6 +186,7 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
 
   return new NextResponse(
     redirectPage({
+      ...pageText,
       title: `${reshareCount >= 5 ? '🔥 ' : ''}${
         share.options?.hideBranding ? share.title : `${share.title} — Movbe`
       }`,

@@ -1,1 +1,289 @@
-{}
+{
+  "waitlist": {
+    "page": {
+      "badge": "Rompehielo Beta • Movbe",
+      "title": "Inscripción en la Lista de Espera",
+      "intro": "Sé de los primeros en probar la versión Beta de Rompehielo. Asegura tu acceso anticipado, ayuda a dar forma a la plataforma y recibe novedades exclusivas antes que nadie.",
+      "exploreLink": "¿Ya quieres ver contenido? Explorar videos en Movbe →",
+      "loadingForm": "Cargando formulario...",
+      "benefitsTitle": "¿Qué obtienes con la Beta?",
+      "benefit1": "<strong>Acceso preferente:</strong> Entrada temprana para explorar y crear contenido en Rompehielo.",
+      "benefit2": "<strong>Voz en el producto:</strong> Tus comentarios y sugerencias moldearán las funciones clave.",
+      "benefit3": "<strong>Actualizaciones directas:</strong> Avisos directos sobre el calendario de despliegue y nuevas capacidades.",
+      "privacyTitle": "Tu Privacidad Importa",
+      "privacyBody": "Movbe protege tus datos personales y nunca los venderá a terceros. Usamos tus datos únicamente para gestionar tu acceso a Rompehielo y mantenerte informado según tus preferencias.",
+      "privacyQuestions": "¿Tienes dudas? Escríbenos directamente a:",
+      "communityTitle": "Comunidad en Crecimiento",
+      "communityBody": "Diseñado para creadores y espectadores que buscan una experiencia más auténtica y conectada."
+    },
+    "form": {
+      "badge": "Acceso Anticipado • Beta Movbe • Rompehielo",
+      "title": "Cuestionarios Early Adopters & Lista de Espera",
+      "description": "Selecciona tu perfil para responder el cuestionario correspondiente y entrar a la lista de espera prioritaria.",
+      "tabIcebreaker": "Rompehielo 🧊",
+      "tabCustomer": "Marcas & Pauta",
+      "tabCreator": "Creadores"
+    },
+    "success": {
+      "icebreakerLabel": "Lista de Espera - Rompehielo 🧊",
+      "icebreakerDesc": "Recibirás prioridad por haber comentado Rompehielo y llegado a través de redes sociales.",
+      "customerLabel": "Alianza Estratégica: Marcas y Anunciantes",
+      "customerDesc": "Tu solicitud de marca ha sido registrada para diseñar la estrategia de tu primera campaña.",
+      "creatorLabel": "Early Adopters - Creadores (Beta LATAM)",
+      "creatorDesc": "Has sido registrado para ser de los primeros 100 creadores en Movbe con monetización por vista.",
+      "thanks": "¡Gracias por registrarte, {{name}}!",
+      "notify": "Te notificaremos a <email>{{email}}</email> cuando la versión Beta esté lista.",
+      "summaryTitle": "Resumen de tu registro",
+      "summaryForm": "Formulario:",
+      "summaryPrivacy": "Aviso de privacidad:",
+      "summaryPrivacyValue": "Aceptado y vigente",
+      "summaryPrivacyContact": "Contacto de privacidad:",
+      "explore": "Explorar Movbe",
+      "another": "Completar otro formulario"
+    },
+    "fields": {
+      "other": "Otro:",
+      "otherFeminine": "Otra:",
+      "email": "Email:",
+      "emailRequired": "Email: *",
+      "name": "Nombre:",
+      "nameRequired": "Nombre: *",
+      "emailPlaceholder": "correo@ejemplo.com",
+      "answerPlaceholder": "Escribe tu respuesta aquí...",
+      "requiredTitle": "Campos requeridos",
+      "privacyRequiredTitle": "Aceptación obligatoria",
+      "privacyRequired": "Debes aceptar el aviso de privacidad para registrarte.",
+      "savedTitle": "¡Registro guardado!"
+    },
+    "icebreaker": {
+      "eyebrow": "Título del formulario: Lista de Espera - Rompehielo 🧊",
+      "title": "Lista de Espera - Rompehielo 🧊",
+      "intro": "¡Gracias por comentar “Rompehielo”! Estamos construyendo la nueva forma de compartir videos (donde se VE el video y no un link feo) y queremos que seas de los primeros en LATAM. Solo tomará 2 minutos. Los cupos para la Beta son limitados.",
+      "requiredFields": "Por favor ingresa tu nombre y correo electrónico.",
+      "successTitle": "¡Registrado con éxito!",
+      "successBody": "Te has unido a la lista de espera de Rompehielo.",
+      "savedBody": "Tu solicitud de Rompehielo ha sido registrada correctamente.",
+      "q1": "1. ¿Cuál es tu nombre y tu correo electrónico? *",
+      "namePlaceholder": "Tu nombre completo",
+      "q2": "2. ¿Cómo te defines principalmente?",
+      "q2Options": {
+        "creator": "Creador de contenido / Influencer",
+        "entrepreneur": "Emprendedor / Dueño de negocio",
+        "company": "Empresa / Marca (con equipo)",
+        "agency": "Agencia de marketing"
+      },
+      "q3": "3. ¿Qué vendes o promocionas principalmente?",
+      "q3Options": {
+        "physical": "Producto físico (E-commerce, restaurantes, etc.)",
+        "service": "Servicio o Infoproducto (Cursos, asesorías, coaching, etc.)",
+        "both": "Ambos",
+        "contentOnly": "No vendo, solo creo contenido (Creador)"
+      },
+      "q4": "4. ¿Cuál es tu red principal para compartir tus videos hoy?",
+      "q4Options": {
+        "whatsapp": "WhatsApp / Estados",
+        "instagram": "Instagram (Reels / DM)",
+        "tiktok": "TikTok",
+        "youtube": "YouTube"
+      },
+      "q4OtherPlaceholder": "Especifica tu red...",
+      "q5": "5. ¿Cuántos videos compartes al mes para publicitar tu producto, servicio o contenido?",
+      "q5Options": {
+        "upTo5": "De 1 a 5 videos",
+        "upTo15": "De 6 a 15 videos",
+        "upTo30": "De 16 a 30 videos",
+        "over30": "Más de 30 videos"
+      },
+      "q6": "6. ¿Cuánto gastas aproximadamente en publicidad en redes sociales al mes?",
+      "q6Options": {
+        "low": "$0 - $2.000.000 COP (aprox. $0 - $500 USD)",
+        "mid": "$2.000.000 - $4.000.000 COP (aprox. $500 - $1.000 USD)",
+        "high": "Más de $4.000.000 COP (más de $1.000 USD)"
+      },
+      "q7": "7. ¿Cuál es tu mayor frustración cuando compartes un video por WhatsApp o redes?",
+      "q7Options": {
+        "uglyLink": "Que la gente no lo abre porque solo aparece un link feo",
+        "loseBrand": "Que pierdo mi marca/nombre cuando reenvían el video",
+        "download": "Que tengo que descargar el video en el celular para poder compartirlo",
+        "distrust": "Que la gente desconfía del link (miedo a estafas)"
+      },
+      "q7OtherPlaceholder": "Describe tu frustración...",
+      "q8": "8. ¿Crees que “Rompehielo” (videos con tu voz/cara integrada y sin links feos) potenciaría la venta de tu producto o servicio?",
+      "q8Options": {
+        "yes": "Sí",
+        "no": "No",
+        "maybe": "Tal vez"
+      },
+      "q8Why": "¿Por qué? (Opcional):",
+      "q8WhyPlaceholder": "Cuéntanos por qué consideras que potenciaría tus ventas...",
+      "q9": "9. Para cerrar: ¿Quieres ser de los primeros en adoptar la versión Beta y aceptas que nos pongamos en contacto contigo a partir de febrero del 2026?",
+      "q9Options": {
+        "yes": "Sí, quiero entrar a la lista de espera y acepto ser contactado.",
+        "infoOnly": "No por ahora, solo quiero recibir información."
+      },
+      "submitting": "Registrando solicitud...",
+      "submit": "Enviar Formulario - Lista de Espera Rompehielo"
+    },
+    "customer": {
+      "eyebrow": "Cuestionario Early Adopters - Marcas y Anunciantes (Movbe)",
+      "title": "Alianza Estratégica: Pauta en el Nuevo Ecosistema de Video para Adultos (Movbe)",
+      "intro": "Movbe es el primer ecosistema de video para adultos verificados (+18) con contenido no explícito. Aquí, las marcas acceden a una audiencia con alto poder adquisitivo, reglas publicitarias flexibles y CPMs premium, sin el riesgo de ser bloqueados por censura familiar.",
+      "valueProp": "<strong>Nuestra propuesta de valor para ti:</strong> No es solo pauta, es una alianza. Nosotros hacemos todo el trabajo primero (estrategia, creación de campaña y ejecución). Tú solo pagas cuando los resultados estén sobre la mesa. Cero riesgo, toda la asesoría de nuestro equipo de primer nivel.",
+      "cta": "Si quieres ser uno de nuestros Early Adopters, completa este formulario. No importa si tu producto es “común” (tecnología, comida, moda), aquí podemos optimizarlo para este nicho de altísimo valor.",
+      "requiredFields": "Por favor completa el nombre de la empresa, persona de contacto y correo electrónico.",
+      "privacyRequired": "Debes aceptar el aviso de privacidad para registrar tu marca.",
+      "successTitle": "¡Solicitud recibida!",
+      "successBody": "Los datos de tu marca y empresa han sido registrados en la lista de espera VIP.",
+      "savedBody": "Tu solicitud de marca ha sido almacenada correctamente.",
+      "q1": "1. Datos de la Empresa o Marca *",
+      "companyLabel": "Nombre de la empresa/marca: *",
+      "companyPlaceholder": "Ej. Mi Marca SAS",
+      "contactLabel": "Nombre de la persona de contacto: *",
+      "contactPlaceholder": "Ej. Andrés Morales",
+      "emailLabel": "Correo electrónico corporativo: *",
+      "emailPlaceholder": "andres@mimarca.com",
+      "webLabel": "Sitio web o Instagram de la marca:",
+      "webPlaceholder": "mimarca.com o @mimarca",
+      "q2": "2. ¿Cuál es la categoría principal de tu marca?",
+      "q2Options": {
+        "retail": "E-commerce / Retail (Moda, tecnología, hogar)",
+        "food": "Gastronomía / Restaurantes / Bebidas",
+        "services": "Servicios profesionales / Educación / Finanzas",
+        "events": "Eventos / Entretenimiento / Música",
+        "adult": "Marcas para adultos (Bienestar, juguetes, lencería, etc.)"
+      },
+      "q2OtherPlaceholder": "Especifica tu categoría...",
+      "q3": "3. Actualmente, ¿cuál es tu mayor frustración al pautar en redes sociales tradicionales (Meta, Google, TikTok)?",
+      "q3Options": {
+        "censored": "Mis anuncios son censurados o rechazados injustificadamente.",
+        "cpm": "Mis CPMs son muy altos y el alcance es cada vez menor.",
+        "audience": "Me es imposible llegar a un público adulto de alto poder adquisitivo sin que me limiten el contenido.",
+        "time": "Mi equipo pierde mucho tiempo lidiando con restricciones de las plataformas."
+      },
+      "q3OtherPlaceholder": "Cuéntanos tu frustración...",
+      "q4": "4. Si te dijéramos que podemos llegar a una audiencia adulta (+18), verificada y con capacidad de compra, ¿cuál sería tu objetivo principal en esta plataforma?",
+      "q4Options": {
+        "sales": "Ventas Directas: Quiero que compren mi producto o servicio inmediatamente.",
+        "branding": "Difusión / Branding: Quiero dar a conocer mi marca y posicionarla en este nicho.",
+        "events": "Eventos / Registros: Quiero que se inscriban o asistan a un evento específico.",
+        "leads": "Leads: Quiero capturar datos de contacto calificados.",
+        "mixed": "Mixto: Un poco de branding y ventas directas."
+      },
+      "q5": "5. En Movbe sabemos que un producto “común” (ej. una hamburguesa, un curso de finanzas o un celular) puede romperla en este ecosistema si se adapta al tono adulto. ¿Estás dispuesto a dejar que nuestro equipo asesore y modifique los ángulos creativos de tu marca para este nicho?",
+      "q5Options": {
+        "trust": "Sí, confío en el equipo de Movbe para adaptar mi mensaje.",
+        "approve": "Sí, pero necesito aprobar los cambios finales.",
+        "keep": "No, quiero mantener mi publicidad exactamente igual a como la tengo en otras redes."
+      },
+      "q6": "6. Entendiendo nuestra oferta de “Cero Riesgo” (Nosotros ejecutamos la pauta primero, tú pagas al ver los resultados), si la campaña cumple tus expectativas, ¿cuál es el presupuesto mensual que estarías dispuesto a invertir?",
+      "q6Options": {
+        "under1m": "Menos de $1.000.000 COP (aprox. $250 USD)",
+        "upTo3m": "De $1.000.000 a $3.000.000 COP (aprox. $250 - $750 USD)",
+        "upTo6m": "De $3.000.001 a $6.000.000 COP (aprox. $750 - $1.500 USD)",
+        "over6m": "Más de $6.000.000 COP (Más de $1.500 USD - Escala Premium)"
+      },
+      "q7": "7. ¿Qué métrica o resultado exacto necesitas ver para sentir que esta alianza con Movbe fue un éxito rotundo? (Ej: X número de ventas, X de ROI, X de asistentes al evento, etc.)",
+      "q8": "8. Como Early Adopter, tendrás acceso prioritario y acompañamiento personalizado. ¿Aceptas entrar a nuestra lista de espera VIP y que nos pongamos en contacto contigo para diseñar la estrategia de tu primera campaña gratuita/por resultados?",
+      "q8Options": {
+        "yes": "Sí, quiero ser de los primeros y agendar mi asesoría.",
+        "maybe": "Tal vez, envíenme más información primero.",
+        "no": "No por ahora."
+      },
+      "submitting": "Registrando solicitud de marca...",
+      "submit": "Enviar Cuestionario de Marca / Anunciante"
+    },
+    "creator": {
+      "eyebrow": "🧊 Cuestionario Early Adopters - Creadores (Movbe)",
+      "title": "Sé de los primeros creadores en Movbe (Beta LATAM)",
+      "intro": "Movbe es la nueva plataforma de video para adultos verificados (no explícita) donde las reglas las pones tú. Gana por vista, sin censura familiar y con anunciantes premium. Estamos buscando a los primeros 100 creadores en LATAM para nuestra Beta. Al registrarte, entras a la lista de espera prioritaria.",
+      "requiredFields": "Por favor completa tu nombre y correo electrónico.",
+      "successTitle": "¡Postulación enviada!",
+      "successBody": "Te has registrado como Creador Early Adopter en Movbe con éxito.",
+      "savedBody": "Tu postulación de creador ha sido almacenada correctamente.",
+      "q1": "1. ¿Cuál es tu nombre, correo electrónico y link a tu red social principal? *",
+      "namePlaceholder": "Tu nombre completo o artístico",
+      "socialLabel": "Link a tu Instagram, TikTok o YouTube:",
+      "socialPlaceholder": "instagram.com/tu_usuario o youtube.com/@canal...",
+      "q2": "2. ¿Cuál es tu nicho principal de contenido para adultos?",
+      "q2Options": {
+        "comedy": "Comedia adulta / Stand-up / Podcast",
+        "fitness": "Fitness / Modelaje / Try-on Hauls",
+        "sensual": "Sensual / Creador de OnlyFans (no explícito)",
+        "gaming": "Gaming / Streamer sin filtros"
+      },
+      "q2OtherPlaceholder": "Especifica tu nicho...",
+      "q3": "3. ¿Cuál es el tamaño actual de tu audiencia?",
+      "q3Options": {
+        "upTo10k": "De 0 a 10.000 seguidores",
+        "upTo50k": "De 10.001 a 50.000 seguidores",
+        "upTo200k": "De 50.001 a 200.000 seguidores",
+        "over200k": "Más de 200.000 seguidores"
+      },
+      "q4": "4. ¿Has sufrido de demonetización, shadowban o censura en las plataformas actuales?",
+      "q4Options": {
+        "youtube": "Sí, YouTube me quitó la monetización por \"lenguaje adulto\"",
+        "onlyfans": "Sí, en OnlyFans me exigen ser explícito para ganar bien",
+        "flagged": "Sí, mis videos de fitness/modelaje fueron marcados como \"sexuales\"",
+        "fairer": "No, pero busco una alternativa con reglas más justas"
+      },
+      "q4OtherPlaceholder": "Describe tu situación...",
+      "q5": "5. Si Movbe te ofrece un modelo de pago por vista (sin necesidad de ser explícito y con anunciantes premium), ¿estarías dispuesto a mudar o crear contenido exclusivo aquí?",
+      "q5Options": {
+        "yes": "Sí, definitivamente",
+        "maybe": "Tal vez, depende de cuánto se pueda ganar por vista",
+        "no": "No, prefiero mi plataforma actual"
+      },
+      "q6": "6. Para nuestro Pitch a inversionistas: ¿Aceptas que usemos tu perfil y tu respuesta (sin datos privados) como “Evidencia de Demanda” para demostrar que los creadores necesitan esta plataforma?",
+      "q6Options": {
+        "yes": "Sí, acepto que usen mi perfil público y mi testimonio.",
+        "no": "No, prefiero mantener mi participación en privado."
+      },
+      "q7": "7. ¿Cuál es el mayor problema que tienes hoy con las plataformas donde publicas? (Tu respuesta nos ayuda a construir la solución exacta que necesitas)",
+      "q8": "8. ¿Quieres entrar a la lista de espera y aceptas que nos pongamos en contacto contigo cuando la Beta esté lista?",
+      "q8Options": {
+        "yes": "Sí, quiero ser de los primeros Early Adopters y acepto ser contactado.",
+        "no": "No por ahora."
+      },
+      "submitting": "Enviando postulación...",
+      "submit": "Enviar Cuestionario de Creador (Beta LATAM)"
+    },
+    "privacy": {
+      "title": "Política de Privacidad",
+      "controller": "Responsable: Movbe • Contacto:",
+      "hideDetails": "Ocultar detalle",
+      "showDetails": "Ver detalle",
+      "collectTitle": "¿Qué información recopilamos?",
+      "collectBody": "Recopilamos tu nombre, dirección de correo electrónico y las respuestas que proporciones al completar este formulario.",
+      "useTitle": "¿Para qué utilizamos tus datos?",
+      "useIntro": "Utilizaremos tus datos personales para:",
+      "use1": "Gestionar tu inscripción en la lista de espera de Rompehielo.",
+      "use2": "Contactarte sobre la versión Beta, su disponibilidad y el acceso anticipado.",
+      "use3": "Enviarte novedades, actualizaciones y comunicaciones promocionales si has dado tu consentimiento para recibirlas.",
+      "use4": "Analizar las respuestas para comprender las necesidades de los usuarios y mejorar Rompehielo.",
+      "protectTitle": "¿Cómo protegemos tu información?",
+      "protectBody": "Movbe adoptará medidas razonables para proteger tus datos personales frente al acceso, uso, divulgación o pérdida no autorizados. El acceso a esta información estará limitado a las personas y proveedores que necesiten utilizarla para las finalidades descritas.",
+      "shareTitle": "¿Compartiremos tus datos personales?",
+      "shareBody": "Movbe no venderá tus datos personales. Podremos utilizar proveedores tecnológicos para gestionar el formulario, almacenar información o enviar correos electrónicos, de acuerdo con las condiciones y garantías de privacidad aplicables.",
+      "retentionTitle": "¿Durante cuánto tiempo conservaremos tus datos?",
+      "retentionBody": "Conservaremos tus datos durante el tiempo necesario para gestionar la lista de espera y cumplir las finalidades descritas, salvo que la legislación aplicable exija o permita un período diferente.",
+      "rightsTitle": "¿Cuáles son tus derechos?",
+      "rightsBody": "Puedes solicitar información sobre el tratamiento de tus datos personales, pedir su actualización o eliminación cuando corresponda, retirar tu consentimiento y ejercer los demás derechos que te reconozca la legislación aplicable.",
+      "rightsRequest": "Para realizar una solicitud relacionada con tus datos personales, escribe a <mail>{{email}}</mail>.",
+      "acceptTitle": "Aceptación del aviso de privacidad",
+      "acceptHint": "(Casilla de verificación obligatoria)",
+      "acceptBody": "He leído el aviso de privacidad y entiendo cómo Movbe utilizará mis datos personales para gestionar mi inscripción en la lista de espera de Rompehielo y atender mi solicitud.",
+      "acceptError": "Debes marcar esta casilla para poder enviar el formulario.",
+      "promoTitle": "Consentimiento para recibir correos promocionales",
+      "promoHint": "(Casilla de verificación opcional, sin marcar por defecto)",
+      "promoBody": "Autorizo expresamente a Movbe a utilizar mi correo electrónico para enviarme novedades, actualizaciones, invitaciones a probar nuevas funciones y comunicaciones comerciales o promocionales relacionadas con Rompehielo. Entiendo que puedo retirar mi consentimiento en cualquier momento escribiendo a <mail>{{email}}</mail> o utilizando el enlace para cancelar la suscripción incluido en los correos electrónicos, cuando corresponda.",
+      "contact": "Contacto para consultas sobre privacidad:",
+      "fullNotice": "Ver aviso completo en pestaña nueva →"
+    },
+    "api": {
+      "tooManyRequests": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+      "invalidInput": "Ingresa un nombre y un correo electrónico válidos.",
+      "unavailable": "La lista de espera no está disponible en este momento. Inténtalo más tarde.",
+      "failed": "No pudimos registrarte en la lista de espera. Inténtalo de nuevo."
+    }
+  }
+}
