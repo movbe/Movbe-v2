@@ -9,37 +9,31 @@ export interface PaidPlanInfo {
   /** Monthly list price in USD (per seat for Business), from the pricing research doc */
   usdPerMonth: number
   perSeat: boolean
+  /** Translation keys (billing.plans.highlights.*), resolved where the text is shown */
   highlights: string[]
 }
+
+const highlight = (plan: string, keys: string[]) =>
+  keys.map(key => `billing.plans.highlights.${plan}.${key}`)
 
 export const PLAN_INFO: Record<PaidPlanTier, PaidPlanInfo> = {
   personal: {
     name: 'Personal',
     usdPerMonth: 6,
     perSeat: false,
-    highlights: ['30 videos con voz al mes', 'Notas de voz de hasta 15 s', 'Sin marca Movbe'],
+    highlights: highlight('personal', ['videos', 'voice', 'noBrand']),
   },
   pro: {
     name: 'Pro',
     usdPerMonth: 19,
     perSeat: false,
-    highlights: [
-      'Videos con voz ilimitados',
-      'Voice Library: guarda y reutiliza tus intros',
-      'Estadísticas de cada video',
-      'Sin marca Movbe',
-    ],
+    highlights: highlight('pro', ['videos', 'voiceLibrary', 'stats', 'noBrand']),
   },
   business: {
     name: 'Business',
     usdPerMonth: 39,
     perSeat: true,
-    highlights: [
-      'Todo lo de Pro para cada persona del equipo',
-      'Links personalizados por destinatario',
-      'Botones de acción: agendar, pagar, comprar',
-      'Gestiona tu equipo e invita a tus asesores',
-    ],
+    highlights: highlight('business', ['allPro', 'recipientLinks', 'actionButtons', 'team']),
   },
 }
 

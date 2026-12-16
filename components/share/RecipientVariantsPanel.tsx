@@ -2,6 +2,7 @@
 
 import { Check, Copy, Loader2, UserPlus, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { AudioRecorder } from '@/components/share/AudioRecorder'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ export function RecipientVariantsPanel({
   shortId: string
   maxAudioSeconds: number
 }) {
+  const { t } = useTranslation()
   const [variants, setVariants] = useState<VariantRow[]>([])
   const [label, setLabel] = useState('')
   const [audio, setAudio] = useState<{ blob: Blob; duration: number } | null>(null)
@@ -62,13 +64,14 @@ export function RecipientVariantsPanel({
         body: fd,
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || `Error ${res.status}`)
+      if (!res.ok)
+        throw new Error(data.error || t('share.page.errorStatus', { status: res.status }))
       setLabel('')
       setAudio(null)
       setRecorderKey(k => k + 1)
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear el link')
+      setError(err instanceof Error ? err.message : t('share.recipients.createError'))
     } finally {
       setCreating(false)
     }
@@ -84,19 +87,16 @@ export function RecipientVariantsPanel({
     <div className='space-y-3 rounded-lg border p-3 bg-background'>
       <p className='text-sm font-medium flex items-center gap-1.5'>
         <Users className='h-4 w-4 text-primary' />
-        Links personalizados por destinatario
+        {t('share.recipients.title')}
       </p>
-      <p className='text-xs text-muted-foreground'>
-        Graba una nota distinta para cada persona (ej: “Hola Don Carlos…”). Cada uno recibe su
-        propio link y ves quién lo abrió.
-      </p>
+      <p className='text-xs text-muted-foreground'>{t('share.recipients.description')}</p>
 
       <div className='space-y-2'>
-        <Label className='text-xs'>Destinatario</Label>
+        <Label className='text-xs'>{t('share.recipients.recipient')}</Label>
         <Input
           value={label}
           onChange={e => setLabel(e.target.value)}
-          placeholder='Ej: Carlos (cliente El Poblado)'
+          placeholder={t('share.recipients.placeholder')}
           maxLength={80}
         />
         <AudioRecorder
@@ -116,7 +116,7 @@ export function RecipientVariantsPanel({
           ) : (
             <UserPlus className='h-4 w-4 mr-1.5' />
           )}
-          Crear link para este destinatario
+          {t('share.recipients.create')}
         </Button>
       </div>
 
@@ -129,7 +129,9 @@ export function RecipientVariantsPanel({
             >
               <span className='flex-1 min-w-0 truncate font-medium'>{v.recipientLabel}</span>
               <span className='text-muted-foreground shrink-0'>
-                {v.opens > 0 ? `Abierto ${v.opens}×` : 'Sin abrir'}
+                {v.opens > 0
+                  ? t('share.recipients.opened', { count: v.opens })
+                  : t('share.recipients.notOpened')}
               </span>
               <Button
                 type='button'
@@ -137,7 +139,7 @@ export function RecipientVariantsPanel({
                 variant='ghost'
                 className='h-7 px-2'
                 onClick={() => copy(v)}
-                aria-label={`Copiar link de ${v.recipientLabel}`}
+                aria-label={t('share.recipients.copyLink', { name: v.recipientLabel })}
               >
                 {copiedToken === v.token ? (
                   <Check className='h-3.5 w-3.5' />

@@ -1,4 +1,5 @@
 import { apiJson } from '@/lib/auth/authFetch'
+import { translate } from '@/lib/i18n'
 import type { VideoRecord } from '@/lib/types/entities/video'
 import type { VideoUploadData, VideoUploadProgress } from '@/lib/types/services/IVideoService'
 
@@ -85,18 +86,18 @@ export class VideoService {
     if (!ALLOWED_TYPES.includes(uploadType(file))) {
       return {
         isValid: false,
-        error: 'Formato de archivo no soportado. Use MP4, MOV, AVI, MKV o WebM.',
+        error: translate('feed.upload.unsupportedFormat'),
       }
     }
     if (file.size > MAX_SIZE) {
-      return { isValid: false, error: 'El archivo es demasiado grande. Máximo 500MB.' }
+      return { isValid: false, error: translate('feed.upload.fileTooLarge') }
     }
     try {
       if ((await this.getVideoDuration(file)) > MAX_DURATION_SEC) {
-        return { isValid: false, error: 'El video es demasiado largo. Máximo 20 minutos.' }
+        return { isValid: false, error: translate('feed.upload.videoTooLong') }
       }
     } catch {
-      return { isValid: false, error: 'No se pudo verificar la duración del video.' }
+      return { isValid: false, error: translate('feed.upload.durationCheckFailed') }
     }
     return { isValid: true }
   }

@@ -1,44 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { parseShareToneChoice } from '@/lib/shares/quotas'
+import { createI18n } from '@/lib/i18n'
 import { reshareBadge, reshareHeadline } from '@/lib/shares/reshareBadge'
-import { classifyShareTone, classifyToneFromText } from '@/lib/shares/toneClassifier'
 import { getWhisperConfig, transcribeAudioNote } from '@/lib/shares/transcriber'
-
-describe('P4 automatic tone (keywords)', () => {
-  it('parses the auto choice and falls back to casual', () => {
-    expect(parseShareToneChoice('auto')).toBe('auto')
-    expect(parseShareToneChoice('familiar')).toBe('familiar')
-    expect(parseShareToneChoice('nope')).toBe('casual')
-  })
-
-  it('detects professional messages, ignoring accents and case', () => {
-    expect(classifyToneFromText('Le comparto la PROPUESTA para la Reunión con el cliente')).toBe(
-      'profesional'
-    )
-  })
-
-  it('detects family / affectionate messages', () => {
-    expect(classifyToneFromText('Mami mira esto, te quiero mucho 💛')).toBe('familiar')
-  })
-
-  it('defaults to casual without signals or on a tie', () => {
-    expect(classifyToneFromText('jaja mira este gol')).toBe('casual')
-    expect(classifyToneFromText('')).toBe('casual')
-    expect(classifyToneFromText('mami, mira la propuesta')).toBe('casual')
-  })
-
-  it('matches whole words only', () => {
-    // "tia" must not match inside "garantia"; "amor" not inside "amortizar"
-    expect(classifyToneFromText('garantia para amortizar')).toBe('casual')
-  })
-
-  it('combines title, description and transcript', () => {
-    expect(
-      classifyShareTone({ title: 'Recorrido', description: 'para el cliente', transcript: null })
-    ).toBe('profesional')
-  })
-})
 
 describe('self-hosted Whisper transcription', () => {
   afterEach(() => {
@@ -85,16 +49,22 @@ describe('self-hosted Whisper transcription', () => {
 })
 
 describe('P10 re-share prominence', () => {
+  const es = createI18n('es').t
+  const en = createI18n('en').t
+
   it('grows the badge with re-shares', () => {
-    expect(reshareBadge(0)).toBeNull()
-    expect(reshareBadge(1)).toBe('Re-compartido 1 vez')
-    expect(reshareBadge(5)).toMatch(/^⭐ Popular/)
-    expect(reshareBadge(20)).toMatch(/^🔥 Viral/)
+    expect(reshareBadge(0, es)).toBeNull()
+    expect(reshareBadge(1, es)).toBe('Re-compartido 1 vez')
+    expect(reshareBadge(5, es)).toMatch(/^⭐ Popular/)
+    expect(reshareBadge(20, es)).toMatch(/^🔥 Viral/)
+    expect(reshareBadge(1, en)).toBe('Reshared once')
+    expect(reshareBadge(3, en)).toBe('Reshared 3 times')
   })
 
   it('only adds a preview-card headline once there is some traction', () => {
-    expect(reshareHeadline(1)).toBeNull()
-    expect(reshareHeadline(2)).toBe('2 personas lo re-compartieron')
-    expect(reshareHeadline(25)).toMatch(/^🔥 Viral/)
+    expect(reshareHeadline(1, es)).toBeNull()
+    expect(reshareHeadline(2, es)).toBe('2 personas lo re-compartieron')
+    expect(reshareHeadline(25, es)).toMatch(/^🔥 Viral/)
+    expect(reshareHeadline(2, en)).toBe('2 people reshared this')
   })
 })

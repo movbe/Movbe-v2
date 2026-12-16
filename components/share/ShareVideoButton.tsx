@@ -2,6 +2,7 @@
 
 import { Download, Loader2, Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/lib/hooks/use-toast'
@@ -22,6 +23,7 @@ interface ShareVideoButtonProps {
  * and browsers drop that permission if we await a download first.
  */
 export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVideoButtonProps) {
+  const { t } = useTranslation()
   const { toast } = useToast()
   const [file, setFile] = useState<File | null>(null)
   const [failed, setFailed] = useState(false)
@@ -60,8 +62,8 @@ export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVide
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           toast({
-            title: 'No se pudo compartir',
-            description: 'Descarga el video y envíalo manualmente.',
+            title: t('share.videoButton.shareFailedTitle'),
+            description: t('share.videoButton.shareFailedDescription'),
             variant: 'destructive',
           })
         }
@@ -78,18 +80,13 @@ export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVide
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
     await navigator.clipboard?.writeText(caption).catch(() => {})
     toast({
-      title: 'Video descargado',
-      description:
-        'Arrástralo a WhatsApp Web o Telegram. El mensaje con el link ya está copiado para pegarlo como texto.',
+      title: t('share.videoButton.downloadedTitle'),
+      description: t('share.videoButton.downloadedDescription'),
     })
   }
 
   if (failed) {
-    return (
-      <p className='text-xs text-destructive'>
-        No se pudo preparar el video para compartir. Usa el link de abajo.
-      </p>
-    )
+    return <p className='text-xs text-destructive'>{t('share.videoButton.prepareFailed')}</p>
   }
 
   const desktopFallback = file !== null && !canShareFiles
@@ -99,24 +96,21 @@ export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVide
         {!file ? (
           <>
             <Loader2 className='h-4 w-4 animate-spin' />
-            <span>Preparando video…</span>
+            <span>{t('share.videoButton.preparing')}</span>
           </>
         ) : desktopFallback ? (
           <>
             <Download className='h-4 w-4' />
-            <span>Descargar video para WhatsApp</span>
+            <span>{t('share.videoButton.download')}</span>
           </>
         ) : (
           <>
             <Send className='h-4 w-4' />
-            <span>Enviar video por WhatsApp</span>
+            <span>{t('share.videoButton.send')}</span>
           </>
         )}
       </Button>
-      <p className='text-xs text-muted-foreground'>
-        Llega como un video que se reproduce dentro del chat: tu voz sobre el sonido original del
-        fragmento, con el link de Movbe como texto.
-      </p>
+      <p className='text-xs text-muted-foreground'>{t('share.videoButton.hint')}</p>
     </div>
   )
 }

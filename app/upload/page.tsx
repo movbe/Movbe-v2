@@ -294,7 +294,10 @@ export default function UploadPage() {
                       <Progress value={uploadProgress.progress} className='w-full' />
                       <div className='text-xs text-muted-foreground'>
                         <span>
-                          {t('upload.status')}: {uploadProgress.status}
+                          {t('upload.status')}:{' '}
+                          {uploadProgress.status === 'completed'
+                            ? t('account.upload.statusCompleted')
+                            : t('account.upload.statusUploading')}
                         </span>
                       </div>
                     </div>

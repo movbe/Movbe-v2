@@ -48,6 +48,15 @@ describe('migrations', () => {
   it('can be repeated', async () => {
     await run('005_billing_and_teams.sql')
     await run('006_platform_on_supabase.sql')
+    await run('007_profile_locale.sql')
+  })
+
+  it('stores only a supported language on the profile', async () => {
+    await pg.query(`update profiles set locale = 'en' where id = $1`, [ANA])
+    await pg.query(`update profiles set locale = null where id = $1`, [ANA])
+    await expect(
+      pg.query(`update profiles set locale = 'fr' where id = $1`, [ANA])
+    ).rejects.toThrow()
   })
 
   it('frees the email of Firebase-era profiles but keeps the profile', async () => {

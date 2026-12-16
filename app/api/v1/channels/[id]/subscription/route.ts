@@ -13,7 +13,7 @@ function follow(request: NextRequest, channelId: string, following: boolean) {
   return withUser(
     request,
     async user => {
-      if (!(await getChannel(channelId, null))) throw new ApiError('Usuario no encontrado.', 404)
+      if (!(await getChannel(channelId, null))) throw ApiError.of('account.api.userNotFound', 404)
       await getMyAccount(user)
       await setFollowing(channelId, user.uid, following)
       return NextResponse.json({ isSubscribed: following })

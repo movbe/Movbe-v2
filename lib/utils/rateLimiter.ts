@@ -155,21 +155,3 @@ export function getUserIdentifier(): string {
 
   return 'unknown-session'
 }
-
-/**
- * Format time remaining for user display
- */
-export function formatTimeRemaining(ms: number): string {
-  const minutes = Math.ceil(ms / (1000 * 60))
-
-  if (minutes < 1) {
-    return 'menos de 1 minuto'
-  } else if (minutes === 1) {
-    return '1 minuto'
-  } else if (minutes < 60) {
-    return `${minutes} minutos`
-  } else {
-    const hours = Math.ceil(minutes / 60)
-    return hours === 1 ? '1 hora' : `${hours} horas`
-  }
-}

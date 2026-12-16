@@ -11,7 +11,7 @@ export async function GET(request: NextRequest, context: { params: { id: string 
   return handleErrors(async () => {
     const viewer = await getRequestUser(request)
     const channel = await getChannel(context.params.id, viewer?.uid ?? null)
-    if (!channel) throw new ApiError('Usuario no encontrado.', 404)
+    if (!channel) throw ApiError.of('account.api.userNotFound', 404)
     return NextResponse.json(channel)
   })
 }

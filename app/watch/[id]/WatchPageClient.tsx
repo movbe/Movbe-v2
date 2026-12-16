@@ -1,10 +1,13 @@
 'use client'
 
+import { formatDistanceToNow } from 'date-fns'
+import { enUS, es } from 'date-fns/locale'
 import { ChevronDown, MessageCircle, Play, Send } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import HeaderDynamic from '@/components/HeaderDynamic'
 import { NavigationLink } from '@/components/NavigationLink'
@@ -59,6 +62,9 @@ interface CreatorProfile {
 }
 
 export default function WatchPageClient({ video, recommendedVideos }: WatchPageClientProps) {
+  const { t, i18n } = useTranslation()
+  const isEnglish = i18n.language === 'en'
+  const numberLocale = isEnglish ? 'en-US' : 'es-CO'
   const dispatch = useAppDispatch()
   const { user, loading: authLoading } = useAuth()
   const { toast } = useToast()
@@ -98,13 +104,13 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
   const formatCommentDate = (timestamp: string) => {
     const date = new Date(timestamp)
 
-    if (isNaN(date.getTime())) return 'Fecha desconocida'
+    if (isNaN(date.getTime())) return t('feed.watch.unknownDate')
 
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     const commentDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
 
-    const time = date.toLocaleTimeString('es-ES', {
+    const time = date.toLocaleTimeString(numberLocale, {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -112,17 +118,23 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
 
     // Today
     if (commentDate.getTime() === today.getTime()) {
-      return `Hoy ${time}`
+      return t('feed.interactions.todayAt', { time })
     }
 
     // Yesterday
     const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000)
     if (commentDate.getTime() === yesterday.getTime()) {
-      return `Ayer ${time}`
+      return t('feed.interactions.yesterdayAt', { time })
     }
 
     // Always show year for dates that are not today or yesterday
-    return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()} ${time}`
+    return `${date.toLocaleDateString(numberLocale)} ${time}`
+  }
+
+  const timeAgo = (value?: string) => {
+    const date = value ? new Date(value) : null
+    if (!date || isNaN(date.getTime())) return ''
+    return formatDistanceToNow(date, { addSuffix: true, locale: isEnglish ? enUS : es })
   }
 
   useEffect(() => {
@@ -248,16 +260,18 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
       )
 
       toast({
-        title: result.isSubscribed ? '¡Suscrito!' : 'Te has desuscrito',
+        title: result.isSubscribed
+          ? t('feed.watch.subscribedTitle')
+          : t('feed.watch.unsubscribedTitle'),
         description: result.isSubscribed
-          ? `Ahora sigues a ${video.uploaderName}`
-          : `Ya no seguirás a ${video.uploaderName}`,
+          ? t('feed.watch.subscribedDescription', { name: video.uploaderName })
+          : t('feed.watch.unsubscribedDescription', { name: video.uploaderName }),
       })
     } catch {
       trackCustomEvent('subscription_error', 'Error', video.uploaderId)
       toast({
-        title: 'Error',
-        description: 'Hubo un problema al procesar tu suscripción. Inténtalo de nuevo.',
+        title: t('common.error'),
+        description: t('feed.watch.subscriptionError'),
         variant: 'destructive',
       })
     }
@@ -284,8 +298,8 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
         trackCustomEvent('comment_added', 'Engagement', video.id, 1)
         setNewComment('')
         toast({
-          title: 'Comentario agregado',
-          description: 'Tu comentario se ha publicado correctamente',
+          title: t('feed.watch.commentAddedTitle'),
+          description: t('feed.watch.commentAddedDescription'),
         })
       } else {
         throw new Error('Failed to add comment')
@@ -293,8 +307,8 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
     } catch {
       trackCustomEvent('comment_error', 'Error', video.id)
       toast({
-        title: 'Error',
-        description: 'No se pudo agregar el comentario. Inténtalo de nuevo.',
+        title: t('common.error'),
+        description: t('feed.watch.commentAddError'),
         variant: 'destructive',
       })
     } finally {
@@ -309,7 +323,7 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
         <div className='flex flex-1 overflow-hidden pt-20'>
           <Sidebar />
           <div className='flex-1 flex items-center justify-center w-full min-w-0 overflow-x-hidden'>
-            <p className='text-red-600 text-center'>Video no encontrado</p>
+            <p className='text-red-600 text-center'>{t('feed.watch.notFound')}</p>
           </div>
         </div>
       </div>
@@ -348,21 +362,21 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                     trackVideo('seek', video.id, video.duration, currentTime)
                   }}
                 >
-                  Tu navegador no soporta el elemento de video.
+                  {t('feed.watch.videoUnsupported')}
                 </video>
               </div>
             </div>
             <div className='space-y-4'>
               <h1 className='text-lg sm:text-2xl font-bold'>{video.title}</h1>
-              <div className='flex items-center space-x-3 sm:space-x-4'>
-                <NavigationLink href={`/profile/${video.uploaderId}`}>
+              <div className='flex items-center gap-3 sm:gap-4'>
+                <NavigationLink href={`/profile/${video.uploaderId}`} className='flex-shrink-0'>
                   <div className='w-10 h-10 rounded-full overflow-hidden flex-shrink-0 hover:opacity-80 transition-opacity cursor-pointer'>
                     {creatorProfile === null ? (
                       <div className='w-full h-full bg-gray-200 animate-pulse' />
                     ) : creatorProfile?.photoURL ? (
                       <Image
                         src={creatorProfile.photoURL}
-                        alt='Avatar del canal'
+                        alt={t('feed.watch.channelAvatar')}
                         width={40}
                         height={40}
                         className='w-full h-full object-cover'
@@ -393,8 +407,8 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                   </div>
                 </NavigationLink>
                 <div className='flex-1 min-w-0'>
-                  <div className='flex items-center space-x-2'>
-                    <NavigationLink href={`/profile/${video.uploaderId}`}>
+                  <div className='flex items-center gap-2 min-w-0'>
+                    <NavigationLink href={`/profile/${video.uploaderId}`} className='min-w-0'>
                       <p className='font-semibold text-sm sm:text-base truncate hover:text-primary transition-colors cursor-pointer'>
                         {creatorProfile?.displayName || video.uploaderName}
                       </p>
@@ -402,35 +416,43 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                     {video && (!user || video.uploaderId !== user.uid) && (
                       <Button
                         size='sm'
-                        className='ml-2 flex-shrink-0'
+                        className='flex-shrink-0'
                         onClick={handleSubscribe}
                         disabled={isSubscriptionLoading}
                         variant={isSubscribed ? 'outline' : 'default'}
                       >
                         {isSubscriptionLoading
                           ? isSubscribed
-                            ? 'Cancelando...'
-                            : 'Suscribiendo...'
+                            ? t('feed.watch.unsubscribing')
+                            : t('feed.watch.subscribing')
                           : isSubscribed
-                            ? 'Suscrito'
-                            : 'Suscribirse'}
+                            ? t('feed.watch.subscribed')
+                            : t('feed.watch.subscribe')}
                       </Button>
                     )}
                   </div>
                   <p className='text-xs sm:text-sm text-muted-foreground'>
                     {subscriberCountLoading
-                      ? 'Cargando...'
-                      : `${subscriberCount.toLocaleString()} suscriptor${subscriberCount !== 1 ? 'es' : ''}`}
+                      ? t('common.loading')
+                      : t('feed.watch.subscribers', {
+                          count: subscriberCount,
+                          formatted: subscriberCount.toLocaleString(numberLocale),
+                        })}
                   </p>
                 </div>
               </div>
 
               <div className='bg-muted p-3 sm:p-4 rounded-lg touch-manipulation'>
                 <p className='text-xs sm:text-sm'>
-                  {video.viewCount.toLocaleString()} visualizaciones
+                  {t('feed.watch.viewCount', {
+                    count: video.viewCount,
+                    formatted: video.viewCount.toLocaleString(numberLocale),
+                  })}
+                  {timeAgo(video.publishedAt || video.uploadDate) &&
+                    ` • ${timeAgo(video.publishedAt || video.uploadDate)}`}
                 </p>
                 <p className='mt-2 text-sm sm:text-base'>
-                  {video.description || 'Sin descripción'}
+                  {video.description || t('feed.watch.noDescription')}
                 </p>
               </div>
 
@@ -459,9 +481,11 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                     >
                       <MessageCircle className='w-5 h-5 text-muted-foreground' />
                       <div className='flex-1'>
-                        <p className='font-semibold text-sm'>Comentarios</p>
+                        <p className='font-semibold text-sm'>{t('video.comments')}</p>
                         <p className='text-xs text-muted-foreground'>
-                          {commentsLoading ? 'Cargando...' : `${videoComments.length} comentarios`}
+                          {commentsLoading
+                            ? t('common.loading')
+                            : t('feed.watch.commentCount', { count: videoComments.length })}
                         </p>
                       </div>
                       <ChevronDown
@@ -497,7 +521,8 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                         className='mt-4 space-y-3 pb-4 border-b'
                       >
                         <Textarea
-                          placeholder='Escribe un comentario...'
+                          placeholder={t('feed.interactions.commentPlaceholder')}
+                          aria-label={t('feed.interactions.writeComment')}
                           value={newComment}
                           onChange={e => setNewComment(e.target.value)}
                           className='min-h-[60px] resize-none'
@@ -520,7 +545,9 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                             ) : (
                               <Send className='h-3 w-3' />
                             )}
-                            {isAddingComment ? 'Enviando...' : 'Comentar'}
+                            {isAddingComment
+                              ? t('feed.watch.sending')
+                              : t('feed.interactions.commentButton')}
                           </Button>
                         </div>
                       </form>
@@ -534,9 +561,9 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                             href='/auth/login'
                             className='text-primary hover:underline'
                           >
-                            Inicia sesión
+                            {t('auth.signIn')}
                           </NavigationLink>{' '}
-                          para comentar en este video
+                          {t('feed.interactions.toCommentOnVideo')}
                         </p>
                       </div>
                     )}
@@ -551,7 +578,7 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                         ) : videoComments.length === 0 ? (
                           <div className='text-center py-8 text-muted-foreground'>
                             <MessageCircle className='w-12 h-12 mx-auto mb-2 opacity-50' />
-                            <p>No hay comentarios aún</p>
+                            <p>{t('feed.interactions.noComments')}</p>
                           </div>
                         ) : (
                           videoComments.map(comment => (
@@ -562,15 +589,15 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                                 </span>
                               </div>
                               <div className='flex-1 min-w-0'>
-                                <div className='flex items-center gap-2 mb-1'>
-                                  <p className='text-xs font-medium text-muted-foreground'>
+                                <div className='flex items-center gap-2 mb-1 min-w-0'>
+                                  <p className='text-xs font-medium text-muted-foreground truncate'>
                                     {comment.userName}
                                   </p>
-                                  <p className='text-xs text-muted-foreground'>
+                                  <p className='text-xs text-muted-foreground flex-shrink-0'>
                                     {formatCommentDate(comment.createdAt)}
                                   </p>
                                 </div>
-                                <p className='text-sm'>{comment.text}</p>
+                                <p className='text-sm break-words'>{comment.text}</p>
                                 {comment.likeCount > 0 && (
                                   <p className='text-xs text-muted-foreground mt-1'>
                                     ♥ {comment.likeCount}
@@ -587,7 +614,7 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                   {/* Recommended Videos Section */}
                   {recommendedVideos.length > 0 && (
                     <div className='border-t pt-4'>
-                      <h3 className='font-bold mb-4 text-base'>Videos recomendados</h3>
+                      <h3 className='font-bold mb-4 text-base'>{t('feed.watch.recommended')}</h3>
                       <div className='space-y-3'>
                         {recommendedVideos.slice(0, 4).map(video => (
                           <NavigationLink key={video.id} href={`/watch/${video.id}`}>
@@ -607,13 +634,24 @@ export default function WatchPageClient({ video, recommendedVideos }: WatchPageC
                                 <h4 className='font-semibold text-sm line-clamp-2 mb-1'>
                                   {video.title}
                                 </h4>
-                                <p className='text-xs text-muted-foreground mb-1'>
+                                <p className='text-xs text-muted-foreground mb-1 truncate'>
                                   {video.uploaderName}
                                 </p>
-                                <div className='flex items-center gap-2 text-xs text-muted-foreground'>
-                                  <span>{video.viewCount?.toLocaleString() || 0} vistas</span>
-                                  <span>•</span>
-                                  <span>hace 2 días</span>
+                                <div className='flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground'>
+                                  <span>
+                                    {t('feed.card.views', {
+                                      count: video.viewCount || 0,
+                                      formatted: (video.viewCount || 0).toLocaleString(
+                                        numberLocale
+                                      ),
+                                    })}
+                                  </span>
+                                  {timeAgo(video.publishedAt || video.uploadDate) && (
+                                    <>
+                                      <span>•</span>
+                                      <span>{timeAgo(video.publishedAt || video.uploadDate)}</span>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </div>

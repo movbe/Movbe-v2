@@ -27,7 +27,10 @@
     "profile": "My Profile",
     "settings": "Settings",
     "signOut": "Sign Out",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "shareWithVoice": "Share with Voice",
+    "account": "My account",
+    "menu": "Menu"
   },
   "categories": {
     "technology": "Technology",
@@ -305,7 +308,7 @@
     "contentCreatorDescription": "Publish videos without restrictions",
     "businessUser": "Business User",
     "businessUserDescription": "Companies and advertising",
-    "sendMessage": "Send us a Message",
+    "sendMessage": "Send Message",
     "formDescription": "Fill out the form and we'll get back to you as soon as possible.",
     "fullName": "Full name",
     "fullNamePlaceholder": "Your name",
@@ -322,7 +325,6 @@
     "messagePlaceholder": "Describe your inquiry...",
     "messageHelp": "Provide all relevant details to help you better",
     "sending": "Sending...",
-    "sendMessage": "Send Message",
     "clear": "Clear",
     "additionalInfo": "Additional Information",
     "businessHours": "Business Hours",

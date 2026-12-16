@@ -1,5 +1,6 @@
 import type { Session, User } from '@supabase/supabase-js'
 
+import { translate } from '@/lib/i18n'
 import { createTemporarySupabase, getSupabase } from '@/lib/supabase/client'
 
 /** The signed-in user as the interface sees it. */
@@ -98,7 +99,7 @@ export async function signUp(details: SignUpDetails): Promise<void> {
   if (error) throw error
   // Supabase answers like this, without an error, when the email already has an account
   if (data.user && data.user.identities?.length === 0) {
-    throw new Error('Este correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.')
+    throw new Error(translate('errors.session.emailHasAccount'))
   }
 }
 
@@ -132,7 +133,7 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string
 ): Promise<void> {
-  if (!user.email) throw new Error('No se pudo obtener el correo de la cuenta.')
+  if (!user.email) throw new Error(translate('errors.session.noAccountEmail'))
   await confirmPassword(user.email, currentPassword)
   await setNewPassword(newPassword)
 }
@@ -178,7 +179,7 @@ export async function verifyCode(code: string, factorId?: string): Promise<void>
     if (error) throw error
     id = data.totp[0]?.id
   }
-  if (!id) throw new Error('Esta cuenta no tiene verificación en dos pasos.')
+  if (!id) throw new Error(translate('errors.session.noSecondFactor'))
   const { error } = await mfa.challengeAndVerify({ factorId: id, code })
   if (error) throw error
 }
@@ -199,31 +200,31 @@ export async function removeSecondFactor(): Promise<void> {
 // Errors
 // ---------------------------------------------------------------------------
 
+/** Supabase error codes we explain to the user, with their translation keys. */
 const MESSAGES: Record<string, string> = {
-  invalid_credentials: 'Correo o contraseña incorrectos.',
-  email_not_confirmed:
-    'Debes verificar tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada.',
-  user_already_exists: 'Este correo ya tiene una cuenta.',
-  email_exists: 'Este correo ya tiene una cuenta.',
-  email_address_invalid: 'El correo no es válido.',
-  weak_password: 'La contraseña es muy débil.',
-  same_password: 'La nueva contraseña debe ser diferente a la actual.',
-  over_email_send_rate_limit: 'Enviamos demasiados correos. Intenta de nuevo más tarde.',
-  over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
-  user_banned: 'Esta cuenta está deshabilitada.',
-  signup_disabled: 'El registro está deshabilitado por ahora.',
-  mfa_verification_failed: 'El código no es correcto o ya venció.',
-  mfa_challenge_expired: 'El código ya venció. Escribe el nuevo.',
-  insufficient_aal: 'Primero completa la verificación en dos pasos.',
-  session_not_found: 'Tu sesión terminó. Vuelve a iniciar sesión.',
-  otp_expired: 'El enlace ya venció. Solicita uno nuevo.',
+  invalid_credentials: 'errors.session.invalid_credentials',
+  email_not_confirmed: 'errors.session.email_not_confirmed',
+  user_already_exists: 'errors.session.email_exists',
+  email_exists: 'errors.session.email_exists',
+  email_address_invalid: 'errors.session.email_address_invalid',
+  weak_password: 'errors.session.weak_password',
+  same_password: 'errors.session.same_password',
+  over_email_send_rate_limit: 'errors.session.over_email_send_rate_limit',
+  over_request_rate_limit: 'errors.session.over_request_rate_limit',
+  user_banned: 'errors.session.user_banned',
+  signup_disabled: 'errors.session.signup_disabled',
+  mfa_verification_failed: 'errors.session.mfa_verification_failed',
+  mfa_challenge_expired: 'errors.session.mfa_challenge_expired',
+  insufficient_aal: 'errors.session.insufficient_aal',
+  session_not_found: 'errors.session.session_not_found',
+  otp_expired: 'errors.session.otp_expired',
 }
 
 /** A message for the user; our own errors already carry one. */
 export function authErrorMessage(error: unknown): string {
   const code = (error as { code?: string } | null)?.code
-  if (code && MESSAGES[code]) return MESSAGES[code]
+  if (code && MESSAGES[code]) return translate(MESSAGES[code])
   const isSupabaseError = Boolean(error && typeof error === 'object' && '__isAuthError' in error)
   if (error instanceof Error && !isSupabaseError) return error.message
-  return 'No pudimos completar la acción. Intenta de nuevo.'
+  return translate('errors.session.fallback')
 }

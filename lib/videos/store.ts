@@ -1,5 +1,6 @@
 import { ApiError, isUuid } from '@/lib/api/handler'
 import { STATIC_CATEGORIES } from '@/lib/constants/categories'
+import { getServerT } from '@/lib/i18n/server'
 import { getSupabaseAdminClient } from '@/lib/supabase/server'
 import type { Analytics } from '@/lib/types/entities/analytics'
 import type { Comment } from '@/lib/types/entities/comment'
@@ -8,9 +9,14 @@ import type { VideoInteractionState, VideoRecord } from '@/lib/types/entities/vi
 
 /** Videos, comments, reactions, ratings, views and followers. Server only. */
 
+/** Error text in the visitor's language; Spanish when there is no request (scripts, tests). */
+function errorText(key: string): string {
+  return getServerT()(key)
+}
+
 function db() {
   const client = getSupabaseAdminClient()
-  if (!client) throw new ApiError('La base de datos no está configurada.', 503)
+  if (!client) throw new ApiError(errorText('feed.api.databaseNotConfigured'), 503)
   return client
 }
 
@@ -98,7 +104,7 @@ export async function getVideo(
 
 export async function requireVideo(id: string, viewerId: string | null): Promise<VideoRecord> {
   const video = await getVideo(id, viewerId)
-  if (!video) throw new ApiError('Video no encontrado.', 404)
+  if (!video) throw new ApiError(errorText('feed.api.videoNotFound'), 404)
   return video
 }
 
@@ -113,9 +119,9 @@ export interface NewVideo {
 
 export async function createVideo(uploaderId: string, input: NewVideo): Promise<string> {
   const title = typeof input.title === 'string' ? input.title.trim() : ''
-  if (!title || title.length > 200) throw new ApiError('Escribe un título de hasta 200 caracteres.')
+  if (!title || title.length > 200) throw new ApiError(errorText('feed.api.titleLength'))
   if (!STATIC_CATEGORIES.some(c => c.name === input.category)) {
-    throw new ApiError('Categoría no válida.')
+    throw new ApiError(errorText('feed.api.invalidCategory'))
   }
   const description =
     typeof input.description === 'string' ? input.description.trim().slice(0, 5000) : ''
@@ -294,7 +300,7 @@ export async function setFollowing(
   followerId: string,
   following: boolean
 ): Promise<void> {
-  if (channelId === followerId) throw new ApiError('No puedes seguirte a ti mismo.')
+  if (channelId === followerId) throw new ApiError(errorText('feed.api.cannotFollowSelf'))
   const table = db().from('channel_followers')
   const { error } = following
     ? await table.upsert(

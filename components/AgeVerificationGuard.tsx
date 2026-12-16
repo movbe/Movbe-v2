@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslation } from 'react-i18next'
+
 import { useAgeVerification } from '@/lib/hooks/useAgeVerification'
 
 interface AgeVerificationGuardProps {
@@ -9,6 +11,7 @@ interface AgeVerificationGuardProps {
 
 export function AgeVerificationGuard({ children, fallback }: AgeVerificationGuardProps) {
   const { loading } = useAgeVerification()
+  const { t } = useTranslation()
 
   // Show loading state
   if (loading) {
@@ -17,7 +20,7 @@ export function AgeVerificationGuard({ children, fallback }: AgeVerificationGuar
         <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/30'>
           <div className='text-center'>
             <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto'></div>
-            <p className='mt-2 text-muted-foreground'>Verificando autenticación...</p>
+            <p className='mt-2 text-muted-foreground'>{t('auth.verifyingAuth')}</p>
           </div>
         </div>
       )

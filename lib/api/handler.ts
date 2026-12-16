@@ -1,16 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getRequestUser, type VerifiedUser } from '@/lib/auth/requestUser'
+import { DEFAULT_LOCALE } from '@/lib/i18n/config'
+import { getServerT } from '@/lib/i18n/server'
 import { checkRateLimit, rateLimitHeaders, type RateLimitRule } from '@/lib/utils/apiRateLimit'
 
 /** An error whose message is meant for the user. */
 export class ApiError extends Error {
+  /** Translation key; when set, the response carries it in the visitor's language. */
+  key?: string
+  params?: Record<string, unknown>
+
   constructor(
     message: string,
     public status = 400
   ) {
     super(message)
     this.name = 'ApiError'
+  }
+
+  /** An error from a translation key. Its message is the Spanish text (for logs and tests). */
+  static of(key: string, status = 400, params?: Record<string, unknown>): ApiError {
+    const error = new ApiError(getServerT(DEFAULT_LOCALE)(key, params), status)
+    error.key = key
+    error.params = params
+    return error
   }
 }
 
@@ -19,11 +33,12 @@ export async function handleErrors(run: () => Promise<NextResponse>): Promise<Ne
     return await run()
   } catch (err) {
     if (err instanceof ApiError) {
-      return NextResponse.json({ error: err.message }, { status: err.status })
+      const message = err.key ? getServerT()(err.key, err.params) : err.message
+      return NextResponse.json({ error: message }, { status: err.status })
     }
     // eslint-disable-next-line no-console
     console.error('[movbe] API error:', err)
-    return NextResponse.json({ error: 'Error procesando la solicitud.' }, { status: 500 })
+    return NextResponse.json({ error: getServerT()('account.api.requestFailed') }, { status: 500 })
   }
 }
 
@@ -35,12 +50,12 @@ export async function withUser(
 ): Promise<NextResponse> {
   return handleErrors(async () => {
     const user = await getRequestUser(request)
-    if (!user) throw new ApiError('Inicia sesión para continuar.', 401)
+    if (!user) throw ApiError.of('account.api.signInRequired', 401)
     if (rule) {
       const rl = await checkRateLimit(rule, user.uid)
       if (!rl.allowed) {
         return NextResponse.json(
-          { error: 'Demasiadas solicitudes. Intenta de nuevo en un momento.' },
+          { error: getServerT()('account.api.tooManyRequests') },
           { status: 429, headers: rateLimitHeaders(rl) }
         )
       }
@@ -63,6 +78,6 @@ export function isUuid(value: string): boolean {
 }
 
 export function requireUuid(value: string): string {
-  if (!isUuid(value)) throw new ApiError('No encontrado.', 404)
+  if (!isUuid(value)) throw ApiError.of('account.api.notFound', 404)
   return value
 }

@@ -15,10 +15,12 @@ import type { ApprovedPayment, Preapproval } from '@/lib/billing/mercadopago'
 import type { PlanTier } from '@/lib/shares/quotas'
 import { getSupabaseAdminClient } from '@/lib/supabase/server'
 
+/** `message` is a translation key (billing.errors.*), translated when sent to the browser. */
 export class BillingError extends Error {
   constructor(
     message: string,
-    public status = 400
+    public status = 400,
+    public params?: Record<string, unknown>
   ) {
     super(message)
     this.name = 'BillingError'
@@ -27,7 +29,7 @@ export class BillingError extends Error {
 
 function db(): SupabaseClient {
   const client = getSupabaseAdminClient()
-  if (!client) throw new BillingError('Los pagos requieren la base de datos configurada.', 503)
+  if (!client) throw new BillingError('billing.errors.noDatabase', 503)
   return client
 }
 
@@ -379,16 +381,11 @@ export async function assertTeamFits(ownerId: string, seats: number): Promise<vo
     .maybeSingle()
   assertOk(error)
   if (team?.owner_id !== ownerId) {
-    throw new BillingError(
-      'Ya perteneces a otro equipo. Sal de ese equipo antes de crear el tuyo.',
-      409
-    )
+    throw new BillingError('billing.errors.inOtherTeamCreate', 409)
   }
   const used = (await countTeamMembers(teamId)) + (await countOpenInvites(teamId))
   if (seats < used) {
-    throw new BillingError(
-      `Tu equipo usa ${used} asientos (personas + invitaciones pendientes). Elige al menos ${used}.`
-    )
+    throw new BillingError('billing.errors.seatsInUse', 400, { count: used })
   }
 }
 
@@ -477,14 +474,14 @@ async function requireOwnedTeam(ownerId: string): Promise<{ id: string; seats: n
     .select('id, seats')
     .eq('owner_id', ownerId)
     .maybeSingle()
-  if (!data) throw new BillingError('No tienes un equipo Business.', 404)
+  if (!data) throw new BillingError('billing.errors.noTeam', 404)
   return data as { id: string; seats: number }
 }
 
 export async function createTeamInvite(ownerId: string, label: string): Promise<TeamInviteView> {
   const team = await requireOwnedTeam(ownerId)
   if (!(await isTeamActive(team.id))) {
-    throw new BillingError('Tu plan Business no está activo.', 402)
+    throw new BillingError('billing.errors.businessInactive', 402)
   }
   const client = db()
   const [members, openInvites, live] = await Promise.all([
@@ -495,10 +492,7 @@ export async function createTeamInvite(ownerId: string, label: string): Promise<
   // Seats already given up for the next period can't be handed out
   const nextSeats = live.find(s => s.nextPlanTier === 'business')?.nextSeats ?? team.seats
   if (members + openInvites >= Math.min(team.seats, nextSeats)) {
-    throw new BillingError(
-      'No quedan asientos libres. Agrega asientos o elimina una invitación pendiente.',
-      409
-    )
+    throw new BillingError('billing.errors.noFreeSeats', 409)
   }
   const { data, error } = await client
     .from('team_invites')
@@ -520,7 +514,7 @@ export async function revokeTeamInvite(ownerId: string, inviteId: string): Promi
 }
 
 export async function removeTeamMember(ownerId: string, memberId: string): Promise<void> {
-  if (memberId === ownerId) throw new BillingError('No puedes quitarte a ti mismo del equipo.')
+  if (memberId === ownerId) throw new BillingError('billing.errors.cannotRemoveSelf')
   const team = await requireOwnedTeam(ownerId)
   await db().from('team_members').delete().eq('team_id', team.id).eq('user_id', memberId)
 }
@@ -539,10 +533,7 @@ export async function leaveTeam(userId: string): Promise<void> {
     const live = await listLiveSubscriptions(userId)
     const paying = live.some(s => s.planTier === 'business' && s.status !== 'pending')
     if (paying || (await isTeamActive(id))) {
-      throw new BillingError(
-        'Cancela tu plan Business y espera a que termine el periodo pagado para eliminar el equipo.',
-        409
-      )
+      throw new BillingError('billing.errors.cancelBeforeDelete', 409)
     }
     const { error } = await client.from('teams').delete().eq('id', id).eq('owner_id', userId)
     if (error) throw new Error(`teams delete failed: ${error.message}`)
@@ -560,15 +551,15 @@ export async function acceptTeamInvite(userId: string, token: string): Promise<{
     .eq('token', token)
     .maybeSingle()
   if (!invite || invite.used_by || Date.parse(invite.expires_at) < Date.now()) {
-    throw new BillingError('Esta invitación no es válida o ya expiró.', 404)
+    throw new BillingError('billing.errors.inviteExpired', 404)
   }
   const current = await getTeamIdForUser(userId)
   if (current === invite.team_id) return { teamId: invite.team_id }
   if (current) {
-    throw new BillingError('Ya perteneces a otro equipo. Sal de ese equipo primero.', 409)
+    throw new BillingError('billing.errors.inOtherTeam', 409)
   }
   if (!(await isTeamActive(invite.team_id))) {
-    throw new BillingError('El plan Business de este equipo no está activo.', 402)
+    throw new BillingError('billing.errors.teamInactive', 402)
   }
 
   // Claim the invite first so it can't be used twice concurrently
@@ -578,7 +569,7 @@ export async function acceptTeamInvite(userId: string, token: string): Promise<{
     .eq('id', invite.id)
     .is('used_by', null)
     .select('id')
-  if (!claimed?.length) throw new BillingError('Esta invitación ya fue usada.', 409)
+  if (!claimed?.length) throw new BillingError('billing.errors.inviteUsed', 409)
 
   const release = () =>
     client.from('team_invites').update({ used_by: null, used_at: null }).eq('id', invite.id)
@@ -590,7 +581,7 @@ export async function acceptTeamInvite(userId: string, token: string): Promise<{
   // The team may have been resized after the invite was made
   if (!team || (await countTeamMembers(invite.team_id)) >= team.seats) {
     await release()
-    throw new BillingError('Este equipo ya no tiene asientos libres.', 409)
+    throw new BillingError('billing.errors.teamFull', 409)
   }
   const { error } = await client
     .from('team_members')
@@ -602,6 +593,7 @@ export async function acceptTeamInvite(userId: string, token: string): Promise<{
   return { teamId: invite.team_id }
 }
 
+/** Subscription title shown in Mercado Pago; kept in Spanish (payments are made in Colombia). */
 export function describePlan(plan: PaidPlanTier, seats: number): string {
   const info = PLAN_INFO[plan]
   return info.perSeat

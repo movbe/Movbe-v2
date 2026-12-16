@@ -9,6 +9,8 @@ export interface UserProfile {
   isAdult: boolean
   dateOfBirth: string | null
   createdAt: string
+  /** Language the user chose ('es' | 'en'); null when they never picked one */
+  locale?: 'es' | 'en' | null
 }
 
 /** What other people can see (`GET /api/v1/channels/:id`); everything else in UserProfile is private. */

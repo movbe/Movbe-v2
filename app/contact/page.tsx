@@ -112,24 +112,31 @@ export default function ContactPage() {
                     </CardHeader>
                     <CardContent className='space-y-4'>
                       <div className='flex items-center gap-3 p-3 bg-background/50 rounded-lg'>
-                        <Mail className='h-5 w-5 text-primary' />
-                        <div>
+                        <Mail className='h-5 w-5 shrink-0 text-primary' />
+                        <div className='min-w-0'>
                           <p className='font-semibold'>{t('contact.email')}</p>
-                          <p className='text-sm text-muted-foreground'>contacto@movbe.com</p>
+                          <p className='text-sm text-muted-foreground break-all'>
+                            contacto@movbe.com
+                          </p>
                         </div>
                       </div>
 
                       <div className='flex items-center gap-3 p-3 bg-background/50 rounded-lg'>
-                        <Phone className='h-5 w-5 text-primary' />
-                        <div>
+                        <Phone className='h-5 w-5 shrink-0 text-primary' />
+                        <div className='min-w-0'>
                           <p className='font-semibold'>{t('contact.phone')}</p>
-                          <p className='text-sm text-muted-foreground'>+57 300 123 4567</p>
+                          <a
+                            href='tel:+573102268850'
+                            className='text-sm text-muted-foreground hover:underline'
+                          >
+                            +57 310 226 8850
+                          </a>
                         </div>
                       </div>
 
                       <div className='flex items-center gap-3 p-3 bg-background/50 rounded-lg'>
-                        <MapPin className='h-5 w-5 text-primary' />
-                        <div>
+                        <MapPin className='h-5 w-5 shrink-0 text-primary' />
+                        <div className='min-w-0'>
                           <p className='font-semibold'>{t('contact.location')}</p>
                           <p className='text-sm text-muted-foreground'>Barranquilla, Colombia</p>
                         </div>

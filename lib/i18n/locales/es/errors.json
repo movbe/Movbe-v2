@@ -1,0 +1,80 @@
+{
+  "errors": {
+    "auth": {
+      "invalidCredentials": "Credenciales inválidas",
+      "userNotFound": "Usuario no encontrado",
+      "emailAlreadyExists": "El email ya está registrado",
+      "weakPassword": "La contraseña es muy débil",
+      "networkError": "Error de conexión. Intenta nuevamente",
+      "unauthorized": "No tienes permisos para realizar esta acción"
+    },
+    "user": {
+      "notFound": "Usuario no encontrado",
+      "updateFailed": "Error al actualizar el usuario",
+      "deleteFailed": "Error al eliminar el usuario",
+      "avatarUploadFailed": "Error al subir el avatar"
+    },
+    "video": {
+      "notFound": "Video no encontrado",
+      "uploadFailed": "Error al subir el video",
+      "invalidFormat": "Formato de video no válido",
+      "fileTooLarge": "El archivo es muy grande",
+      "processingError": "Error al procesar el video"
+    },
+    "comments": {
+      "emptyContent": "El comentario no puede estar vacío",
+      "createFailed": "Error al crear el comentario",
+      "updateFailed": "Error al actualizar el comentario",
+      "deleteFailed": "Error al eliminar el comentario"
+    },
+    "general": {
+      "networkError": "Error de conexión",
+      "serverError": "Error del servidor",
+      "validationError": "Error de validación",
+      "permissionDenied": "Permisos insuficientes",
+      "rateLimitExceeded": "Demasiadas solicitudes. Intenta más tarde"
+    },
+    "forms": {
+      "requiredField": "Este campo es obligatorio",
+      "invalidEmail": "Email inválido",
+      "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
+      "passwordsDontMatch": "Las contraseñas no coinciden",
+      "minLength": "Debe tener al menos {{min}} caracteres",
+      "maxLength": "Debe tener máximo {{max}} caracteres",
+      "invalidUrl": "URL inválida",
+      "submit": "Enviar",
+      "submitting": "Enviando...",
+      "selectOption": "Selecciona una opción"
+    },
+    "password": {
+      "minLength": "La contraseña debe tener al menos 12 caracteres",
+      "uppercase": "La contraseña debe incluir al menos una mayúscula",
+      "lowercase": "La contraseña debe incluir al menos una minúscula",
+      "number": "La contraseña debe incluir al menos un número",
+      "symbol": "La contraseña debe incluir al menos un símbolo (!@#$%^&*(),.?\":{}|<>)",
+      "repeating": "La contraseña no puede tener 3 o más caracteres consecutivos iguales",
+      "common": "Esta contraseña es muy común, por favor elige una diferente"
+    },
+    "session": {
+      "invalid_credentials": "Correo o contraseña incorrectos.",
+      "email_not_confirmed": "Debes verificar tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada.",
+      "email_exists": "Este correo ya tiene una cuenta.",
+      "email_address_invalid": "El correo no es válido.",
+      "weak_password": "La contraseña es muy débil.",
+      "same_password": "La nueva contraseña debe ser diferente a la actual.",
+      "over_email_send_rate_limit": "Enviamos demasiados correos. Intenta de nuevo más tarde.",
+      "over_request_rate_limit": "Demasiados intentos. Espera unos minutos.",
+      "user_banned": "Esta cuenta está deshabilitada.",
+      "signup_disabled": "El registro está deshabilitado por ahora.",
+      "mfa_verification_failed": "El código no es correcto o ya venció.",
+      "mfa_challenge_expired": "El código ya venció. Escribe el nuevo.",
+      "insufficient_aal": "Primero completa la verificación en dos pasos.",
+      "session_not_found": "Tu sesión terminó. Vuelve a iniciar sesión.",
+      "otp_expired": "El enlace ya venció. Solicita uno nuevo.",
+      "emailHasAccount": "Este correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.",
+      "noAccountEmail": "No se pudo obtener el correo de la cuenta.",
+      "noSecondFactor": "Esta cuenta no tiene verificación en dos pasos.",
+      "fallback": "No pudimos completar la acción. Intenta de nuevo."
+    }
+  }
+}

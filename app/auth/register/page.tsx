@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { authErrorMessage, signInWithGoogle, signUp } from '@/lib/auth/session'
 import { Validator } from '@/lib/utils/validation'
-import { authRateLimiter, getUserIdentifier, formatTimeRemaining } from '@/lib/utils/rateLimiter'
+import { authRateLimiter, getUserIdentifier } from '@/lib/utils/rateLimiter'
 
 export default function RegisterPage() {
   const { t } = useTranslation()
@@ -89,9 +89,14 @@ export default function RegisterPage() {
     const userIdentifier = getUserIdentifier()
     if (authRateLimiter.isRateLimited(userIdentifier)) {
       const timeRemaining = authRateLimiter.getTimeUntilReset(userIdentifier)
-      setError(
-        `Demasiados intentos de registro. Intenta de nuevo en ${formatTimeRemaining(timeRemaining)}.`
-      )
+      const minutes = Math.ceil(timeRemaining / (1000 * 60))
+      const time =
+        minutes < 1
+          ? t('authPages.register.lessThanAMinute')
+          : minutes < 60
+            ? t('authPages.register.minutes', { count: minutes })
+            : t('authPages.register.hours', { count: Math.ceil(minutes / 60) })
+      setError(t('authPages.register.tooManyAttempts', { time }))
       setIsLoading(false)
       return
     }
@@ -185,6 +190,7 @@ export default function RegisterPage() {
             size='icon'
             className='absolute top-4 left-4 z-10'
             onClick={() => router.back()}
+            aria-label={t('common.back')}
           >
             <ArrowLeft className='h-6 w-6' />
           </Button>
@@ -268,6 +274,9 @@ export default function RegisterPage() {
                     size='icon'
                     className='absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent'
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? t('authPages.hidePassword') : t('authPages.showPassword')
+                    }
                   >
                     {showPassword ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
                   </Button>
@@ -276,14 +285,16 @@ export default function RegisterPage() {
                 {/* Password requirements */}
                 {showPasswordRequirements && (
                   <div className='text-xs space-y-1'>
-                    <p className='font-medium text-muted-foreground'>Requisitos de contraseña:</p>
+                    <p className='font-medium text-muted-foreground'>
+                      {t('authPages.register.requirementsTitle')}
+                    </p>
                     <ul className='list-disc list-inside space-y-1 text-muted-foreground pl-2'>
-                      <li>Al menos 12 caracteres</li>
-                      <li>Una letra mayúscula</li>
-                      <li>Una letra minúscula</li>
-                      <li>Un número</li>
-                      <li>Un símbolo (!@#$%^&amp;*(),.?&quot;:{}|&lt;&gt;)</li>
-                      <li>Sin caracteres repetidos consecutivos</li>
+                      <li>{t('authPages.register.requirementLength')}</li>
+                      <li>{t('authPages.register.requirementUppercase')}</li>
+                      <li>{t('authPages.register.requirementLowercase')}</li>
+                      <li>{t('authPages.register.requirementNumber')}</li>
+                      <li className='break-all'>{t('authPages.register.requirementSymbol')}</li>
+                      <li>{t('authPages.register.requirementNoRepeats')}</li>
                     </ul>
                   </div>
                 )}
@@ -331,6 +342,7 @@ export default function RegisterPage() {
                   variant='outline'
                   disabled={isLoading}
                   onClick={handleGoogleLogin}
+                  type='button'
                   className='w-full'
                 >
                   <svg className='mr-2 h-4 w-4' viewBox='0 0 24 24'>

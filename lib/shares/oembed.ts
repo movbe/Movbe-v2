@@ -1,4 +1,5 @@
 import { getVideo } from '@/lib/videos/store'
+import { getServerT } from '@/lib/i18n/server'
 
 export interface VideoOEmbedMetadata {
   provider: 'movbe' | 'youtube' | 'vimeo' | 'loom' | 'other'
@@ -84,7 +85,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
         const isPublic = video.visibility === 'public' && video.status === 'published'
         return {
           provider: 'movbe',
-          title: video.title || 'Video en Movbe',
+          title: video.title || getServerT()('share.oembed.movbeVideo'),
           authorName: video.uploaderName || '',
           thumbnailUrl: video.thumbnailURL || null,
           embedUrl: null,
@@ -98,7 +99,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
     }
     return {
       provider: 'movbe',
-      title: 'Video en Movbe',
+      title: getServerT()('share.oembed.movbeVideo'),
       authorName: '',
       thumbnailUrl: null,
       embedUrl: null,
@@ -127,7 +128,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
         }
         return {
           provider,
-          title: data.title || 'Video compartido con Movbe',
+          title: data.title || getServerT()('share.oembed.sharedVideo'),
           authorName: data.author_name || '',
           thumbnailUrl:
             data.thumbnail_url || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null),
@@ -142,7 +143,7 @@ export async function fetchVideoOEmbed(rawUrl: string): Promise<VideoOEmbedMetad
 
   return {
     provider,
-    title: 'Video compartido con Movbe',
+    title: getServerT()('share.oembed.sharedVideo'),
     authorName: '',
     thumbnailUrl: ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null,
     embedUrl: ytId ? `https://www.youtube.com/embed/${ytId}` : null,

@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getRequestUser, type VerifiedUser } from '@/lib/auth/requestUser'
+import { getServerT } from '@/lib/i18n/server'
 import { audioExtFromMime, buildPreviewAssets } from '@/lib/shares/assetPipeline'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { MAX_RECIPIENT_VARIANTS } from '@/lib/shares/quotas'
@@ -75,6 +76,7 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
 
 /** P3: adds a per-recipient version of a share with its own voice note. */
 export async function POST(request: NextRequest, context: { params: { shortId: string } }) {
+  const t = getServerT()
   try {
     const owned = await loadOwnedShare(request, context.params.shortId)
     if (!owned.ok) return owned.response
@@ -86,7 +88,7 @@ export async function POST(request: NextRequest, context: { params: { shortId: s
     )
     if (!rl.allowed) {
       return NextResponse.json(
-        { error: 'Demasiadas solicitudes. Intenta de nuevo en un momento.' },
+        { error: t('share.api.tooManyRequests') },
         { status: 429, headers: rateLimitHeaders(rl) }
       )
     }
@@ -95,20 +97,20 @@ export async function POST(request: NextRequest, context: { params: { shortId: s
     if (!quota.features.perRecipientEnabled) {
       return NextResponse.json(
         {
-          error: 'Los previews por destinatario están disponibles en el plan Business.',
+          error: t('share.api.recipientsPlan'),
           code: 'plan_feature',
         },
         { status: 403 }
       )
     }
     if (isShareExpired(share)) {
-      return NextResponse.json({ error: 'Este preview ya expiró.' }, { status: 410 })
+      return NextResponse.json({ error: t('share.api.previewExpired') }, { status: 410 })
     }
 
     const existing = await listShareVariants(share.id)
     if (existing.length >= MAX_RECIPIENT_VARIANTS) {
       return NextResponse.json(
-        { error: `Máximo ${MAX_RECIPIENT_VARIANTS} destinatarios por preview.` },
+        { error: t('share.api.maxRecipients', { max: MAX_RECIPIENT_VARIANTS }) },
         { status: 400 }
       )
     }
@@ -121,13 +123,13 @@ export async function POST(request: NextRequest, context: { params: { shortId: s
     const audioFile = formData.get('audio')
 
     if (!recipientLabel) {
-      return NextResponse.json({ error: 'recipientLabel is required' }, { status: 400 })
+      return NextResponse.json({ error: t('share.api.recipientRequired') }, { status: 400 })
     }
     if (!(audioFile instanceof File) || audioFile.size === 0) {
-      return NextResponse.json({ error: 'audio file is required' }, { status: 400 })
+      return NextResponse.json({ error: t('share.api.voiceNoteRequired') }, { status: 400 })
     }
     if (audioFile.size > MAX_AUDIO_UPLOAD_BYTES) {
-      return NextResponse.json({ error: 'Audio file exceeds 5 MB limit' }, { status: 413 })
+      return NextResponse.json({ error: t('share.api.audioTooLarge') }, { status: 413 })
     }
 
     const audioBuffer = Buffer.from(await audioFile.arrayBuffer())
@@ -174,7 +176,7 @@ export async function POST(request: NextRequest, context: { params: { shortId: s
     // eslint-disable-next-line no-console
     console.error('Error creating recipient variant:', err)
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to create variant' },
+      { error: err instanceof Error ? err.message : t('share.api.createVariantFailed') },
       { status: 500 }
     )
   }

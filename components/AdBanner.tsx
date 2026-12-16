@@ -49,10 +49,10 @@ export function AdBanner({
   const { t } = useTranslation()
 
   // Use translations with fallback to props or default values
-  const adTitle = title || t('ads.defaultTitle', 'Publicidad Patrocinada')
+  const adTitle = title || t('ads.defaultTitle')
   const adDescription = description || t('ads.defaultDescription')
   const adCtaText = ctaText || t('ads.defaultCta')
-  const adSponsor = sponsor || t('ads.sponsor', 'Patrocinado')
+  const adSponsor = sponsor || t('ads.sponsor')
 
   const handleClose = () => {
     setIsVisible(false)
@@ -70,6 +70,7 @@ export function AdBanner({
     }
   }
   const isInternal = ctaUrl.startsWith('/')
+  const isTextLayout = !(type === 'video' && videoUrl)
 
   if (!isVisible) return null
 
@@ -92,13 +93,15 @@ export function AdBanner({
       className={`
       relative overflow-hidden cursor-pointer group
       ${containerClasses[type]}
-      ${sizeClasses[size]}
+      ${isTextLayout ? 'min-h-24' : sizeClasses[size]}
       ${position === 'overlay' ? 'fixed top-4 right-4 z-50 w-80' : 'w-full'}
       ${className}
     `}
     >
-      {/* Sponsor Badge */}
-      <div className='absolute top-2 left-2 px-2 py-1 bg-black/70 text-white text-xs rounded backdrop-blur-sm z-10'>
+      {/* Sponsor Badge (the text layout shows it inline above the title instead) */}
+      <div
+        className={`${isTextLayout ? 'hidden' : ''} absolute top-2 left-2 px-2 py-1 bg-black/70 text-white text-xs rounded backdrop-blur-sm z-10`}
+      >
         {adSponsor}
       </div>
 
@@ -133,7 +136,7 @@ export function AdBanner({
                     setIsVideoPlaying(true)
                   }}
                   className='absolute inset-0 text-white hover:bg-white/20'
-                  aria-label='Reproducir video publicitario'
+                  aria-label={t('adBanner.playVideo')}
                 >
                   <Play className='h-12 w-12' />
                 </Button>
@@ -149,7 +152,7 @@ export function AdBanner({
             )}
           </div>
         ) : (
-          <div className='flex items-center w-full h-full p-3 sm:p-4'>
+          <div className='flex items-center w-full h-full p-3 pr-11 sm:p-4 sm:pr-12'>
             {/* Image */}
             <div className='flex-shrink-0 relative w-16 h-16 sm:w-20 sm:h-20 mr-3 sm:mr-4'>
               {icon ? (
@@ -168,6 +171,9 @@ export function AdBanner({
 
             {/* Text Content */}
             <div className='flex-1 min-w-0'>
+              <p className='mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>
+                {adSponsor}
+              </p>
               <h3 className='font-semibold text-sm sm:text-base line-clamp-1 mb-1'>{adTitle}</h3>
               <p className='text-xs sm:text-sm text-muted-foreground line-clamp-2 mb-2'>
                 {adDescription}
@@ -209,7 +215,7 @@ export function AdBanner({
 // Componente para marca de agua interactiva
 export function WatermarkAd({
   logoUrl = '/placeholder.svg?text=Logo',
-  brandName = 'Marca',
+  brandName,
   onClick,
   className = '',
 }: {
@@ -218,6 +224,8 @@ export function WatermarkAd({
   onClick?: () => void
   className?: string
 }) {
+  const { t } = useTranslation()
+  const brand = brandName || t('adBanner.defaultBrand')
   return (
     <div
       className={`
@@ -231,11 +239,11 @@ export function WatermarkAd({
       onClick={onClick}
       role='button'
       tabIndex={0}
-      aria-label={`Publicidad de ${brandName}`}
+      aria-label={t('adBanner.adFrom', { brand })}
     >
       <div className='flex items-center gap-2 px-2'>
-        <Image src={logoUrl} alt={brandName} width={24} height={24} className='rounded-full' />
-        <span className='text-xs font-medium'>{brandName}</span>
+        <Image src={logoUrl} alt={brand} width={24} height={24} className='rounded-full' />
+        <span className='text-xs font-medium'>{brand}</span>
       </div>
     </div>
   )
@@ -264,10 +272,9 @@ export function FullPageAd({
   const { t } = useTranslation()
 
   // Use translations with fallback to props or default values
-  const adTitle = title || t('ads.defaultTitle', 'Publicidad Especial')
-  const adDescription =
-    description || t('ads.defaultDescription', 'Oferta limitada por tiempo limitado')
-  const adCtaText = ctaText || t('ads.defaultCta', 'Aprovechar Oferta')
+  const adTitle = title || t('ads.defaultTitle')
+  const adDescription = description || t('ads.defaultDescription')
+  const adCtaText = ctaText || t('ads.defaultCta')
 
   // Auto-close después del tiempo especificado
   useState(() => {

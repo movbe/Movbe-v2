@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { AgeVerificationAlert } from '@/components/AgeVerificationAlert'
 import { useAgeVerification } from '@/lib/hooks/useAgeVerification'
@@ -17,6 +18,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const [isHydrated, setIsHydrated] = useState(false)
+  const { t } = useTranslation()
 
   // Handle hydration
   useEffect(() => {
@@ -58,7 +60,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         <div className='text-center'>
           <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto'></div>
           <p className='mt-2 text-muted-foreground' suppressHydrationWarning>
-            Cargando...
+            {t('common.loading')}
           </p>
         </div>
       </div>
@@ -92,7 +94,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         <div className='text-center'>
           <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto'></div>
           <p className='mt-2 text-muted-foreground' suppressHydrationWarning>
-            Verificando acceso...
+            {t('loading.verifyingAccess')}
           </p>
         </div>
       </div>
@@ -105,7 +107,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       <div className='min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/30'>
         <div className='text-center'>
           <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto'></div>
-          <p className='mt-2 text-muted-foreground'>Verificando permisos...</p>
+          <p className='mt-2 text-muted-foreground'>{t('loading.verifyingPermissions')}</p>
         </div>
       </div>
     )

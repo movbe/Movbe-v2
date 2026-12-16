@@ -1,5 +1,6 @@
 import emailjs from '@emailjs/browser'
 
+import { translate } from '@/lib/i18n'
 import { ContactFormData, IEmailService } from '@/lib/types'
 
 export class EmailService implements IEmailService {
@@ -25,7 +26,7 @@ export class EmailService implements IEmailService {
     try {
       await emailjs.send(this.serviceId, this.templateId, templateParams, this.publicKey)
     } catch {
-      throw new Error('Error al enviar el email')
+      throw new Error(translate('contactPage.sendFailed'))
     }
   }
 }

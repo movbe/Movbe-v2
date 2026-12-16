@@ -1,6 +1,7 @@
 'use client'
 
 import { Scissors } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
@@ -31,6 +32,7 @@ export function VideoScrubber({
   maxDuration = 180,
   onChange,
 }: VideoScrubberProps) {
+  const { t } = useTranslation()
   const handleRangeChange = (values: number[]) => {
     if (values.length !== 2) return
     const [nextStart, nextEnd] = values
@@ -58,7 +60,7 @@ export function VideoScrubber({
           />
         ) : (
           <div className='h-16 w-24 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground shrink-0'>
-            Preview
+            {t('share.scrubber.preview')}
           </div>
         )}
         <div className='min-w-0 flex-1'>
@@ -72,10 +74,10 @@ export function VideoScrubber({
       </div>
 
       <div className='space-y-2 pt-1'>
-        <div className='flex items-center justify-between text-xs'>
+        <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs'>
           <Label className='flex items-center gap-1.5'>
             <Scissors className='h-3.5 w-3.5' />
-            Fragmento del video
+            {t('share.scrubber.fragment')}
           </Label>
           <span className='font-mono text-muted-foreground'>
             {formatTime(start)} → {formatTime(end)} ({end - start}s)

@@ -3,10 +3,13 @@
 import { ChevronDown, ChevronUp, Shield } from 'lucide-react'
 import Link from 'next/link'
 import React, { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+
+const PRIVACY_EMAIL = 'movbe58@gmail.com'
 
 interface PrivacySectionProps {
   privacyAccepted: boolean
@@ -26,20 +29,22 @@ export function PrivacySection({
   disabled = false,
 }: PrivacySectionProps) {
   const [showFullPrivacy, setShowFullPrivacy] = useState(false)
+  const { t } = useTranslation()
+  const mail = <a href={`mailto:${PRIVACY_EMAIL}`} className='text-primary hover:underline' />
 
   return (
     <div className='rounded-xl border bg-muted/20 p-4 sm:p-5 space-y-4'>
       <div className='flex items-start justify-between gap-3'>
-        <div className='flex items-center gap-2'>
+        <div className='flex min-w-0 items-center gap-2'>
           <Shield className='h-5 w-5 text-primary shrink-0' />
-          <div>
+          <div className='min-w-0'>
             <h3 className='font-semibold text-sm sm:text-base text-foreground'>
-              Política de Privacidad (Privacy Policy)
+              {t('waitlist.privacy.title')}
             </h3>
             <p className='text-xs text-muted-foreground'>
-              Responsable: Movbe &bull; Contacto:{' '}
+              {t('waitlist.privacy.controller')}{' '}
               <a
-                href='mailto:movbe58@gmail.com'
+                href={`mailto:${PRIVACY_EMAIL}`}
                 className='text-primary hover:underline font-medium'
               >
                 movbe58@gmail.com
@@ -56,11 +61,11 @@ export function PrivacySection({
         >
           {showFullPrivacy ? (
             <>
-              <ChevronUp className='h-4 w-4 mr-1' /> Ocultar detalle
+              <ChevronUp className='h-4 w-4 mr-1' /> {t('waitlist.privacy.hideDetails')}
             </>
           ) : (
             <>
-              <ChevronDown className='h-4 w-4 mr-1' /> Ver detalle
+              <ChevronDown className='h-4 w-4 mr-1' /> {t('waitlist.privacy.showDetails')}
             </>
           )}
         </Button>
@@ -70,79 +75,52 @@ export function PrivacySection({
       {showFullPrivacy && (
         <div className='text-xs leading-relaxed text-muted-foreground space-y-3.5 pt-2 border-t max-h-72 overflow-y-auto pr-2 rounded'>
           <div>
-            <strong className='text-foreground block mb-0.5'>¿Qué información recopilamos?</strong>
-            <p>
-              Recopilamos tu nombre, dirección de correo electrónico y las respuestas que
-              proporciones al completar este formulario.
-            </p>
+            <strong className='text-foreground block mb-0.5'>
+              {t('waitlist.privacy.collectTitle')}
+            </strong>
+            <p>{t('waitlist.privacy.collectBody')}</p>
           </div>
-
           <div>
             <strong className='text-foreground block mb-0.5'>
-              ¿Para qué utilizamos tus datos?
+              {t('waitlist.privacy.useTitle')}
             </strong>
-            <p className='mb-1'>Utilizaremos tus datos personales para:</p>
+            <p className='mb-1'>{t('waitlist.privacy.useIntro')}</p>
             <ul className='list-disc list-inside space-y-0.5 ml-2'>
-              <li>Gestionar tu inscripción en la lista de espera de Rompehielo.</li>
-              <li>Contactarte sobre la versión Beta, su disponibilidad y el acceso anticipado.</li>
-              <li>
-                Enviarte novedades, actualizaciones y comunicaciones promocionales si has dado tu
-                consentimiento para recibirlas.
-              </li>
-              <li>
-                Analizar las respuestas para comprender las necesidades de los usuarios y mejorar
-                Rompehielo.
-              </li>
+              <li>{t('waitlist.privacy.use1')}</li>
+              <li>{t('waitlist.privacy.use2')}</li>
+              <li>{t('waitlist.privacy.use3')}</li>
+              <li>{t('waitlist.privacy.use4')}</li>
             </ul>
           </div>
-
           <div>
             <strong className='text-foreground block mb-0.5'>
-              ¿Cómo protegemos tu información?
+              {t('waitlist.privacy.protectTitle')}
             </strong>
-            <p>
-              Movbe adoptará medidas razonables para proteger tus datos personales frente al acceso,
-              uso, divulgación o pérdida no autorizados. El acceso a esta información estará
-              limitado a las personas y proveedores que necesiten utilizarla para las finalidades
-              descritas.
-            </p>
+            <p>{t('waitlist.privacy.protectBody')}</p>
           </div>
-
           <div>
             <strong className='text-foreground block mb-0.5'>
-              ¿Compartiremos tus datos personales?
+              {t('waitlist.privacy.shareTitle')}
             </strong>
-            <p>
-              Movbe no venderá tus datos personales. Podremos utilizar proveedores tecnológicos para
-              gestionar el formulario, almacenar información o enviar correos electrónicos, de
-              acuerdo con las condiciones y garantías de privacidad aplicables.
-            </p>
+            <p>{t('waitlist.privacy.shareBody')}</p>
           </div>
-
           <div>
             <strong className='text-foreground block mb-0.5'>
-              ¿Durante cuánto tiempo conservaremos tus datos?
+              {t('waitlist.privacy.retentionTitle')}
             </strong>
-            <p>
-              Conservaremos tus datos durante el tiempo necesario para gestionar la lista de espera
-              y cumplir las finalidades descritas, salvo que la legislación aplicable exija o
-              permita un período diferente.
-            </p>
+            <p>{t('waitlist.privacy.retentionBody')}</p>
           </div>
-
           <div>
-            <strong className='text-foreground block mb-0.5'>¿Cuáles son tus derechos?</strong>
-            <p>
-              Puedes solicitar información sobre el tratamiento de tus datos personales, pedir su
-              actualización o eliminación cuando corresponda, retirar tu consentimiento y ejercer
-              los demás derechos que te reconozca la legislación aplicable.
-            </p>
+            <strong className='text-foreground block mb-0.5'>
+              {t('waitlist.privacy.rightsTitle')}
+            </strong>
+            <p>{t('waitlist.privacy.rightsBody')}</p>
             <p className='mt-1'>
-              Para realizar una solicitud relacionada con tus datos personales, escribe a{' '}
-              <a href='mailto:movbe58@gmail.com' className='text-primary hover:underline'>
-                movbe58@gmail.com
-              </a>
-              .
+              <Trans
+                i18nKey='waitlist.privacy.rightsRequest'
+                values={{ email: PRIVACY_EMAIL }}
+                components={{ mail }}
+              />
             </p>
           </div>
         </div>
@@ -173,22 +151,20 @@ export function PrivacySection({
               >
                 <span className='font-bold text-destructive mr-1'>*</span>
                 <strong className='underline-offset-2'>
-                  Aceptación del aviso de privacidad
+                  {t('waitlist.privacy.acceptTitle')}
                 </strong>{' '}
                 <span className='text-xs font-normal text-muted-foreground'>
-                  (Casilla de verificación obligatoria)
+                  {t('waitlist.privacy.acceptHint')}
                 </span>
               </Label>
               <p className='text-xs text-muted-foreground leading-relaxed'>
-                He leído el aviso de privacidad y entiendo cómo Movbe utilizará mis datos personales
-                para gestionar mi inscripción en la lista de espera de Rompehielo y atender mi
-                solicitud.
+                {t('waitlist.privacy.acceptBody')}
               </p>
             </div>
           </div>
           {privacyError && (
             <p className='text-xs font-medium text-destructive mt-2 ml-7'>
-              Debes marcar esta casilla para poder enviar el formulario.
+              {t('waitlist.privacy.acceptError')}
             </p>
           )}
         </div>
@@ -208,21 +184,17 @@ export function PrivacySection({
                 htmlFor='promotional-consent-check'
                 className='text-xs sm:text-sm font-medium leading-relaxed cursor-pointer text-foreground'
               >
-                <strong>Consentimiento para recibir correos promocionales</strong>{' '}
+                <strong>{t('waitlist.privacy.promoTitle')}</strong>{' '}
                 <span className='text-xs font-normal text-muted-foreground'>
-                  (Casilla de verificación opcional, sin marcar por defecto)
+                  {t('waitlist.privacy.promoHint')}
                 </span>
               </Label>
               <p className='text-xs text-muted-foreground leading-relaxed'>
-                Autorizo expresamente a Movbe a utilizar mi correo electrónico para enviarme
-                novedades, actualizaciones, invitaciones a probar nuevas funciones y comunicaciones
-                comerciales o promocionales relacionadas con Rompehielo. Entiendo que puedo retirar
-                mi consentimiento en cualquier momento escribiendo a{' '}
-                <a href='mailto:movbe58@gmail.com' className='text-primary hover:underline'>
-                  movbe58@gmail.com
-                </a>{' '}
-                o utilizando el enlace para cancelar la suscripción incluido en los correos
-                electrónicos, cuando corresponda.
+                <Trans
+                  i18nKey='waitlist.privacy.promoBody'
+                  values={{ email: PRIVACY_EMAIL }}
+                  components={{ mail }}
+                />
               </p>
             </div>
           </div>
@@ -231,8 +203,11 @@ export function PrivacySection({
         {/* Contacto adicional para consultas sobre privacidad */}
         <div className='text-xs text-muted-foreground pt-1 flex items-center justify-between flex-wrap gap-2'>
           <span>
-            Contacto para consultas sobre privacidad:{' '}
-            <a href='mailto:movbe58@gmail.com' className='text-primary font-medium hover:underline'>
+            {t('waitlist.privacy.contact')}{' '}
+            <a
+              href={`mailto:${PRIVACY_EMAIL}`}
+              className='text-primary font-medium hover:underline'
+            >
               movbe58@gmail.com
             </a>
           </span>
@@ -241,7 +216,7 @@ export function PrivacySection({
             target='_blank'
             className='text-primary font-medium hover:underline'
           >
-            Ver aviso completo en pestaña nueva &rarr;
+            {t('waitlist.privacy.fullNotice')}
           </Link>
         </div>
       </div>

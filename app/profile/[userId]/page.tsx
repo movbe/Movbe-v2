@@ -14,6 +14,7 @@ import {
 import Image from 'next/image'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import HeaderDynamic from '@/components/HeaderDynamic'
 import { NavigationLink } from '@/components/NavigationLink'
@@ -37,18 +38,19 @@ import {
   toggleSubscription,
 } from '@/lib/store/slices/subscriptionSlice'
 
-// Default profile structure
+// Default profile structure. Empty name, bio and join date are shown with translated
+// defaults at render time, so they follow the active language.
 const defaultProfile = {
   id: '',
-  name: 'Usuario',
-  username: '@usuario',
-  bio: 'Creador de contenido en MOVBE',
+  name: '',
+  notFound: false,
+  bio: '',
   avatar: '/placeholder.svg?text=USER',
   coverImage: '/placeholder.svg?text=Cover',
   subscriberCount: 0,
   videoCount: 0,
   totalViews: 0,
-  joinDate: 'Recientemente',
+  joinDate: null as string | null,
   isSubscribed: false,
   isOwnProfile: false,
   socialLinks: {
@@ -59,6 +61,8 @@ const defaultProfile = {
 }
 
 export default function ProfilePage() {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language.startsWith('en') ? 'en-US' : 'es-CO'
   const params = useParams()
   const userId = params.userId as string
   const dispatch = useAppDispatch()
@@ -85,20 +89,15 @@ export default function ProfilePage() {
         // Use current user's profile
         setProfileData({
           id: userProfile.uid,
-          name: userProfile.displayName || user?.displayName || 'Usuario',
-          username: `@${userProfile.displayName?.toLowerCase().replace(/\s+/g, '') || 'usuario'}`,
-          bio: 'Creador de contenido en MOVBE', // TODO: Add bio field to user profile
+          name: userProfile.displayName || user?.displayName || '',
+          notFound: false,
+          bio: '', // TODO: Add bio field to user profile
           avatar: userProfile.photoURL || user?.photoURL || '/placeholder.svg?text=USER',
           coverImage: userProfile.coverImageURL || '/placeholder.svg?text=Cover',
           subscriberCount: 0,
           videoCount: 0,
           totalViews: 0,
-          joinDate: userProfile.createdAt
-            ? new Date(userProfile.createdAt).toLocaleDateString('es-ES', {
-                year: 'numeric',
-                month: 'long',
-              })
-            : 'Recientemente',
+          joinDate: userProfile.createdAt ?? null,
           isSubscribed: false,
           isOwnProfile: true,
           socialLinks: {
@@ -117,20 +116,15 @@ export default function ProfilePage() {
           if (otherUserProfile) {
             setProfileData({
               id: otherUserProfile.uid,
-              name: otherUserProfile.displayName || 'Usuario',
-              username: `@${otherUserProfile.displayName?.toLowerCase().replace(/\s+/g, '') || 'usuario'}`,
-              bio: 'Creador de contenido en MOVBE',
+              name: otherUserProfile.displayName || '',
+              notFound: false,
+              bio: '',
               avatar: otherUserProfile.photoURL || '/placeholder.svg?text=USER',
               coverImage: otherUserProfile.coverImageURL || '/placeholder.svg?text=Cover',
               subscriberCount: 0,
               videoCount: 0,
               totalViews: 0,
-              joinDate: otherUserProfile.createdAt
-                ? new Date(otherUserProfile.createdAt).toLocaleDateString('es-ES', {
-                    year: 'numeric',
-                    month: 'long',
-                  })
-                : 'Recientemente',
+              joinDate: otherUserProfile.createdAt ?? null,
               isSubscribed: false,
               isOwnProfile: false,
               socialLinks: {
@@ -145,8 +139,7 @@ export default function ProfilePage() {
           setProfileData({
             ...defaultProfile,
             id: userId,
-            name: 'Usuario no encontrado',
-            username: '@usuario',
+            notFound: true,
           })
         } finally {
           setProfileLoading(false)
@@ -159,7 +152,7 @@ export default function ProfilePage() {
 
   const [userVideos, setUserVideos] = useState<Video[]>([])
   const [videosLoading, setVideosLoading] = useState(true)
-  const [videosError, setVideosError] = useState<string | null>(null)
+  const [videosError, setVideosError] = useState(false)
   const [coverImageUploading, setCoverImageUploading] = useState(false)
 
   // Get values from Redux store
@@ -175,12 +168,12 @@ export default function ProfilePage() {
 
       try {
         setVideosLoading(true)
-        setVideosError(null)
+        setVideosError(false)
         const videoService = new VideoService()
         const videos = await videoService.getVideosByUser(userId)
         setUserVideos(videos)
       } catch {
-        setVideosError('Error al cargar los videos')
+        setVideosError(true)
       } finally {
         setVideosLoading(false)
       }
@@ -228,6 +221,19 @@ export default function ProfilePage() {
     )
   }
 
+  const displayName = profileData.notFound
+    ? t('account.profile.notFound')
+    : profileData.name || t('account.profile.defaultName')
+  const handle = `@${
+    (!profileData.notFound && profileData.name.toLowerCase().replace(/\s+/g, '')) ||
+    t('account.profile.defaultHandle')
+  }`
+  const bio = profileData.bio || t('account.profile.defaultBio')
+  const joinDate = profileData.joinDate
+    ? new Date(profileData.joinDate).toLocaleDateString(locale, { year: 'numeric', month: 'long' })
+    : t('account.profile.joinedRecently')
+  const totalViews = userVideos.reduce((total, video) => total + (video.viewCount || 0), 0)
+
   const handleSubscribe = async () => {
     // If user is not logged in, redirect to login
     if (!user) {
@@ -249,15 +255,17 @@ export default function ProfilePage() {
       ).unwrap()
 
       toast({
-        title: result.isSubscribed ? '¡Suscrito!' : 'Te has desuscrito',
+        title: result.isSubscribed
+          ? t('account.profile.subscribedToast')
+          : t('account.profile.unsubscribedToast'),
         description: result.isSubscribed
-          ? `Ahora sigues a ${profileData.name}`
-          : `Ya no seguirás a ${profileData.name}`,
+          ? t('account.profile.nowFollowing', { name: displayName })
+          : t('account.profile.noLongerFollowing', { name: displayName }),
       })
     } catch {
       toast({
-        title: 'Error',
-        description: 'Hubo un problema al procesar tu suscripción. Inténtalo de nuevo.',
+        title: t('common.error'),
+        description: t('account.profile.subscriptionError'),
         variant: 'destructive',
       })
     }
@@ -266,14 +274,14 @@ export default function ProfilePage() {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: `Perfil de ${profileData.name} en MOVBE`,
+        title: t('account.profile.shareTitle', { name: displayName }),
         url: window.location.href,
       })
     } else {
       navigator.clipboard.writeText(window.location.href)
       toast({
-        title: 'Enlace copiado',
-        description: 'El enlace del perfil se copió al portapapeles',
+        title: t('account.profile.linkCopied'),
+        description: t('account.profile.linkCopiedDescription'),
       })
     }
   }
@@ -287,11 +295,11 @@ export default function ProfilePage() {
     try {
       const { profile } = await changeCover(file)
       dispatch(setUserProfile(profile))
-      toast({ title: 'Portada actualizada' })
+      toast({ title: t('account.profile.coverUpdated') })
     } catch (err) {
       toast({
-        title: 'Error al subir la portada',
-        description: err instanceof Error ? err.message : 'Intenta de nuevo.',
+        title: t('account.profile.coverUploadError'),
+        description: err instanceof Error ? err.message : t('account.profile.tryAgain'),
         variant: 'destructive',
       })
     } finally {
@@ -302,7 +310,7 @@ export default function ProfilePage() {
   const formatNumber = (num: number) => {
     if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
     if (num >= 1000) return `${(num / 1000).toFixed(1)}K`
-    return num.toLocaleString()
+    return num.toLocaleString(locale)
   }
 
   const formatUploadDate = (uploadDate: string) => {
@@ -311,13 +319,11 @@ export default function ProfilePage() {
     const diffTime = Math.abs(now.getTime() - date.getTime())
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
 
-    if (diffDays === 1) return 'hace 1 día'
-    if (diffDays < 7) return `hace ${diffDays} días`
-    if (diffDays < 30)
-      return `hace ${Math.floor(diffDays / 7)} semana${Math.floor(diffDays / 7) > 1 ? 's' : ''}`
-    if (diffDays < 365)
-      return `hace ${Math.floor(diffDays / 30)} mes${Math.floor(diffDays / 30) > 1 ? 'es' : ''}`
-    return `hace ${Math.floor(diffDays / 365)} año${Math.floor(diffDays / 365) > 1 ? 's' : ''}`
+    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'always' })
+    if (diffDays < 7) return rtf.format(-diffDays, 'day')
+    if (diffDays < 30) return rtf.format(-Math.floor(diffDays / 7), 'week')
+    if (diffDays < 365) return rtf.format(-Math.floor(diffDays / 30), 'month')
+    return rtf.format(-Math.floor(diffDays / 365), 'year')
   }
 
   const formatDuration = (seconds: number) => {
@@ -338,7 +344,7 @@ export default function ProfilePage() {
             <div className='relative h-48 sm:h-64 md:h-80 lg:h-96'>
               <Image
                 src={profileData.coverImage}
-                alt={`Portada de ${profileData.name}`}
+                alt={t('account.profile.coverAlt', { name: displayName })}
                 fill
                 className='object-cover'
               />
@@ -360,7 +366,7 @@ export default function ProfilePage() {
                     className={`cursor-pointer inline-flex items-center justify-center rounded-lg bg-black/50 hover:bg-black/70 text-white p-3 transition-all duration-200 ${
                       coverImageUploading ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
-                    aria-label='Cambiar imagen de portada'
+                    aria-label={t('account.profile.changeCover')}
                   >
                     {coverImageUploading ? (
                       <div className='animate-spin rounded-full h-5 w-5 border-b-2 border-white' />
@@ -376,9 +382,9 @@ export default function ProfilePage() {
                 <div className='space-y-3 sm:space-y-0'>
                   <div className='flex flex-row items-start sm:items-end gap-3 sm:gap-4'>
                     <Avatar className='h-16 w-16 sm:h-24 sm:w-24 md:h-32 md:w-32 ring-4 ring-white/20 flex-shrink-0'>
-                      <AvatarImage src={profileData.avatar} alt={profileData.name} />
+                      <AvatarImage src={profileData.avatar} alt={displayName} />
                       <AvatarFallback className='text-lg sm:text-xl font-bold'>
-                        {profileData.name
+                        {displayName
                           .split(' ')
                           .map(n => n[0])
                           .join('')}
@@ -387,26 +393,27 @@ export default function ProfilePage() {
 
                     <div className='flex-1 text-white min-w-0'>
                       <h1 className='text-lg sm:text-3xl md:text-4xl font-bold mb-1 truncate'>
-                        {profileData.name}
+                        {displayName}
                       </h1>
-                      <p className='text-sm sm:text-xl text-white/80 mb-2 truncate'>
-                        {profileData.username}
-                      </p>
+                      <p className='text-sm sm:text-xl text-white/80 mb-2 truncate'>{handle}</p>
                       <div className='flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-white/70'>
                         <span className='flex items-center gap-1'>
                           <Users className='h-3 w-3 sm:h-4 sm:w-4' />
-                          {formatNumber(subscriberCount)} suscriptores
+                          {t('account.profile.subscribers', {
+                            count: subscriberCount,
+                            value: formatNumber(subscriberCount),
+                          })}
                         </span>
                         <span className='flex items-center gap-1'>
                           <VideoIcon className='h-3 w-3 sm:h-4 sm:w-4' />
-                          {userVideos.length} videos
+                          {t('account.profile.videos', { count: userVideos.length })}
                         </span>
                         <span className='flex items-center gap-1'>
                           <Eye className='h-3 w-3 sm:h-4 sm:w-4' />
-                          {formatNumber(
-                            userVideos.reduce((total, video) => total + video.viewCount, 0)
-                          )}{' '}
-                          vistas
+                          {t('account.profile.views', {
+                            count: totalViews,
+                            value: formatNumber(totalViews),
+                          })}
                         </span>
                       </div>
                     </div>
@@ -425,11 +432,11 @@ export default function ProfilePage() {
                         >
                           {isSubscriptionLoading
                             ? isSubscribed
-                              ? 'Cancelando...'
-                              : 'Suscribiendo...'
+                              ? t('account.profile.cancelling')
+                              : t('account.profile.subscribing')
                             : isSubscribed
-                              ? 'Suscrito'
-                              : 'Suscribirse'}
+                              ? t('account.profile.subscribed')
+                              : t('account.profile.subscribe')}
                         </Button>
                       )}
 
@@ -438,7 +445,7 @@ export default function ProfilePage() {
                         size='icon'
                         onClick={handleShare}
                         className='bg-white/20 hover:bg-white/30 text-white border-white/30 touch-manipulation min-w-[44px] min-h-[44px]'
-                        aria-label='Compartir perfil'
+                        aria-label={t('account.profile.shareProfile')}
                       >
                         <Share2 className='h-4 w-4' />
                       </Button>
@@ -449,7 +456,7 @@ export default function ProfilePage() {
                             variant='outline'
                             size='icon'
                             className='bg-white/20 hover:bg-white/30 text-white border-white/30 touch-manipulation min-w-[44px] min-h-[44px]'
-                            aria-label='Configurar perfil'
+                            aria-label={t('account.profile.profileSettings')}
                           >
                             <Settings className='h-4 w-4' />
                           </Button>
@@ -474,11 +481,11 @@ export default function ProfilePage() {
                       >
                         {isSubscriptionLoading
                           ? isSubscribed
-                            ? 'Cancelando...'
-                            : 'Suscribiendo...'
+                            ? t('account.profile.cancelling')
+                            : t('account.profile.subscribing')
                           : isSubscribed
-                            ? 'Suscrito'
-                            : 'Suscribirse'}
+                            ? t('account.profile.subscribed')
+                            : t('account.profile.subscribe')}
                       </Button>
                     )}
 
@@ -487,7 +494,7 @@ export default function ProfilePage() {
                       size='sm'
                       onClick={handleShare}
                       className='bg-white/20 hover:bg-white/30 text-white border-white/30 touch-manipulation'
-                      aria-label='Compartir perfil'
+                      aria-label={t('account.profile.shareProfile')}
                     >
                       <Share2 className='h-4 w-4' />
                     </Button>
@@ -498,7 +505,7 @@ export default function ProfilePage() {
                           variant='outline'
                           size='sm'
                           className='bg-white/20 hover:bg-white/30 text-white border-white/30 touch-manipulation'
-                          aria-label='Configurar perfil'
+                          aria-label={t('account.profile.profileSettings')}
                         >
                           <Settings className='h-4 w-4' />
                         </Button>
@@ -513,16 +520,18 @@ export default function ProfilePage() {
             <div className='max-w-7xl mx-auto p-1 xs:p-4 sm:p-6 md:p-8 w-full min-w-0'>
               <Tabs defaultValue='videos' className='space-y-6'>
                 <TabsList className='grid w-full grid-cols-3 md:w-96 touch-manipulation'>
-                  <TabsTrigger value='videos'>Videos</TabsTrigger>
-                  <TabsTrigger value='about'>Acerca de</TabsTrigger>
-                  <TabsTrigger value='stats'>Estadísticas</TabsTrigger>
+                  <TabsTrigger value='videos'>{t('account.profile.tabVideos')}</TabsTrigger>
+                  <TabsTrigger value='about'>{t('account.profile.tabAbout')}</TabsTrigger>
+                  <TabsTrigger value='stats'>{t('account.profile.tabStats')}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value='videos' className='space-y-4'>
-                  <div className='flex items-center justify-between'>
-                    <h2 className='text-xl font-semibold'>Videos ({userVideos.length})</h2>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <h2 className='text-xl font-semibold'>
+                      {t('account.profile.videosHeading', { count: userVideos.length })}
+                    </h2>
                     <Button variant='outline' size='sm' className='touch-manipulation'>
-                      Más recientes
+                      {t('account.profile.newest')}
                     </Button>
                   </div>
 
@@ -543,7 +552,9 @@ export default function ProfilePage() {
                     // Error state
                     <div className='text-center py-12'>
                       <VideoIcon className='h-12 w-12 mx-auto text-muted-foreground mb-4' />
-                      <p className='text-muted-foreground'>{videosError}</p>
+                      <p className='text-muted-foreground'>
+                        {t('account.profile.loadVideosError')}
+                      </p>
                     </div>
                   ) : userVideos.length === 0 ? (
                     // Empty state
@@ -551,12 +562,14 @@ export default function ProfilePage() {
                       <VideoIcon className='h-12 w-12 mx-auto text-muted-foreground mb-4' />
                       <p className='text-muted-foreground'>
                         {isOwnProfile
-                          ? 'Aún no has subido videos'
-                          : 'Este usuario no ha subido videos'}
+                          ? t('account.profile.noVideosOwn')
+                          : t('account.profile.noVideosOther')}
                       </p>
                       {isOwnProfile && (
                         <NavigationLink href='/upload'>
-                          <Button className='mt-4 touch-manipulation'>Subir tu primer video</Button>
+                          <Button className='mt-4 touch-manipulation'>
+                            {t('account.profile.uploadFirst')}
+                          </Button>
                         </NavigationLink>
                       )}
                     </div>
@@ -586,7 +599,12 @@ export default function ProfilePage() {
                                 {video.title}
                               </h3>
                               <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-                                <span>{formatNumber(video.viewCount || 0)} vistas</span>
+                                <span>
+                                  {t('account.profile.views', {
+                                    count: video.viewCount || 0,
+                                    value: formatNumber(video.viewCount || 0),
+                                  })}
+                                </span>
                                 <span>•</span>
                                 <span>{formatUploadDate(video.uploadDate)}</span>
                               </div>
@@ -601,47 +619,53 @@ export default function ProfilePage() {
                 <TabsContent value='about' className='space-y-6'>
                   <Card>
                     <CardHeader>
-                      <CardTitle>Descripción</CardTitle>
+                      <CardTitle>{t('account.profile.description')}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className='text-muted-foreground leading-relaxed'>{profileData.bio}</p>
+                      <p className='text-muted-foreground leading-relaxed'>{bio}</p>
                     </CardContent>
                   </Card>
 
                   <Card>
                     <CardHeader>
-                      <CardTitle>Información del Canal</CardTitle>
+                      <CardTitle>{t('account.profile.channelInfo')}</CardTitle>
                     </CardHeader>
                     <CardContent className='space-y-4'>
                       <div className='flex items-center gap-2'>
                         <Calendar className='h-4 w-4 text-muted-foreground' />
-                        <span className='text-sm'>Se unió en {profileData.joinDate}</span>
+                        <span className='text-sm'>
+                          {t('account.profile.joinedOn', { date: joinDate })}
+                        </span>
                       </div>
 
                       <Separator />
 
                       <div>
-                        <h4 className='font-semibold mb-2'>Estadísticas</h4>
+                        <h4 className='font-semibold mb-2'>{t('account.profile.tabStats')}</h4>
                         <div className='grid grid-cols-2 md:grid-cols-3 gap-4'>
                           <div className='text-center p-3 bg-muted/30 rounded-lg'>
                             <div className='text-2xl font-bold text-primary'>
                               {formatNumber(subscriberCount)}
                             </div>
-                            <div className='text-sm text-muted-foreground'>Suscriptores</div>
+                            <div className='text-sm text-muted-foreground'>
+                              {t('account.profile.subscribersLabel')}
+                            </div>
                           </div>
                           <div className='text-center p-3 bg-muted/30 rounded-lg'>
                             <div className='text-2xl font-bold text-primary'>
                               {userVideos.length}
                             </div>
-                            <div className='text-sm text-muted-foreground'>Videos</div>
+                            <div className='text-sm text-muted-foreground'>
+                              {t('account.profile.videosLabel')}
+                            </div>
                           </div>
                           <div className='text-center p-3 bg-muted/30 rounded-lg'>
                             <div className='text-2xl font-bold text-primary'>
-                              {formatNumber(
-                                userVideos.reduce((total, video) => total + video.viewCount, 0)
-                              )}
+                              {formatNumber(totalViews)}
                             </div>
-                            <div className='text-sm text-muted-foreground'>Vistas totales</div>
+                            <div className='text-sm text-muted-foreground'>
+                              {t('account.profile.totalViews')}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -654,9 +678,9 @@ export default function ProfilePage() {
                     <CardHeader>
                       <CardTitle className='flex items-center gap-2'>
                         <Eye className='h-5 w-5' />
-                        Rendimiento del Canal
+                        {t('account.profile.channelPerformance')}
                       </CardTitle>
-                      <CardDescription>Estadísticas públicas del canal</CardDescription>
+                      <CardDescription>{t('account.profile.publicStats')}</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
@@ -666,21 +690,27 @@ export default function ProfilePage() {
                               userVideos.reduce((sum, v) => sum + (v.viewCount || 0), 0)
                             )}
                           </div>
-                          <div className='text-sm text-blue-600/70'>Vistas Totales</div>
+                          <div className='text-sm text-blue-600/70'>
+                            {t('account.profile.totalViewsTitle')}
+                          </div>
                         </div>
 
                         <div className='text-center p-4 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950/30 dark:to-green-900/30 rounded-lg'>
                           <div className='text-2xl font-bold text-green-600'>
                             {formatNumber(subscriberCount)}
                           </div>
-                          <div className='text-sm text-green-600/70'>Suscriptores</div>
+                          <div className='text-sm text-green-600/70'>
+                            {t('account.profile.subscribersLabel')}
+                          </div>
                         </div>
 
                         <div className='text-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950/30 dark:to-purple-900/30 rounded-lg'>
                           <div className='text-2xl font-bold text-purple-600'>
                             {userVideos.length}
                           </div>
-                          <div className='text-sm text-purple-600/70'>Videos</div>
+                          <div className='text-sm text-purple-600/70'>
+                            {t('account.profile.videosLabel')}
+                          </div>
                         </div>
 
                         <div className='text-center p-4 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950/30 dark:to-orange-900/30 rounded-lg'>
@@ -689,7 +719,9 @@ export default function ProfilePage() {
                               userVideos.reduce((total, video) => total + (video.likeCount || 0), 0)
                             )}
                           </div>
-                          <div className='text-sm text-orange-600/70'>Likes Totales</div>
+                          <div className='text-sm text-orange-600/70'>
+                            {t('account.profile.totalLikes')}
+                          </div>
                         </div>
                       </div>
                     </CardContent>
@@ -697,7 +729,7 @@ export default function ProfilePage() {
 
                   <Card>
                     <CardHeader>
-                      <CardTitle>Videos Más Populares</CardTitle>
+                      <CardTitle>{t('account.profile.mostPopular')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className='space-y-3'>
@@ -713,10 +745,15 @@ export default function ProfilePage() {
                                       #{index + 1}
                                     </span>
                                   </div>
-                                  <div className='flex-1'>
-                                    <h4 className='font-semibold text-sm'>{video.title}</h4>
+                                  <div className='flex-1 min-w-0'>
+                                    <h4 className='font-semibold text-sm truncate'>
+                                      {video.title}
+                                    </h4>
                                     <p className='text-xs text-muted-foreground'>
-                                      {formatNumber(video.viewCount || 0)} vistas
+                                      {t('account.profile.views', {
+                                        count: video.viewCount || 0,
+                                        value: formatNumber(video.viewCount || 0),
+                                      })}
                                     </p>
                                   </div>
                                   <Heart className='h-4 w-4 text-red-500' />
@@ -726,7 +763,9 @@ export default function ProfilePage() {
                         ) : (
                           <div className='text-center py-8'>
                             <VideoIcon className='h-12 w-12 text-muted-foreground mx-auto mb-4' />
-                            <p className='text-muted-foreground'>No hay videos para mostrar</p>
+                            <p className='text-muted-foreground'>
+                              {t('account.profile.noVideosToShow')}
+                            </p>
                           </div>
                         )}
                       </div>

@@ -4,12 +4,38 @@ import { ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
+const PRIVACY_EMAIL = 'movbe58@gmail.com'
+
 export default function TermsPage() {
   const router = useRouter()
+  const { t, i18n } = useTranslation()
+  const dateLocale = i18n.language === 'en' ? 'en-US' : 'es-CO'
+
+  const listSection = (n: 's3' | 's4' | 's5', items: string[]) => (
+    <section>
+      <h2 className='text-xl font-semibold mb-3'>{t(`legal.terms.${n}.title`)}</h2>
+      <div className='text-muted-foreground leading-relaxed space-y-2'>
+        <p>{t(`legal.terms.${n}.intro`)}</p>
+        <ul className='list-disc list-inside space-y-1 ml-4'>
+          {items.map(item => (
+            <li key={item}>{t(`legal.terms.${n}.items.${item}`)}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+
+  const textSection = (n: 's1' | 's2' | 's6' | 's7' | 's8' | 's9') => (
+    <section>
+      <h2 className='text-xl font-semibold mb-3'>{t(`legal.terms.${n}.title`)}</h2>
+      <p className='text-muted-foreground leading-relaxed'>{t(`legal.terms.${n}.p1`)}</p>
+    </section>
+  )
 
   return (
     <div className='min-h-screen bg-muted/50 p-4 relative overflow-y-auto mobile-scroll-container ios-scroll-fix'>
@@ -39,222 +65,123 @@ export default function TermsPage() {
             size='icon'
             className='absolute top-4 left-4 z-10'
             onClick={() => router.back()}
+            aria-label={t('legal.common.back')}
           >
             <ArrowLeft className='h-6 w-6' />
           </Button>
 
-          <CardHeader className='pt-12 text-center'>
-            <CardTitle className='text-2xl sm:text-3xl'>Términos y Condiciones</CardTitle>
+          <CardHeader className='pt-16 text-center'>
+            <CardTitle className='text-2xl sm:text-3xl break-words'>
+              {t('legal.terms.title')}
+            </CardTitle>
             <p className='text-muted-foreground'>
-              Última actualización: {new Date().toLocaleDateString('es-ES')}
+              {t('legal.common.lastUpdated', {
+                date: new Date().toLocaleDateString(dateLocale),
+              })}
             </p>
           </CardHeader>
 
-          <CardContent className='space-y-6 text-sm sm:text-base'>
+          <CardContent className='space-y-6 text-sm sm:text-base break-words'>
+            {textSection('s1')}
+            {textSection('s2')}
+            {listSection('s3', ['i1', 'i2', 'i3', 'i4'])}
+            {listSection('s4', ['i1', 'i2', 'i3', 'i4'])}
+            {listSection('s5', ['i1', 'i2', 'i3', 'i4', 'i5'])}
+            {textSection('s6')}
+            {textSection('s7')}
+            {textSection('s8')}
+            {textSection('s9')}
+
             <section>
-              <h2 className='text-xl font-semibold mb-3'>1. Aceptación de los Términos</h2>
+              <h2 className='text-xl font-semibold mb-3'>{t('legal.terms.s10.title')}</h2>
               <p className='text-muted-foreground leading-relaxed'>
-                Al acceder y utilizar Movbe, usted acepta estar sujeto a estos Términos y
-                Condiciones de uso. Si no está de acuerdo con alguna parte de estos términos, no
-                debe utilizar nuestro servicio.
-              </p>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>2. Descripción del Servicio</h2>
-              <p className='text-muted-foreground leading-relaxed'>
-                Movbe es una plataforma de compartición de videos que permite a los usuarios cargar,
-                ver, compartir y comentar contenido de video. Nos reservamos el derecho de modificar
-                o discontinuar el servicio en cualquier momento.
-              </p>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>3. Registro de Cuenta</h2>
-              <div className='text-muted-foreground leading-relaxed space-y-2'>
-                <p>
-                  Para utilizar ciertas funciones del servicio, debe registrar una cuenta. Al
-                  registrarse, usted se compromete a:
-                </p>
-                <ul className='list-disc list-inside space-y-1 ml-4'>
-                  <li>Proporcionar información precisa y completa</li>
-                  <li>Mantener la seguridad de su contraseña</li>
-                  <li>Actualizar su información cuando sea necesario</li>
-                  <li>Ser responsable de toda actividad en su cuenta</li>
-                </ul>
-              </div>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>4. Contenido del Usuario</h2>
-              <div className='text-muted-foreground leading-relaxed space-y-2'>
-                <p>Al cargar contenido a Movbe, usted declara que:</p>
-                <ul className='list-disc list-inside space-y-1 ml-4'>
-                  <li>Es el propietario del contenido o tiene los derechos necesarios</li>
-                  <li>El contenido no infringe derechos de terceros</li>
-                  <li>El contenido cumple con nuestras políticas comunitarias</li>
-                  <li>No contiene material ilegal, difamatorio o dañino</li>
-                </ul>
-              </div>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>5. Conducta Prohibida</h2>
-              <div className='text-muted-foreground leading-relaxed space-y-2'>
-                <p>Los usuarios no pueden:</p>
-                <ul className='list-disc list-inside space-y-1 ml-4'>
-                  <li>Cargar contenido que viole derechos de autor</li>
-                  <li>Acosar, intimidar o amenazar a otros usuarios</li>
-                  <li>Usar el servicio para actividades ilegales</li>
-                  <li>Intentar acceder a cuentas de otros usuarios</li>
-                  <li>Distribuir virus o código malicioso</li>
-                </ul>
-              </div>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>6. Privacidad</h2>
-              <p className='text-muted-foreground leading-relaxed'>
-                Su privacidad es importante para nosotros. Recopilamos y utilizamos su información
-                personal de acuerdo con nuestra Política de Privacidad, que forma parte integral de
-                estos términos.
-              </p>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>7. Propiedad Intelectual</h2>
-              <p className='text-muted-foreground leading-relaxed'>
-                Movbe y su contenido original, características y funcionalidad son propiedad de
-                Movbe y están protegidos por derechos de autor, marcas comerciales y otras leyes de
-                propiedad intelectual.
-              </p>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>8. Limitación de Responsabilidad</h2>
-              <p className='text-muted-foreground leading-relaxed'>
-                Movbe no será responsable por daños indirectos, incidentales, especiales o
-                consecuentes que resulten del uso o la imposibilidad de usar el servicio, incluso si
-                hemos sido advertidos de la posibilidad de tales daños.
-              </p>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>9. Modificaciones</h2>
-              <p className='text-muted-foreground leading-relaxed'>
-                Nos reservamos el derecho de modificar estos términos en cualquier momento. Las
-                modificaciones serán efectivas inmediatamente después de su publicación. Su uso
-                continuado del servicio constituye su aceptación de los términos modificados.
-              </p>
-            </section>
-
-            <section>
-              <h2 className='text-xl font-semibold mb-3'>10. Contacto</h2>
-              <p className='text-muted-foreground leading-relaxed'>
-                Si tiene preguntas sobre estos Términos y Condiciones, puede contactarnos en:
+                {t('legal.terms.s10.p1')}
                 <br />
-                <span className='font-medium'>Email:</span> legal@movbe.com
+                <span className='font-medium'>{t('legal.terms.s10.email')}</span>{' '}
+                <span className='break-all'>legal@movbe.com</span>
                 <br />
-                <span className='font-medium'>Teléfono:</span> +1 (555) 123-4567
+                <span className='font-medium'>{t('legal.terms.s10.phone')}</span>{' '}
+                <a href='tel:+573102268850' className='hover:underline'>
+                  +57 310 226 8850
+                </a>
               </p>
             </section>
 
             <section>
               <h2 className='text-xl font-semibold mb-3'>
-                Política de Privacidad y Tratamiento de Datos Personales (Privacy Policy)
+                {t('legal.terms.privacySection.title')}
               </h2>
               <div className='text-muted-foreground leading-relaxed space-y-4'>
                 <p>
                   <span className='font-semibold text-foreground'>
-                    Responsable del tratamiento:
+                    {t('legal.common.controller')}
                   </span>{' '}
                   Movbe
                   <br />
                   <span className='font-semibold text-foreground'>
-                    Correo electrónico de contacto:
+                    {t('legal.common.contactEmail')}
                   </span>{' '}
-                  <a href='mailto:movbe58@gmail.com' className='text-primary hover:underline'>
-                    movbe58@gmail.com
+                  <a
+                    href={`mailto:${PRIVACY_EMAIL}`}
+                    className='text-primary hover:underline break-all'
+                  >
+                    {PRIVACY_EMAIL}
                   </a>
                 </p>
 
                 <div>
                   <h3 className='font-semibold text-foreground mb-1'>
-                    ¿Qué información recopilamos?
+                    {t('legal.privacy.collect.title')}
                   </h3>
-                  <p>
-                    Recopilamos tu nombre, dirección de correo electrónico y las respuestas que
-                    proporciones al completar este formulario.
-                  </p>
+                  <p>{t('legal.privacy.collect.body')}</p>
                 </div>
 
                 <div>
                   <h3 className='font-semibold text-foreground mb-1'>
-                    ¿Para qué utilizamos tus datos?
+                    {t('legal.privacy.use.title')}
                   </h3>
-                  <p className='mb-2'>Utilizaremos tus datos personales para:</p>
+                  <p className='mb-2'>{t('legal.privacy.use.intro')}</p>
                   <ul className='list-disc list-inside space-y-1 ml-4'>
-                    <li>Gestionar tu inscripción en la lista de espera de Rompehielo.</li>
-                    <li>
-                      Contactarte sobre la versión Beta, su disponibilidad y el acceso anticipado.
-                    </li>
-                    <li>
-                      Enviarte novedades, actualizaciones y comunicaciones promocionales si has dado
-                      tu consentimiento para recibirlas.
-                    </li>
-                    <li>
-                      Analizar las respuestas para comprender las necesidades de los usuarios y
-                      mejorar Rompehielo.
-                    </li>
+                    <li>{t('legal.privacy.use.items.i1')}</li>
+                    <li>{t('legal.privacy.use.items.i2')}</li>
+                    <li>{t('legal.privacy.use.items.i3')}</li>
+                    <li>{t('legal.privacy.use.items.i4')}</li>
                   </ul>
                 </div>
 
                 <div>
                   <h3 className='font-semibold text-foreground mb-1'>
-                    ¿Cómo protegemos tu información?
+                    {t('legal.privacy.protect.title')}
                   </h3>
-                  <p>
-                    Movbe adoptará medidas razonables para proteger tus datos personales frente al
-                    acceso, uso, divulgación o pérdida no autorizados. El acceso a esta información
-                    estará limitado a las personas y proveedores que necesiten utilizarla para las
-                    finalidades descritas.
-                  </p>
+                  <p>{t('legal.privacy.protect.body')}</p>
                 </div>
 
                 <div>
                   <h3 className='font-semibold text-foreground mb-1'>
-                    ¿Compartiremos tus datos personales?
+                    {t('legal.privacy.sharing.title')}
                   </h3>
-                  <p>
-                    Movbe no venderá tus datos personales. Podremos utilizar proveedores
-                    tecnológicos para gestionar el formulario, almacenar información o enviar
-                    correos electrónicos, de acuerdo con las condiciones y garantías de privacidad
-                    aplicables.
-                  </p>
+                  <p>{t('legal.privacy.sharing.body')}</p>
                 </div>
 
                 <div>
                   <h3 className='font-semibold text-foreground mb-1'>
-                    ¿Durante cuánto tiempo conservaremos tus datos?
+                    {t('legal.privacy.retention.title')}
                   </h3>
-                  <p>
-                    Conservaremos tus datos durante el tiempo necesario para gestionar la lista de
-                    espera y cumplir las finalidades descritas, salvo que la legislación aplicable
-                    exija o permita un período diferente.
-                  </p>
+                  <p>{t('legal.privacy.retention.body')}</p>
                 </div>
 
                 <div>
-                  <h3 className='font-semibold text-foreground mb-1'>¿Cuáles son tus derechos?</h3>
-                  <p>
-                    Puedes solicitar información sobre el tratamiento de tus datos personales, pedir
-                    su actualización o eliminación cuando corresponda, retirar tu consentimiento y
-                    ejercer los demás derechos que te reconozca la legislación aplicable.
-                  </p>
+                  <h3 className='font-semibold text-foreground mb-1'>
+                    {t('legal.privacy.rights.title')}
+                  </h3>
+                  <p>{t('legal.privacy.rights.body')}</p>
                   <p className='mt-1'>
-                    Para realizar una solicitud relacionada con tus datos personales, escribe a{' '}
-                    <a href='mailto:movbe58@gmail.com' className='text-primary hover:underline'>
-                      movbe58@gmail.com
+                    {t('legal.privacy.rights.request')}{' '}
+                    <a
+                      href={`mailto:${PRIVACY_EMAIL}`}
+                      className='text-primary hover:underline break-all'
+                    >
+                      {PRIVACY_EMAIL}
                     </a>
                     .
                   </p>
@@ -262,42 +189,40 @@ export default function TermsPage() {
 
                 <div className='bg-muted/40 p-4 rounded-lg space-y-3 border'>
                   <h4 className='font-semibold text-foreground text-sm'>
-                    Aceptaciones y Consentimientos en formularios
+                    {t('legal.terms.privacySection.consentTitle')}
                   </h4>
                   <div className='space-y-2 text-xs sm:text-sm'>
                     <div>
                       <span className='font-medium text-foreground'>
-                        Aceptación del aviso de privacidad:
+                        {t('legal.terms.privacySection.noticeLabel')}
                       </span>{' '}
-                      <span className='text-muted-foreground'>(Casilla obligatoria)</span>
+                      <span className='text-muted-foreground'>
+                        {t('legal.terms.privacySection.noticeRequired')}
+                      </span>
                       <p className='italic mt-0.5 text-muted-foreground'>
-                        &ldquo;He leído el aviso de privacidad y entiendo cómo Movbe utilizará mis
-                        datos personales para gestionar mi inscripción en la lista de espera de
-                        Rompehielo y atender mi solicitud.&rdquo;
+                        &ldquo;{t('legal.privacy.consent.noticeQuote')}&rdquo;
                       </p>
                     </div>
                     <div>
                       <span className='font-medium text-foreground'>
-                        Consentimiento para recibir correos promocionales:
+                        {t('legal.terms.privacySection.marketingLabel')}
                       </span>{' '}
                       <span className='text-muted-foreground'>
-                        (Casilla opcional, sin marcar por defecto)
+                        {t('legal.terms.privacySection.marketingOptional')}
                       </span>
                       <p className='italic mt-0.5 text-muted-foreground'>
-                        &ldquo;Autorizo expresamente a Movbe a utilizar mi correo electrónico para
-                        enviarme novedades, actualizaciones, invitaciones a probar nuevas funciones
-                        y comunicaciones comerciales o promocionales relacionadas con Rompehielo.
-                        Entiendo que puedo retirar mi consentimiento en cualquier momento
-                        escribiendo a movbe58@gmail.com o utilizando el enlace para cancelar la
-                        suscripción incluido en los correos electrónicos, cuando corresponda.&rdquo;
+                        &ldquo;{t('legal.privacy.consent.marketingQuote')}&rdquo;
                       </p>
                     </div>
                     <div className='pt-1'>
                       <span className='font-medium text-foreground'>
-                        Contacto para consultas sobre privacidad:
+                        {t('legal.terms.privacySection.privacyContact')}
                       </span>{' '}
-                      <a href='mailto:movbe58@gmail.com' className='text-primary hover:underline'>
-                        movbe58@gmail.com
+                      <a
+                        href={`mailto:${PRIVACY_EMAIL}`}
+                        className='text-primary hover:underline break-all'
+                      >
+                        {PRIVACY_EMAIL}
                       </a>
                     </div>
                   </div>
@@ -307,7 +232,7 @@ export default function TermsPage() {
 
             <div className='pt-6 border-t'>
               <p className='text-center text-xs text-muted-foreground'>
-                © 2024 Movbe. Todos los derechos reservados.
+                {t('legal.common.copyright', { year: 2024 })}
               </p>
             </div>
           </CardContent>

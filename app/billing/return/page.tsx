@@ -4,6 +4,7 @@ import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { PageShell } from '@/components/billing/PageShell'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ type State = 'checking' | 'active' | 'pending' | 'failed'
 function ReturnInner() {
   const params = useSearchParams()
   const { user, loading } = useAuth()
+  const { t } = useTranslation()
   const [state, setState] = useState<State>('checking')
   const preapprovalId = params.get('preapproval_id')
 
@@ -52,23 +54,23 @@ function ReturnInner() {
   const view = {
     checking: {
       icon: <Loader2 className='h-10 w-10 animate-spin text-muted-foreground' />,
-      title: 'Confirmando tu pago…',
-      text: 'Esto toma solo unos segundos.',
+      title: t('billing.return.checkingTitle'),
+      text: t('billing.return.checkingText'),
     },
     active: {
       icon: <CheckCircle2 className='h-10 w-10 text-emerald-500' />,
-      title: '¡Tu plan está activo!',
-      text: 'Ya puedes usar todas las funciones de tu nuevo plan.',
+      title: t('billing.return.activeTitle'),
+      text: t('billing.return.activeText'),
     },
     pending: {
       icon: <Clock className='h-10 w-10 text-amber-500' />,
-      title: 'Tu pago está en proceso',
-      text: 'Mercado Pago aún no lo confirma. Tu plan se activa automáticamente apenas se apruebe.',
+      title: t('billing.return.pendingTitle'),
+      text: t('billing.return.pendingText'),
     },
     failed: {
       icon: <XCircle className='h-10 w-10 text-destructive' />,
-      title: 'El pago no se completó',
-      text: 'No se realizó ningún cobro. Puedes intentarlo de nuevo.',
+      title: t('billing.return.failedTitle'),
+      text: t('billing.return.failedText'),
     },
   }[state]
 
@@ -80,18 +82,18 @@ function ReturnInner() {
           <CardTitle>{view.title}</CardTitle>
           <CardDescription>{view.text}</CardDescription>
         </CardHeader>
-        <CardContent className='flex justify-center gap-2'>
+        <CardContent className='flex flex-wrap justify-center gap-2'>
           {state === 'failed' ? (
             <Button asChild>
-              <Link href='/pricing'>Ver planes</Link>
+              <Link href='/pricing'>{t('billing.page.viewPlans')}</Link>
             </Button>
           ) : (
             <>
               <Button asChild>
-                <Link href='/share'>Compartir un video</Link>
+                <Link href='/share'>{t('billing.return.shareVideo')}</Link>
               </Button>
               <Button asChild variant='outline'>
-                <Link href='/billing'>Ir a Facturación</Link>
+                <Link href='/billing'>{t('billing.return.goToBilling')}</Link>
               </Button>
             </>
           )}

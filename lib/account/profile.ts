@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/handler'
 import type { VerifiedUser } from '@/lib/auth/requestUser'
+import { isLocale } from '@/lib/i18n/config'
 import { assertUploaded, deleteReplacedUpload } from '@/lib/storage/uploads'
 import { getSupabaseAdminClient } from '@/lib/supabase/server'
 import type { NotificationSettings, UserProfile } from '@/lib/types/entities/user'
@@ -23,7 +24,7 @@ export interface MyAccount {
 
 function db() {
   const client = getSupabaseAdminClient()
-  if (!client) throw new ApiError('La base de datos no está configurada.', 503)
+  if (!client) throw ApiError.of('account.api.databaseNotConfigured', 503)
   return client
 }
 
@@ -55,6 +56,7 @@ function mapAccount(row: any): MyAccount {
       isAdult: row.age_verified,
       dateOfBirth: row.date_of_birth,
       createdAt: row.created_at,
+      locale: isLocale(row.locale) ? row.locale : null,
     },
     notifications: { ...DEFAULT_NOTIFICATIONS, ...row.notification_settings },
   }
@@ -118,7 +120,7 @@ export async function updateMyAccount(
 
   if (body.displayName !== undefined) {
     const name = text(body.displayName, 80)
-    if (!name) throw new ApiError('Escribe tu nombre.')
+    if (!name) throw ApiError.of('account.api.nameRequired')
     changes.display_name = name
   }
   if (body.notifications && typeof body.notifications === 'object') {
@@ -132,12 +134,16 @@ export async function updateMyAccount(
   }
   if (body.dateOfBirth !== undefined && !current.profile.ageVerified) {
     const age = ageFrom(body.dateOfBirth)
-    if (age === null) throw new ApiError('Fecha de nacimiento no válida.')
-    if (age < 18) throw new ApiError('Debes ser mayor de 18 años para usar esta plataforma.', 403)
-    if (body.acceptTerms !== true) throw new ApiError('Debes aceptar los términos y condiciones.')
+    if (age === null) throw ApiError.of('account.api.invalidBirthDate')
+    if (age < 18) throw ApiError.of('account.api.mustBeAdult', 403)
+    if (body.acceptTerms !== true) throw ApiError.of('account.api.mustAcceptTerms')
     changes.date_of_birth = body.dateOfBirth
     changes.age_verified = true
     changes.terms_accepted_at = new Date().toISOString()
+  }
+  if (body.locale !== undefined) {
+    if (!isLocale(body.locale)) throw ApiError.of('account.api.invalidLocale')
+    changes.locale = body.locale
   }
   if (body.photoURL !== undefined) {
     changes.avatar_url = await assertUploaded(user.uid, 'avatar', body.photoURL)

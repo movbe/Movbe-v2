@@ -7,6 +7,7 @@ import { PageTransition } from '@/components/PageTransition'
 import Sidebar from '@/components/Sidebar'
 import WaitlistForm from '@/components/WaitlistForm'
 import { Suspense } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAppDispatch } from '@/lib/store/hooks'
@@ -14,6 +15,8 @@ import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
 
 export default function WaitlistPage() {
   const dispatch = useAppDispatch()
+  const { t } = useTranslation()
+  const strong = <strong className='text-foreground' />
 
   return (
     <PageTransition>
@@ -26,22 +29,20 @@ export default function WaitlistPage() {
               {/* Header Hero */}
               <div className='text-center space-y-3 sm:space-y-4 max-w-3xl mx-auto'>
                 <div className='inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs sm:text-sm font-medium border border-primary/20'>
-                  <Sparkles className='h-3.5 w-3.5' /> Rompehielo Beta &bull; Movbe
+                  <Sparkles className='h-3.5 w-3.5' /> {t('waitlist.page.badge')}
                 </div>
                 <h1 className='text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-primary via-primary/80 to-foreground bg-clip-text text-transparent'>
-                  Inscripción en la Lista de Espera
+                  {t('waitlist.page.title')}
                 </h1>
                 <p className='text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed'>
-                  Sé de los primeros en probar la versión Beta de Rompehielo. Asegura tu acceso
-                  anticipado, ayuda a dar forma a la plataforma y recibe novedades exclusivas antes
-                  que nadie.
+                  {t('waitlist.page.intro')}
                 </p>
                 <div className='pt-1'>
                   <Link
-                    href='/explore'
+                    href='/'
                     className='inline-flex items-center text-xs sm:text-sm text-primary hover:underline font-medium'
                   >
-                    ¿Ya quieres ver contenido? Explorar videos en Movbe &rarr;
+                    {t('waitlist.page.exploreLink')}
                   </Link>
                 </div>
               </div>
@@ -54,7 +55,7 @@ export default function WaitlistPage() {
                     fallback={
                       <div className='p-12 text-center text-muted-foreground'>
                         <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4' />
-                        Cargando formulario...
+                        {t('waitlist.page.loadingForm')}
                       </div>
                     }
                   >
@@ -69,29 +70,26 @@ export default function WaitlistPage() {
                     <CardHeader className='pb-3'>
                       <CardTitle className='text-base sm:text-lg flex items-center gap-2'>
                         <Rocket className='h-5 w-5 text-primary' />
-                        ¿Qué obtienes con la Beta?
+                        {t('waitlist.page.benefitsTitle')}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className='space-y-3 text-xs sm:text-sm text-muted-foreground'>
                       <div className='flex gap-2.5 items-start'>
                         <span className='font-bold text-primary'>01.</span>
                         <p>
-                          <strong className='text-foreground'>Acceso preferente:</strong> Entrada
-                          temprana para explorar y crear contenido en Rompehielo.
+                          <Trans i18nKey='waitlist.page.benefit1' components={{ strong }} />
                         </p>
                       </div>
                       <div className='flex gap-2.5 items-start'>
                         <span className='font-bold text-primary'>02.</span>
                         <p>
-                          <strong className='text-foreground'>Voz en el producto:</strong> Tus
-                          comentarios y sugerencias moldearán las funciones clave.
+                          <Trans i18nKey='waitlist.page.benefit2' components={{ strong }} />
                         </p>
                       </div>
                       <div className='flex gap-2.5 items-start'>
                         <span className='font-bold text-primary'>03.</span>
                         <p>
-                          <strong className='text-foreground'>Actualizaciones directas:</strong>{' '}
-                          Avisos directos sobre el calendario de despliegue y nuevas capacidades.
+                          <Trans i18nKey='waitlist.page.benefit3' components={{ strong }} />
                         </p>
                       </div>
                     </CardContent>
@@ -102,17 +100,13 @@ export default function WaitlistPage() {
                     <CardHeader className='pb-3'>
                       <CardTitle className='text-base sm:text-lg flex items-center gap-2'>
                         <ShieldCheck className='h-5 w-5 text-primary' />
-                        Tu Privacidad Importa
+                        {t('waitlist.page.privacyTitle')}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className='space-y-2.5 text-xs sm:text-sm text-muted-foreground'>
-                      <p>
-                        Movbe protege tus datos personales y nunca los venderá a terceros. Usamos
-                        tus datos únicamente para gestionar tu acceso a Rompehielo y mantenerte
-                        informado según tus preferencias.
-                      </p>
+                      <p>{t('waitlist.page.privacyBody')}</p>
                       <p className='text-xs pt-1'>
-                        ¿Tienes dudas? Escríbenos directamente a:{' '}
+                        {t('waitlist.page.privacyQuestions')}{' '}
                         <a
                           href='mailto:movbe58@gmail.com'
                           className='text-primary hover:underline font-medium'
@@ -130,12 +124,9 @@ export default function WaitlistPage() {
                         <Users className='h-5 w-5' />
                       </div>
                       <h4 className='font-semibold text-foreground text-sm'>
-                        Comunidad en Crecimiento
+                        {t('waitlist.page.communityTitle')}
                       </h4>
-                      <p>
-                        Diseñado para creadores y espectadores que buscan una experiencia más
-                        auténtica y conectada.
-                      </p>
+                      <p>{t('waitlist.page.communityBody')}</p>
                     </CardContent>
                   </Card>
                 </div>

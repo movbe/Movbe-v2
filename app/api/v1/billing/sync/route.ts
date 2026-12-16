@@ -17,14 +17,15 @@ export async function POST(request: NextRequest) {
     async user => {
       const body = (await request.json().catch(() => ({}))) as { preapprovalId?: unknown }
       if (typeof body.preapprovalId !== 'string' || !/^[\w-]{6,64}$/.test(body.preapprovalId)) {
-        throw new BillingError('Suscripción no válida.')
+        throw new BillingError('billing.errors.invalidSubscription')
       }
       const pre = await getPreapproval(body.preapprovalId)
       const row =
         pre.external_reference && /^[0-9a-f-]{36}$/i.test(pre.external_reference)
           ? await getSubscriptionById(pre.external_reference)
           : null
-      if (!row || row.userId !== user.uid) throw new BillingError('Suscripción no encontrada.', 404)
+      if (!row || row.userId !== user.uid)
+        throw new BillingError('billing.errors.subscriptionNotFound', 404)
       const synced = await refreshPreapproval(pre)
       return NextResponse.json({
         status: synced?.status ?? pre.status,

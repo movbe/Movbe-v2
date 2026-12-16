@@ -11,9 +11,16 @@ interface NavigationLinkProps {
   children: ReactNode
   className?: string
   onClick?: () => void
+  'aria-label'?: string
 }
 
-export function NavigationLink({ href, children, className, onClick }: NavigationLinkProps) {
+export function NavigationLink({
+  href,
+  children,
+  className,
+  onClick,
+  'aria-label': ariaLabel,
+}: NavigationLinkProps) {
   const dispatch = useAppDispatch()
   const { isOpen: isSidebarOpen } = useAppSelector(state => state.sidebar)
 
@@ -29,7 +36,7 @@ export function NavigationLink({ href, children, className, onClick }: Navigatio
   }
 
   return (
-    <Link href={href} className={className} onClick={handleClick}>
+    <Link href={href} className={className} onClick={handleClick} aria-label={ariaLabel}>
       {children}
     </Link>
   )

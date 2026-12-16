@@ -1,11 +1,12 @@
 'use client'
 
-import { Bell, Menu, Mic, Search, Upload, User, BarChart3, Settings } from 'lucide-react'
+import { Menu, Mic, Search, Upload, User, BarChart3, Settings } from 'lucide-react'
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { NavigationLink } from '@/components/NavigationLink'
+import { LanguageMenuItem } from '@/components/LanguageMenuItem'
 import { ThemeMenuItem } from '@/components/ThemeMenuItem'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -99,7 +100,7 @@ export default function HeaderDesktop({
         </div>
 
         {/* Desktop Search Bar */}
-        <div className='flex-1 max-w-2xl mx-4'>
+        <div className='flex-1 min-w-0 max-w-2xl mx-4'>
           <form onSubmit={handleSearch} className='flex'>
             <Input
               type='search'
@@ -112,19 +113,16 @@ export default function HeaderDesktop({
             <Button type='submit' className='rounded-l-none px-4'>
               <Search className='h-4 w-4' />
             </Button>
-            <Button variant='ghost' size='icon' className='ml-2 touch-manipulation'>
-              <Mic className='h-6 w-6' />
-            </Button>
           </form>
         </div>
 
         {/* Desktop Right Section */}
-        <div className='flex items-center space-x-4'>
-          <NavigationLink href='/share'>
-            <Button size='sm' className='gap-1.5 rounded-full'>
+        <div className='flex shrink-0 items-center gap-3'>
+          <NavigationLink href='/share' aria-label={t('nav.shareWithVoice')}>
+            <span className='inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground'>
               <Mic className='h-4 w-4' />
-              Compartir con Voz
-            </Button>
+              <span className='hidden lg:inline'>{t('nav.shareWithVoice')}</span>
+            </span>
           </NavigationLink>
           {!mounted || loading ? (
             // Loading state
@@ -144,9 +142,6 @@ export default function HeaderDesktop({
                   <Upload className='h-6 w-6' />
                 </Button>
               </NavigationLink>
-              <Button variant='ghost' size='icon' className='touch-manipulation'>
-                <Bell className='h-6 w-6' />
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant='ghost' className='h-10 w-10 rounded-full p-0 touch-manipulation'>
@@ -192,7 +187,7 @@ export default function HeaderDesktop({
                   </NavigationLink>
                   <DropdownMenuSeparator />
                   <ThemeMenuItem />
-                  {/* <LanguageMenuItem /> */}
+                  <LanguageMenuItem />
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>{t('auth.signOut')}</DropdownMenuItem>
                 </DropdownMenuContent>

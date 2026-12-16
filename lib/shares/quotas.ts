@@ -75,21 +75,6 @@ export function getPlanQuota(tier?: string | null): PlanQuotaConfig {
   return PLAN_QUOTAS.free
 }
 
-/** P4: sharer-selected tone (manual mode, per the technical doc's MVP recommendation) */
-export type ShareTone = 'profesional' | 'casual' | 'familiar'
-export const SHARE_TONES: ShareTone[] = ['profesional', 'casual', 'familiar']
-
-/** P4: 'auto' infers the tone from the voice note (see toneClassifier) */
-export type ShareToneChoice = ShareTone | 'auto'
-
-export function parseShareToneChoice(value: unknown): ShareToneChoice {
-  return value === 'auto' ? 'auto' : parseShareTone(value)
-}
-
-export function parseShareTone(value: unknown): ShareTone {
-  return SHARE_TONES.includes(value as ShareTone) ? (value as ShareTone) : 'casual'
-}
-
 /** P9 limits */
 export const MAX_EXPIRY_HOURS = 24 * 30
 export const MAX_VIEW_LIMIT = 100

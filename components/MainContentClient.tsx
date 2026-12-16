@@ -221,7 +221,11 @@ export default function MainContentClient({ initialVideos, categories }: MainCon
 
         {!loading && filteredVideos.length === 0 && videos.length > 0 && (
           <div className='text-center py-8 text-muted-foreground'>
-            <p>{t('common.noVideosInCategory', { category: selectedCategory })}</p>
+            <p>
+              {t('common.noVideosInCategory', {
+                category: t(`categories.${selectedCategory}`, { defaultValue: selectedCategory }),
+              })}
+            </p>
             <Button onClick={() => setSelectedCategory('Todo')} className='mt-4'>
               {t('common.viewAllVideos')}
             </Button>

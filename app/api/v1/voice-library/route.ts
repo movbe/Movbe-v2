@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getRequestUser } from '@/lib/auth/requestUser'
+import { getServerT } from '@/lib/i18n/server'
 import {
   ensureProfile,
   getUserShareQuotaStatus,
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const t = getServerT()
   try {
     const authUser = await getRequestUser(request)
     if (!authUser && !isLocalStoreMode()) {
@@ -41,7 +43,7 @@ export async function POST(request: NextRequest) {
     )
     if (!rl.allowed) {
       return NextResponse.json(
-        { error: 'Too many requests' },
+        { error: t('share.api.tooManyRequests') },
         { status: 429, headers: rateLimitHeaders(rl) }
       )
     }
@@ -51,7 +53,7 @@ export async function POST(request: NextRequest) {
     const quota = await getUserShareQuotaStatus(authUser?.uid)
     if (!quota.features.voiceLibraryEnabled) {
       return NextResponse.json(
-        { error: 'La Voice Library está disponible desde el plan Pro.', code: 'plan_feature' },
+        { error: t('share.api.voiceLibraryPlan'), code: 'plan_feature' },
         { status: 403 }
       )
     }
@@ -67,11 +69,11 @@ export async function POST(request: NextRequest) {
     const audioFile = formData.get('audio')
 
     if (!title || !(audioFile instanceof File) || audioFile.size === 0) {
-      return NextResponse.json({ error: 'title and audio file are required' }, { status: 400 })
+      return NextResponse.json({ error: t('share.api.templateRequired') }, { status: 400 })
     }
 
     if (audioFile.size > MAX_AUDIO_UPLOAD_BYTES) {
-      return NextResponse.json({ error: 'Audio file exceeds 5 MB limit' }, { status: 413 })
+      return NextResponse.json({ error: t('share.api.audioTooLarge') }, { status: 413 })
     }
 
     const id = crypto.randomUUID()
@@ -94,7 +96,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ template: saved })
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to save template' },
+      { error: err instanceof Error ? err.message : t('share.api.saveTemplateFailed') },
       { status: 500 }
     )
   }

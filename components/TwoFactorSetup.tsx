@@ -2,6 +2,7 @@
 
 import { AlertCircle, Check, Shield, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -21,6 +22,7 @@ import { useAnalytics } from '@/lib/hooks/useAnalytics'
 
 /** Turns two-step verification with an authenticator app on and off. */
 export default function TwoFactorSetup({ onComplete }: { onComplete?: () => void }) {
+  const { t } = useTranslation()
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
   const [code, setCode] = useState('')
@@ -65,7 +67,7 @@ export default function TwoFactorSetup({ onComplete }: { onComplete?: () => void
   }
 
   const disable = () => {
-    if (!window.confirm('¿Desactivar la verificación en dos pasos?')) return
+    if (!window.confirm(t('authPages.twoFactor.confirmDisable'))) return
     run(async () => {
       await removeSecondFactor()
       setEnabled(false)
@@ -79,11 +81,9 @@ export default function TwoFactorSetup({ onComplete }: { onComplete?: () => void
       <CardHeader>
         <CardTitle className='flex items-center gap-2'>
           <Shield className='h-5 w-5' />
-          Verificación en dos pasos
+          {t('authPages.twoFactor.title')}
         </CardTitle>
-        <CardDescription>
-          Además de tu contraseña, pide un código de una app como Google Authenticator.
-        </CardDescription>
+        <CardDescription>{t('authPages.twoFactor.setupDescription')}</CardDescription>
       </CardHeader>
       <CardContent className='space-y-4'>
         {error && (
@@ -95,21 +95,19 @@ export default function TwoFactorSetup({ onComplete }: { onComplete?: () => void
 
         {enrollment ? (
           <form onSubmit={finish} className='space-y-4'>
-            <p className='text-sm text-muted-foreground'>
-              1. Escanea este código con tu app de autenticación.
-            </p>
+            <p className='text-sm text-muted-foreground'>{t('authPages.twoFactor.scanStep')}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={enrollment.qrCode}
-              alt='Código QR para tu app de autenticación'
+              alt={t('authPages.twoFactor.qrAlt')}
               className='h-44 w-44 rounded-lg bg-white p-2'
             />
             <p className='text-xs text-muted-foreground'>
-              ¿No puedes escanearlo? Escribe esta clave en la app:{' '}
+              {t('authPages.twoFactor.cantScan')}{' '}
               <code className='break-all font-mono'>{enrollment.secret}</code>
             </p>
             <div className='space-y-2'>
-              <Label htmlFor='totp-code'>2. Escribe el código de 6 dígitos que aparece</Label>
+              <Label htmlFor='totp-code'>{t('authPages.twoFactor.codeStep')}</Label>
               <Input
                 id='totp-code'
                 inputMode='numeric'
@@ -121,9 +119,9 @@ export default function TwoFactorSetup({ onComplete }: { onComplete?: () => void
                 className='max-w-40 tracking-widest'
               />
             </div>
-            <div className='flex gap-2'>
+            <div className='flex flex-wrap gap-2'>
               <Button type='submit' disabled={loading || code.length < 6}>
-                {loading ? 'Verificando...' : 'Activar'}
+                {loading ? t('auth.verifying') : t('authPages.twoFactor.activate')}
               </Button>
               <Button
                 type='button'
@@ -131,7 +129,7 @@ export default function TwoFactorSetup({ onComplete }: { onComplete?: () => void
                 disabled={loading}
                 onClick={() => setEnrollment(null)}
               >
-                Cancelar
+                {t('common.cancel')}
               </Button>
             </div>
           </form>
@@ -139,20 +137,20 @@ export default function TwoFactorSetup({ onComplete }: { onComplete?: () => void
           <div className='flex items-center justify-between gap-2'>
             <Badge variant='default' className='bg-green-100 text-green-800'>
               <Check className='h-3 w-3 mr-1' />
-              Activada
+              {t('authPages.twoFactor.on')}
             </Badge>
             <Button variant='outline' size='sm' onClick={disable} disabled={loading}>
-              Desactivar
+              {t('authPages.twoFactor.deactivate')}
             </Button>
           </div>
         ) : (
           <div className='flex items-center justify-between gap-2'>
             <Badge variant='secondary'>
               <X className='h-3 w-3 mr-1' />
-              Desactivada
+              {t('authPages.twoFactor.off')}
             </Badge>
             <Button size='sm' onClick={start} disabled={loading || enabled === null}>
-              Activar
+              {t('authPages.twoFactor.activate')}
             </Button>
           </div>
         )}

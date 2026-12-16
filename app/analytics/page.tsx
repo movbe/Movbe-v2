@@ -3,6 +3,7 @@
 import { Eye, Users, Video } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import AccessDenied from '@/components/AccessDenied'
 import HeaderDynamic from '@/components/HeaderDynamic'
@@ -28,16 +29,25 @@ import { toggleSidebar } from '@/lib/store/slices/sidebarSlice'
 import { Analytics } from '@/lib/types/entities/analytics'
 
 // Dynamic imports for heavy components
-const AnalyticsCharts = dynamic(() => import('./AnalyticsCharts'), {
-  loading: () => (
+function ChartsLoading() {
+  const { t } = useTranslation()
+  return (
     <div className='h-64 bg-muted rounded-lg animate-pulse flex items-center justify-center'>
-      <p className='text-muted-foreground'>Cargando gráficos...</p>
+      <p className='text-muted-foreground'>{t('account.analytics.loadingCharts')}</p>
     </div>
-  ),
+  )
+}
+
+const AnalyticsCharts = dynamic(() => import('./AnalyticsCharts'), {
+  loading: () => <ChartsLoading />,
   ssr: false,
 })
 
+const RANGES = ['24h', '7d', '30d', '90d', '1y'] as const
+
 export default function AnalyticsPage() {
+  const { t, i18n } = useTranslation()
+  const numberLocale = i18n.language.startsWith('en') ? 'en-US' : 'es-CO'
   const [timeRange, setTimeRange] = useState('7d')
   const dispatch = useAppDispatch()
   const { userProfile, loading } = useAuth()
@@ -70,7 +80,7 @@ export default function AnalyticsPage() {
       <div className='min-h-screen flex items-center justify-center'>
         <div className='text-center'>
           <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto'></div>
-          <p className='mt-2 text-muted-foreground'>Verificando permisos...</p>
+          <p className='mt-2 text-muted-foreground'>{t('account.analytics.checkingPermissions')}</p>
         </div>
       </div>
     )
@@ -80,8 +90,8 @@ export default function AnalyticsPage() {
   if (!userProfile || !canViewAnalytics(userProfile.role)) {
     return (
       <AccessDenied
-        title='Acceso Restringido'
-        message='Las analíticas solo están disponibles para creadores, empresas y administradores. Si eres un creador de contenido, contacta al soporte para actualizar tu cuenta.'
+        title={t('account.analytics.restrictedTitle')}
+        message={t('account.analytics.restrictedMessage')}
       />
     )
   }
@@ -106,7 +116,7 @@ export default function AnalyticsPage() {
   const formatNumber = (num: number) => {
     if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
     if (num >= 1000) return `${(num / 1000).toFixed(1)}K`
-    return num.toLocaleString()
+    return num.toLocaleString(numberLocale)
   }
 
   return (
@@ -122,7 +132,7 @@ export default function AnalyticsPage() {
                 <div className='flex items-center justify-center py-12'>
                   <div className='text-center'>
                     <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto'></div>
-                    <p className='mt-2 text-muted-foreground'>Cargando analíticas...</p>
+                    <p className='mt-2 text-muted-foreground'>{t('account.analytics.loading')}</p>
                   </div>
                 </div>
               )}
@@ -132,10 +142,10 @@ export default function AnalyticsPage() {
                 <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4'>
                   <div>
                     <h1 className='text-3xl sm:text-4xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent'>
-                      Analytics Dashboard
+                      {t('account.analytics.title')}
                     </h1>
                     <p className='text-lg text-muted-foreground mt-2'>
-                      Métricas y estadísticas de la plataforma
+                      {t('account.analytics.subtitle')}
                     </p>
                   </div>
 
@@ -145,11 +155,11 @@ export default function AnalyticsPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value='24h'>Últimas 24h</SelectItem>
-                        <SelectItem value='7d'>Últimos 7 días</SelectItem>
-                        <SelectItem value='30d'>Últimos 30 días</SelectItem>
-                        <SelectItem value='90d'>Últimos 90 días</SelectItem>
-                        <SelectItem value='1y'>Último año</SelectItem>
+                        {RANGES.map(range => (
+                          <SelectItem key={range} value={range}>
+                            {t(`account.analytics.range${range}`)}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -160,10 +170,10 @@ export default function AnalyticsPage() {
                 <Tabs defaultValue='overview' className='space-y-6'>
                   <TabsList className='grid w-full grid-cols-2 gap-1 h-auto p-1'>
                     <TabsTrigger value='overview' className='text-xs sm:text-sm'>
-                      Resumen
+                      {t('account.analytics.tabOverview')}
                     </TabsTrigger>
                     <TabsTrigger value='content' className='text-xs sm:text-sm'>
-                      Contenido
+                      {t('account.analytics.tabContent')}
                     </TabsTrigger>
                   </TabsList>
 
@@ -172,7 +182,9 @@ export default function AnalyticsPage() {
                     <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6'>
                       <Card>
                         <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                          <CardTitle className='text-sm font-medium'>Vistas Totales</CardTitle>
+                          <CardTitle className='text-sm font-medium'>
+                            {t('account.analytics.totalViews')}
+                          </CardTitle>
                           <Eye className='h-4 w-4 text-muted-foreground' />
                         </CardHeader>
                         <CardContent>
@@ -180,14 +192,16 @@ export default function AnalyticsPage() {
                             {formatNumber(analytics?.totalViews || 0)}
                           </div>
                           <p className='text-xs text-muted-foreground'>
-                            +{formatNumber(getDailyViews())} hoy
+                            {t('account.analytics.today', { value: formatNumber(getDailyViews()) })}
                           </p>
                         </CardContent>
                       </Card>
 
                       <Card>
                         <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                          <CardTitle className='text-sm font-medium'>Usuarios Activos</CardTitle>
+                          <CardTitle className='text-sm font-medium'>
+                            {t('account.analytics.activeUsers')}
+                          </CardTitle>
                           <Users className='h-4 w-4 text-muted-foreground' />
                         </CardHeader>
                         <CardContent>
@@ -195,14 +209,18 @@ export default function AnalyticsPage() {
                             {formatNumber(getTotalActiveUsers())}
                           </div>
                           <p className='text-xs text-muted-foreground'>
-                            de {formatNumber(analytics?.totalSubscribers || 0)} suscriptores
+                            {t('account.analytics.ofSubscribers', {
+                              value: formatNumber(analytics?.totalSubscribers || 0),
+                            })}
                           </p>
                         </CardContent>
                       </Card>
 
                       <Card>
                         <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                          <CardTitle className='text-sm font-medium'>Videos Totales</CardTitle>
+                          <CardTitle className='text-sm font-medium'>
+                            {t('account.analytics.totalVideos')}
+                          </CardTitle>
                           <Video className='h-4 w-4 text-muted-foreground' />
                         </CardHeader>
                         <CardContent>
@@ -220,8 +238,10 @@ export default function AnalyticsPage() {
                   <TabsContent value='content' className='space-y-6'>
                     <Card>
                       <CardHeader>
-                        <CardTitle>Videos Más Populares</CardTitle>
-                        <CardDescription>El contenido con mejor rendimiento</CardDescription>
+                        <CardTitle>{t('account.analytics.topVideos')}</CardTitle>
+                        <CardDescription>
+                          {t('account.analytics.topVideosDescription')}
+                        </CardDescription>
                       </CardHeader>
                       <CardContent>
                         {topVideos.length > 0 ? (
@@ -241,14 +261,18 @@ export default function AnalyticsPage() {
                                     {video.title}
                                   </h4>
                                   <p className='text-xs sm:text-sm text-muted-foreground'>
-                                    Duración: {formatDuration(video.durationSeconds)}
+                                    {t('account.analytics.duration', {
+                                      value: formatDuration(video.durationSeconds),
+                                    })}
                                   </p>
                                 </div>
                                 <div className='text-right flex-shrink-0'>
                                   <p className='font-semibold text-sm sm:text-base'>
                                     {formatNumber(video.views)}
                                   </p>
-                                  <p className='text-xs sm:text-sm text-muted-foreground'>vistas</p>
+                                  <p className='text-xs sm:text-sm text-muted-foreground'>
+                                    {t('account.analytics.views')}
+                                  </p>
                                 </div>
                               </div>
                             ))}
@@ -256,12 +280,14 @@ export default function AnalyticsPage() {
                         ) : (
                           <div className='text-center py-8'>
                             <Video className='h-12 w-12 text-muted-foreground mx-auto mb-4' />
-                            <h3 className='text-lg font-semibold mb-2'>No tienes videos subidos</h3>
+                            <h3 className='text-lg font-semibold mb-2'>
+                              {t('account.analytics.noVideos')}
+                            </h3>
                             <p className='text-muted-foreground mb-4'>
-                              Sube tu primer video para ver las estadísticas aquí
+                              {t('account.analytics.noVideosDescription')}
                             </p>
                             <NavigationLink href='/upload'>
-                              <Button>Subir Video</Button>
+                              <Button>{t('upload.uploadButton')}</Button>
                             </NavigationLink>
                           </div>
                         )}

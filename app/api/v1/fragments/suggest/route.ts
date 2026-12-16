@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getRequestUser } from '@/lib/auth/requestUser'
+import { getServerT } from '@/lib/i18n/server'
 import { suggestFragments } from '@/lib/shares/fragmentSuggester'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { isLocalStoreMode } from '@/lib/shares/shareStore'
@@ -20,6 +21,7 @@ export const maxDuration = 60
  * (human-in-the-loop), and nothing is applied automatically.
  */
 export async function POST(request: NextRequest) {
+  const t = getServerT()
   const authUser = await getRequestUser(request)
   if (!authUser && !isLocalStoreMode()) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -31,33 +33,24 @@ export async function POST(request: NextRequest) {
   )
   if (!rl.allowed) {
     return NextResponse.json(
-      { error: 'Demasiadas solicitudes. Intenta de nuevo en un momento.' },
+      { error: t('share.api.tooManyRequests') },
       { status: 429, headers: rateLimitHeaders(rl) }
     )
   }
 
   if (!process.env.OPENAI_API_KEY) {
-    return NextResponse.json(
-      { error: 'Las sugerencias con IA no están configuradas.' },
-      { status: 503 }
-    )
+    return NextResponse.json({ error: t('share.api.aiNotConfigured') }, { status: 503 })
   }
 
   const body = (await request.json().catch(() => ({}))) as { url?: unknown }
   const url = typeof body.url === 'string' ? body.url.trim() : ''
   if (!url || !parseSafeHttpUrl(url)) {
-    return NextResponse.json({ error: 'Valid http(s) url is required' }, { status: 400 })
+    return NextResponse.json({ error: t('share.api.invalidVideoUrl') }, { status: 400 })
   }
 
   const oembed = await fetchVideoOEmbed(url)
   if (!oembed.sourceVideoUrl || !oembed.duration || oembed.duration < 4) {
-    return NextResponse.json(
-      {
-        error:
-          'Las sugerencias con IA solo están disponibles para videos públicos subidos a Movbe.',
-      },
-      { status: 422 }
-    )
+    return NextResponse.json({ error: t('share.api.aiMovbeOnly') }, { status: 422 })
   }
 
   try {
@@ -70,6 +63,6 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error('[movbe] fragment suggestion failed:', err)
-    return NextResponse.json({ error: 'No se pudieron generar sugerencias.' }, { status: 502 })
+    return NextResponse.json({ error: t('share.api.suggestFailed') }, { status: 502 })
   }
 }

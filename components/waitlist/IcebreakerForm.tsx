@@ -2,6 +2,7 @@
 
 import { Mail, Send, Sparkles, User } from 'lucide-react'
 import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,8 +16,26 @@ interface IcebreakerFormProps {
   onSuccess: (data: { name: string; email: string }) => void
 }
 
+const BASE = 'waitlist.icebreaker'
+
+// Radio values are option keys; answers are saved in Spanish whatever the UI language
+const Q2 = ['creator', 'entrepreneur', 'company', 'agency']
+const Q3 = ['physical', 'service', 'both', 'contentOnly']
+const Q4 = ['whatsapp', 'instagram', 'tiktok', 'youtube']
+const Q5 = ['upTo5', 'upTo15', 'upTo30', 'over30']
+const Q6 = ['low', 'mid', 'high']
+const Q7 = ['uglyLink', 'loseBrand', 'download', 'distrust']
+const Q8 = ['yes', 'no', 'maybe']
+const Q9 = ['yes', 'infoOnly']
+
+const OPTION_ROW =
+  'flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
+const OPTION_LABEL = 'text-xs sm:text-sm cursor-pointer flex-1 font-normal'
+
 export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
   const { toast } = useToast()
+  const { t, i18n } = useTranslation()
+  const tEs = i18n.getFixedT('es')
 
   // Q1
   const [name, setName] = useState('')
@@ -55,13 +74,27 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
   const [privacyError, setPrivacyError] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  /** Spanish text of the chosen option, as stored before the site was bilingual. */
+  const answer = (question: string, value: string) =>
+    value ? tEs(`${BASE}.${question}Options.${value}`) : ''
+
+  const renderOptions = (question: string, keys: string[], idPrefix: string) =>
+    keys.map(key => (
+      <div key={key} className={OPTION_ROW}>
+        <RadioGroupItem value={key} id={`${idPrefix}-${key}`} />
+        <Label htmlFor={`${idPrefix}-${key}`} className={OPTION_LABEL}>
+          {t(`${BASE}.${question}Options.${key}`)}
+        </Label>
+      </div>
+    ))
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!name.trim() || !email.trim()) {
       toast({
-        title: 'Campos requeridos',
-        description: 'Por favor ingresa tu nombre y correo electrónico.',
+        title: t('waitlist.fields.requiredTitle'),
+        description: t(`${BASE}.requiredFields`),
         variant: 'destructive',
       })
       return
@@ -70,8 +103,8 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
     if (!privacyAccepted) {
       setPrivacyError(true)
       toast({
-        title: 'Aceptación obligatoria',
-        description: 'Debes aceptar el aviso de privacidad para registrarte.',
+        title: t('waitlist.fields.privacyRequiredTitle'),
+        description: t('waitlist.fields.privacyRequired'),
         variant: 'destructive',
       })
       return
@@ -88,28 +121,31 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
         privacyAccepted,
         promotionalConsent,
         responses: {
-          roleDefinition,
-          productType,
-          mainNetwork: mainNetwork === 'otro' ? `Otro: ${mainNetworkOther}` : mainNetwork,
-          videosPerMonth,
-          adSpendMonthly,
+          roleDefinition: answer('q2', roleDefinition),
+          productType: answer('q3', productType),
+          mainNetwork:
+            mainNetwork === 'otro' ? `Otro: ${mainNetworkOther}` : answer('q4', mainNetwork),
+          videosPerMonth: answer('q5', videosPerMonth),
+          adSpendMonthly: answer('q6', adSpendMonthly),
           sharingFrustration:
-            sharingFrustration === 'otro' ? `Otro: ${sharingFrustrationOther}` : sharingFrustration,
-          icebreakerBoostBelief,
+            sharingFrustration === 'otro'
+              ? `Otro: ${sharingFrustrationOther}`
+              : answer('q7', sharingFrustration),
+          icebreakerBoostBelief: answer('q8', icebreakerBoostBelief),
           icebreakerWhy,
-          betaContactConsent,
+          betaContactConsent: answer('q9', betaContactConsent),
         },
       })
 
       toast({
-        title: '¡Registrado con éxito!',
-        description: 'Te has unido a la lista de espera de Rompehielo.',
+        title: t(`${BASE}.successTitle`),
+        description: t(`${BASE}.successBody`),
       })
       onSuccess({ name, email })
     } catch {
       toast({
-        title: '¡Registro guardado!',
-        description: 'Tu solicitud de Rompehielo ha sido registrada correctamente.',
+        title: t('waitlist.fields.savedTitle'),
+        description: t(`${BASE}.savedBody`),
       })
       onSuccess({ name, email })
     } finally {
@@ -122,36 +158,30 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
       {/* Encabezado del Formulario */}
       <div className='p-4 rounded-xl bg-gradient-to-r from-blue-500/10 via-primary/10 to-transparent border border-blue-500/20 space-y-2'>
         <div className='flex items-center gap-2 text-blue-500 font-bold text-xs uppercase tracking-wider'>
-          <Sparkles className='h-4 w-4' />
-          <span>Título del formulario: Lista de Espera - Rompehielo 🧊</span>
+          <Sparkles className='h-4 w-4 shrink-0' />
+          <span>{t(`${BASE}.eyebrow`)}</span>
         </div>
-        <h3 className='text-lg sm:text-xl font-bold text-foreground'>
-          Lista de Espera - Rompehielo 🧊
-        </h3>
+        <h3 className='text-lg sm:text-xl font-bold text-foreground'>{t(`${BASE}.title`)}</h3>
         <p className='text-xs sm:text-sm text-muted-foreground leading-relaxed'>
-          ¡Gracias por comentar &ldquo;Rompehielo&rdquo;! Estamos construyendo la nueva forma de
-          compartir videos (donde se VE el video y no un link feo) y queremos que seas de los
-          primeros en LATAM. Solo tomará 2 minutos. Los cupos para la Beta son limitados.
+          {t(`${BASE}.intro`)}
         </p>
       </div>
 
       {/* Pregunta 1 */}
       <div className='space-y-4 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          1. ¿Cuál es tu nombre y tu correo electrónico? *
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q1`)}</Label>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
           <div className='space-y-2'>
             <Label
               htmlFor='ice-q1-name'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <User className='h-3.5 w-3.5 text-primary' /> Nombre: *
+              <User className='h-3.5 w-3.5 text-primary' /> {t('waitlist.fields.nameRequired')}
             </Label>
             <Input
               id='ice-q1-name'
               type='text'
-              placeholder='Tu nombre completo'
+              placeholder={t(`${BASE}.namePlaceholder`)}
               value={name}
               onChange={e => setName(e.target.value)}
               required
@@ -165,12 +195,12 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
               htmlFor='ice-q1-email'
               className='text-xs text-muted-foreground flex items-center gap-1'
             >
-              <Mail className='h-3.5 w-3.5 text-primary' /> Email: *
+              <Mail className='h-3.5 w-3.5 text-primary' /> {t('waitlist.fields.emailRequired')}
             </Label>
             <Input
               id='ice-q1-email'
               type='email'
-              placeholder='correo@ejemplo.com'
+              placeholder={t('waitlist.fields.emailPlaceholder')}
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
@@ -183,100 +213,45 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
 
       {/* Pregunta 2 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          2. ¿Cómo te defines principalmente?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q2`)}</Label>
         <RadioGroup
           value={roleDefinition}
           onValueChange={setRoleDefinition}
           className='space-y-2 pt-1'
         >
-          {[
-            'Creador de contenido / Influencer',
-            'Emprendedor / Dueño de negocio',
-            'Empresa / Marca (con equipo)',
-            'Agencia de marketing',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`role-${opt}`} />
-              <Label
-                htmlFor={`role-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q2', Q2, 'role')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 3 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          3. ¿Qué vendes o promocionas principalmente?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q3`)}</Label>
         <RadioGroup value={productType} onValueChange={setProductType} className='space-y-2 pt-1'>
-          {[
-            'Producto físico (E-commerce, restaurantes, etc.)',
-            'Servicio o Infoproducto (Cursos, asesorías, coaching, etc.)',
-            'Ambos',
-            'No vendo, solo creo contenido (Creador)',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`prod-${opt}`} />
-              <Label
-                htmlFor={`prod-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q3', Q3, 'prod')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 4 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          4. ¿Cuál es tu red principal para compartir tus videos hoy?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q4`)}</Label>
         <RadioGroup value={mainNetwork} onValueChange={setMainNetwork} className='space-y-2 pt-1'>
-          {['WhatsApp / Estados', 'Instagram (Reels / DM)', 'TikTok', 'YouTube'].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`net-${opt}`} />
-              <Label
-                htmlFor={`net-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q4', Q4, 'net')}
           <div className='flex items-center space-x-2.5 p-2.5 rounded-lg border border-transparent'>
             <RadioGroupItem value='otro' id='net-otro' />
             <Label
               htmlFor='net-otro'
               className='text-xs sm:text-sm cursor-pointer font-normal shrink-0'
             >
-              Otro:
+              {t('waitlist.fields.other')}
             </Label>
             <Input
-              placeholder='Especifica tu red...'
+              placeholder={t(`${BASE}.q4OtherPlaceholder`)}
               value={mainNetworkOther}
               onChange={e => {
                 setMainNetworkOther(e.target.value)
                 setMainNetwork('otro')
               }}
-              className='h-8 text-xs flex-1'
+              className='h-8 text-xs flex-1 min-w-0'
             />
           </div>
         </RadioGroup>
@@ -284,109 +259,53 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
 
       {/* Pregunta 5 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          5. ¿Cuántos videos compartes al mes para publicitar tu producto, servicio o contenido?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q5`)}</Label>
         <RadioGroup
           value={videosPerMonth}
           onValueChange={setVideosPerMonth}
           className='space-y-2 pt-1'
         >
-          {['De 1 a 5 videos', 'De 6 a 15 videos', 'De 16 a 30 videos', 'Más de 30 videos'].map(
-            opt => (
-              <div
-                key={opt}
-                className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-              >
-                <RadioGroupItem value={opt} id={`vids-${opt}`} />
-                <Label
-                  htmlFor={`vids-${opt}`}
-                  className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-                >
-                  {opt}
-                </Label>
-              </div>
-            )
-          )}
+          {renderOptions('q5', Q5, 'vids')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 6 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          6. ¿Cuánto gastas aproximadamente en publicidad en redes sociales al mes?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q6`)}</Label>
         <RadioGroup
           value={adSpendMonthly}
           onValueChange={setAdSpendMonthly}
           className='space-y-2 pt-1'
         >
-          {[
-            '$0 - $2.000.000 COP (aprox. $0 - $500 USD)',
-            '$2.000.000 - $4.000.000 COP (aprox. $500 - $1.000 USD)',
-            'Más de $4.000.000 COP (más de $1.000 USD)',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`spend-${opt}`} />
-              <Label
-                htmlFor={`spend-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q6', Q6, 'spend')}
         </RadioGroup>
       </div>
 
       {/* Pregunta 7 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          7. ¿Cuál es tu mayor frustración cuando compartes un video por WhatsApp o redes?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q7`)}</Label>
         <RadioGroup
           value={sharingFrustration}
           onValueChange={setSharingFrustration}
           className='space-y-2 pt-1'
         >
-          {[
-            'Que la gente no lo abre porque solo aparece un link feo',
-            'Que pierdo mi marca/nombre cuando reenvían el video',
-            'Que tengo que descargar el video en el celular para poder compartirlo',
-            'Que la gente desconfía del link (miedo a estafas)',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`frust-share-${opt}`} />
-              <Label
-                htmlFor={`frust-share-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q7', Q7, 'frust-share')}
           <div className='flex items-center space-x-2.5 p-2.5 rounded-lg border border-transparent'>
             <RadioGroupItem value='otro' id='frust-share-otro' />
             <Label
               htmlFor='frust-share-otro'
               className='text-xs sm:text-sm cursor-pointer font-normal shrink-0'
             >
-              Otro:
+              {t('waitlist.fields.other')}
             </Label>
             <Input
-              placeholder='Describe tu frustración...'
+              placeholder={t(`${BASE}.q7OtherPlaceholder`)}
               value={sharingFrustrationOther}
               onChange={e => {
                 setSharingFrustrationOther(e.target.value)
                 setSharingFrustration('otro')
               }}
-              className='h-8 text-xs flex-1'
+              className='h-8 text-xs flex-1 min-w-0'
             />
           </div>
         </RadioGroup>
@@ -394,38 +313,22 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
 
       {/* Pregunta 8 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          8. ¿Crees que &ldquo;Rompehielo&rdquo; (videos con tu voz/cara integrada y sin links feos)
-          potenciaría la venta de tu producto o servicio?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q8`)}</Label>
         <RadioGroup
           value={icebreakerBoostBelief}
           onValueChange={setIcebreakerBoostBelief}
           className='space-y-2 pt-1'
         >
-          {['Sí', 'No', 'Tal vez'].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`boost-${opt}`} />
-              <Label
-                htmlFor={`boost-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q8', Q8, 'boost')}
         </RadioGroup>
         <div className='space-y-1.5 pt-2'>
           <Label htmlFor='ice-why' className='text-xs text-muted-foreground'>
-            ¿Por qué? (Opcional):
+            {t(`${BASE}.q8Why`)}
           </Label>
           <Input
             id='ice-why'
             type='text'
-            placeholder='Cuéntanos por qué consideras que potenciaría tus ventas...'
+            placeholder={t(`${BASE}.q8WhyPlaceholder`)}
             value={icebreakerWhy}
             onChange={e => setIcebreakerWhy(e.target.value)}
             disabled={isSubmitting}
@@ -436,32 +339,13 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
 
       {/* Pregunta 9 */}
       <div className='space-y-3 p-4 rounded-xl bg-card border'>
-        <Label className='text-sm sm:text-base font-semibold block'>
-          9. Para cerrar: ¿Quieres ser de los primeros en adoptar la versión Beta y aceptas que nos
-          pongamos en contacto contigo a partir de febrero del 2026?
-        </Label>
+        <Label className='text-sm sm:text-base font-semibold block'>{t(`${BASE}.q9`)}</Label>
         <RadioGroup
           value={betaContactConsent}
           onValueChange={setBetaContactConsent}
           className='space-y-2 pt-1'
         >
-          {[
-            'Sí, quiero entrar a la lista de espera y acepto ser contactado.',
-            'No por ahora, solo quiero recibir información.',
-          ].map(opt => (
-            <div
-              key={opt}
-              className='flex items-center space-x-2.5 p-2.5 rounded-lg hover:bg-muted/50 border border-transparent hover:border-border transition-colors'
-            >
-              <RadioGroupItem value={opt} id={`beta-${opt}`} />
-              <Label
-                htmlFor={`beta-${opt}`}
-                className='text-xs sm:text-sm cursor-pointer flex-1 font-normal'
-              >
-                {opt}
-              </Label>
-            </div>
-          ))}
+          {renderOptions('q9', Q9, 'beta')}
         </RadioGroup>
       </div>
 
@@ -482,17 +366,17 @@ export function IcebreakerForm({ onSuccess }: IcebreakerFormProps) {
       <Button
         type='submit'
         disabled={isSubmitting}
-        className='w-full h-12 text-sm sm:text-base font-semibold bg-gradient-to-r from-blue-600 via-primary to-blue-600 hover:opacity-95 shadow-lg shadow-blue-500/20'
+        className='w-full h-auto min-h-12 py-3 whitespace-normal text-sm sm:text-base font-semibold bg-gradient-to-r from-blue-600 via-primary to-blue-600 hover:opacity-95 shadow-lg shadow-blue-500/20'
       >
         {isSubmitting ? (
           <>
-            <div className='animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2' />
-            Registrando solicitud...
+            <div className='animate-spin rounded-full h-4 w-4 shrink-0 border-2 border-white border-t-transparent mr-2' />
+            {t(`${BASE}.submitting`)}
           </>
         ) : (
           <>
-            <Send className='h-4 w-4 mr-2' />
-            Enviar Formulario - Lista de Espera Rompehielo
+            <Send className='h-4 w-4 shrink-0 mr-2' />
+            {t(`${BASE}.submit`)}
           </>
         )}
       </Button>

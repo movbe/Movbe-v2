@@ -11,7 +11,7 @@ export async function DELETE(request: NextRequest, context: { params: { userId: 
     request,
     async user => {
       const memberId = decodeURIComponent(context.params.userId)
-      if (!/^[\w-]{1,128}$/.test(memberId)) throw new BillingError('Miembro no válido.')
+      if (!/^[\w-]{1,128}$/.test(memberId)) throw new BillingError('billing.errors.invalidMember')
       await removeTeamMember(user.uid, memberId)
       return NextResponse.json({ ok: true })
     },

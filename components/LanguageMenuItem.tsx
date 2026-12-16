@@ -3,6 +3,9 @@
 import { Globe } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { setLocale } from '@/lib/i18n'
+import type { Locale } from '@/lib/i18n/config'
+
 import {
   DropdownMenuItem,
   DropdownMenuSub,
@@ -10,16 +13,17 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu'
 
-const languages = [
-  { code: 'es', name: 'Español', flag: '🇪🇸' },
-  { code: 'en', name: 'English', flag: '🇺🇸' },
+// Language names stay in their own language so anyone can find theirs
+const languages: { code: Locale; name: string }[] = [
+  { code: 'es', name: 'Español' },
+  { code: 'en', name: 'English' },
 ]
 
 export function LanguageMenuItem() {
   const { i18n, t } = useTranslation()
 
-  const changeLanguage = (langCode: string) => {
-    i18n.changeLanguage(langCode)
+  const changeLanguage = (langCode: Locale) => {
+    void setLocale(i18n, langCode)
   }
 
   const currentLanguage =
@@ -38,8 +42,9 @@ export function LanguageMenuItem() {
             onClick={() => changeLanguage(language.code)}
             className='flex items-center gap-2'
           >
-            <span className='text-base'>{language.flag}</span>
-            <span className='flex-1'>{language.name}</span>
+            <span className='flex-1' lang={language.code}>
+              {language.name}
+            </span>
             {currentLanguage.code === language.code && <span className='text-primary'>✓</span>}
           </DropdownMenuItem>
         ))}

@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import Image from 'next/image'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { NavigationLink } from '@/components/NavigationLink'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ interface VideoCarouselProps {
 }
 
 export default function VideoCarousel({ videos, onShow = true }: VideoCarouselProps) {
+  const { t } = useTranslation()
   const [centerIndex, setCenterIndex] = useState(2) // Start with middle item as center
 
   const handlePrev = () => {
@@ -74,7 +76,7 @@ export default function VideoCarousel({ videos, onShow = true }: VideoCarouselPr
 
   return (
     <div className='px-2 sm:px-4 py-2 mb-6'>
-      <h3 className='font-bold mb-4 text-sm sm:text-base px-2'>Videos recomendados</h3>
+      <h3 className='font-bold mb-4 text-sm sm:text-base px-2'>{t('feed.watch.recommended')}</h3>
       <div className='relative'>
         {/* Navigation Arrows - Hidden on mobile */}
         {centerIndex > 0 && (
@@ -83,6 +85,7 @@ export default function VideoCarousel({ videos, onShow = true }: VideoCarouselPr
             size='icon'
             className='hidden sm:flex absolute left-2 top-1/3 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white rounded-full h-8 w-8'
             onClick={handlePrev}
+            aria-label={t('common.previous')}
           >
             <ChevronLeft className='h-4 w-4' />
           </Button>
@@ -94,6 +97,7 @@ export default function VideoCarousel({ videos, onShow = true }: VideoCarouselPr
             size='icon'
             className='hidden sm:flex absolute right-2 top-1/3 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white rounded-full h-8 w-8'
             onClick={handleNext}
+            aria-label={t('common.next')}
           >
             <ChevronRight className='h-4 w-4' />
           </Button>
