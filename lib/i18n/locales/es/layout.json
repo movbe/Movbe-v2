@@ -26,10 +26,6 @@
     "defaultBrand": "Marca",
     "adFrom": "Publicidad de {{brand}}"
   },
-  "seo": {
-    "keywords": "videos, streaming, creadores, contenido, entretenimiento, MOVBE",
-    "creatorTitle": "{{name}} - Creador en MOVBE"
-  },
   "contactPage": {
     "sendFailed": "Error al enviar el email"
   }

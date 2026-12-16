@@ -1,6 +1,5 @@
 import { ApiError, isUuid } from '@/lib/api/handler'
 import { STATIC_CATEGORIES } from '@/lib/constants/categories'
-import { createI18n } from '@/lib/i18n'
 import { getServerT } from '@/lib/i18n/server'
 import { getSupabaseAdminClient } from '@/lib/supabase/server'
 import type { Analytics } from '@/lib/types/entities/analytics'
@@ -12,11 +11,7 @@ import type { VideoInteractionState, VideoRecord } from '@/lib/types/entities/vi
 
 /** Error text in the visitor's language; Spanish when there is no request (scripts, tests). */
 function errorText(key: string): string {
-  try {
-    return getServerT()(key)
-  } catch {
-    return createI18n('es').t(key)
-  }
+  return getServerT()(key)
 }
 
 function db() {

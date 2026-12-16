@@ -118,7 +118,8 @@
       "storageNotConfigured": "File storage isn't configured.",
       "unsupportedFormat": "Unsupported file format.",
       "fileTooLarge": "The file is too large. Maximum {{max}} MB.",
-      "uploadIncomplete": "The file didn't finish uploading. Please try again."
+      "uploadIncomplete": "The file didn't finish uploading. Please try again.",
+      "invalidLocale": "Invalid language."
     }
   }
 }

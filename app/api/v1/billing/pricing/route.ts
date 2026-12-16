@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { requestT } from '@/lib/billing/http'
+import { getServerT } from '@/lib/i18n/server'
 import { isMercadoPagoConfigured } from '@/lib/billing/mercadopago'
 import { chargeAmount, getChargeConfig, PAID_PLANS, PLAN_INFO } from '@/lib/billing/plans'
 
@@ -27,7 +27,7 @@ export interface PricingResponse {
 
 /** Public: plan list with USD list prices and the amount actually charged. */
 export async function GET(request: NextRequest) {
-  const t = requestT(request)
+  const t = getServerT(request)
   const config = getChargeConfig()
   const body: PricingResponse = {
     currency: config.currency,

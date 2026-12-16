@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { deleteAccountData } from '@/lib/account/deleteAccountData'
-import { requestT } from '@/lib/api/handler'
+import { getServerT } from '@/lib/i18n/server'
 import { getRequestUser } from '@/lib/auth/requestUser'
 import { checkRateLimit, RATE_LIMITS, rateLimitHeaders } from '@/lib/utils/apiRateLimit'
 
@@ -13,7 +13,7 @@ const MAX_AUTH_AGE_SECONDS = 10 * 60
 
 /** Stops the caller's subscription and deletes their data, files and sign-in. */
 export async function DELETE(request: NextRequest) {
-  const t = requestT()
+  const t = getServerT()
   const user = await getRequestUser(request)
   if (!user) {
     return NextResponse.json({ error: t('account.api.signInRequired') }, { status: 401 })

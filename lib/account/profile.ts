@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api/handler'
 import type { VerifiedUser } from '@/lib/auth/requestUser'
+import { isLocale } from '@/lib/i18n/config'
 import { assertUploaded, deleteReplacedUpload } from '@/lib/storage/uploads'
 import { getSupabaseAdminClient } from '@/lib/supabase/server'
 import type { NotificationSettings, UserProfile } from '@/lib/types/entities/user'
@@ -55,6 +56,7 @@ function mapAccount(row: any): MyAccount {
       isAdult: row.age_verified,
       dateOfBirth: row.date_of_birth,
       createdAt: row.created_at,
+      locale: isLocale(row.locale) ? row.locale : null,
     },
     notifications: { ...DEFAULT_NOTIFICATIONS, ...row.notification_settings },
   }
@@ -138,6 +140,10 @@ export async function updateMyAccount(
     changes.date_of_birth = body.dateOfBirth
     changes.age_verified = true
     changes.terms_accepted_at = new Date().toISOString()
+  }
+  if (body.locale !== undefined) {
+    if (!isLocale(body.locale)) throw ApiError.of('account.api.invalidLocale')
+    changes.locale = body.locale
   }
   if (body.photoURL !== undefined) {
     changes.avatar_url = await assertUploaded(user.uid, 'avatar', body.photoURL)

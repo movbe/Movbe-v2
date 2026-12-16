@@ -84,4 +84,11 @@ describe('my account', () => {
     expect(row.notification_settings).toMatchObject({ email: false, likes: true })
     expect(row.notification_settings.hacked).toBeUndefined()
   })
+
+  it('saves the chosen language and rejects unsupported ones', async () => {
+    expect((await getMyAccount(user())).profile.locale).toBeNull()
+    expect((await updateMyAccount(user(), { locale: 'en' })).profile.locale).toBe('en')
+    expect(db.rows('profiles')[0].locale).toBe('en')
+    await expect(updateMyAccount(user(), { locale: 'fr' })).rejects.toMatchObject({ status: 400 })
+  })
 })

@@ -23,6 +23,7 @@ export const updateMyAccount = (changes: {
   acceptTerms?: boolean
   photoURL?: string
   coverImageURL?: string
+  locale?: 'es' | 'en'
 }) => apiJson<MyAccount>('/api/v1/me', 'PATCH', changes)
 
 const MB = 1024 * 1024

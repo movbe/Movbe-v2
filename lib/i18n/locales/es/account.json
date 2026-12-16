@@ -65,7 +65,7 @@
       "restrictedTitle": "Acceso Restringido",
       "restrictedMessage": "Las analíticas solo están disponibles para creadores, empresas y administradores. Si eres un creador de contenido, contacta al soporte para actualizar tu cuenta.",
       "loading": "Cargando analíticas...",
-      "title": "Analytics Dashboard",
+      "title": "Panel de analíticas",
       "subtitle": "Métricas y estadísticas de la plataforma",
       "range24h": "Últimas 24h",
       "range7d": "Últimos 7 días",
@@ -118,7 +118,8 @@
       "storageNotConfigured": "El almacenamiento de archivos no está configurado.",
       "unsupportedFormat": "Formato de archivo no soportado.",
       "fileTooLarge": "El archivo es demasiado grande. Máximo {{max}} MB.",
-      "uploadIncomplete": "El archivo no terminó de subirse. Intenta de nuevo."
+      "uploadIncomplete": "El archivo no terminó de subirse. Intenta de nuevo.",
+      "invalidLocale": "Idioma no válido."
     }
   }
 }

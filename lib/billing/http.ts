@@ -5,7 +5,6 @@ import { isMercadoPagoConfigured, MercadoPagoError } from '@/lib/billing/mercado
 import { isPaidPlanTier, normalizeSeats } from '@/lib/billing/plans'
 import type { CheckoutRequest } from '@/lib/billing/service'
 import { BillingError } from '@/lib/billing/store'
-import { LOCALE_COOKIE, resolveLocale } from '@/lib/i18n/config'
 import { getServerT } from '@/lib/i18n/server'
 import { ensureProfile } from '@/lib/shares/shareStore'
 import { checkRateLimit, RATE_LIMITS, rateLimitHeaders } from '@/lib/utils/apiRateLimit'
@@ -19,7 +18,7 @@ export async function withBillingUser(
   handler: (user: VerifiedUser) => Promise<NextResponse>,
   options: { write?: boolean } = {}
 ): Promise<NextResponse> {
-  const t = requestT(request)
+  const t = getServerT(request)
   const user = await getRequestUser(request)
   if (!user) {
     return NextResponse.json({ error: t('billing.errors.signIn') }, { status: 401 })
@@ -81,13 +80,6 @@ export async function parsePlanRequest(
     seats,
     backUrl: `${appBaseUrl(request)}/billing/return`,
   }
-}
-
-/** Translate function in the language of this request (saved choice, else Accept-Language). */
-export function requestT(request: NextRequest) {
-  return getServerT(
-    resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'))
-  )
 }
 
 export function appBaseUrl(request: NextRequest): string {
