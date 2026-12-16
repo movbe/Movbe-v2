@@ -100,7 +100,10 @@ export default function TermsPage() {
                 <span className='font-medium'>{t('legal.terms.s10.email')}</span>{' '}
                 <span className='break-all'>legal@movbe.com</span>
                 <br />
-                <span className='font-medium'>{t('legal.terms.s10.phone')}</span> +1 (555) 123-4567
+                <span className='font-medium'>{t('legal.terms.s10.phone')}</span>{' '}
+                <a href='tel:+573102268850' className='hover:underline'>
+                  +57 310 226 8850
+                </a>
               </p>
             </section>
 

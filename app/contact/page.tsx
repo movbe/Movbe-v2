@@ -125,7 +125,12 @@ export default function ContactPage() {
                         <Phone className='h-5 w-5 shrink-0 text-primary' />
                         <div className='min-w-0'>
                           <p className='font-semibold'>{t('contact.phone')}</p>
-                          <p className='text-sm text-muted-foreground'>+57 300 123 4567</p>
+                          <a
+                            href='tel:+573102268850'
+                            className='text-sm text-muted-foreground hover:underline'
+                          >
+                            +57 310 226 8850
+                          </a>
                         </div>
                       </div>
 
