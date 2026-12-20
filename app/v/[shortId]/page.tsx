@@ -2,6 +2,7 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { SharePageShell } from '@/components/share/SharePageShell'
 import { getServerT } from '@/lib/i18n/server'
 import {
   getReshareCount,
@@ -22,19 +23,19 @@ export const dynamic = 'force-dynamic'
 function UnavailableView({ reason }: { reason: 'expired' | 'view_limit' }) {
   const t = getServerT()
   return (
-    <div className='min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center px-4'>
-      <div className='max-w-sm text-center space-y-3'>
+    <SharePageShell>
+      <div className='max-w-sm mx-auto py-16 text-center space-y-3'>
         <p className='text-lg font-semibold'>{t('share.viewer.unavailableTitle')}</p>
-        <p className='text-sm text-zinc-400'>
+        <p className='text-sm text-muted-foreground'>
           {reason === 'expired'
             ? t('share.viewer.unavailableExpired')
             : t('share.viewer.unavailableViewLimit')}
         </p>
-        <Link href='/share' className='inline-block text-xs text-cyan-400 hover:text-cyan-300'>
+        <Link href='/share' className='inline-block text-xs text-primary hover:underline'>
           {t('share.viewer.createYourOwn')}
         </Link>
       </div>
-    </div>
+    </SharePageShell>
   )
 }
 

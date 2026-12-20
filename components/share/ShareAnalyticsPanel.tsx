@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { CopyShareLinkButton } from '@/components/share/CopyShareLinkButton'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/contexts/AuthContext'
@@ -99,6 +100,7 @@ export function ShareAnalyticsPanel({ refreshKey = 0 }: { refreshKey?: number })
                       {t('share.analytics.itemStats', { views: item.views, taps: item.taps })}
                     </p>
                   </div>
+                  <CopyShareLinkButton path={`/p/${item.shortId}`} size='sm' className='shrink-0' />
                   <Link
                     href={`/v/${item.shortId}`}
                     className='text-xs text-primary hover:underline inline-flex items-center gap-1 shrink-0'

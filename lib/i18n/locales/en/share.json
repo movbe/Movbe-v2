@@ -108,16 +108,25 @@
       "itemStats": "{{views}} views · {{taps}} taps",
       "open": "Open"
     },
+    "clip": {
+      "title": "Share this clip",
+      "description": "Send this same clip, with the same voice note. No new recording needed.",
+      "whatsapp": "Send on WhatsApp",
+      "copyLink": "Copy link",
+      "more": "More ways to share",
+      "copyFailed": "Couldn't copy the link"
+    },
     "videoButton": {
+      "prepare": "Share as video",
       "shareFailedTitle": "Couldn't share",
       "shareFailedDescription": "Download the video and send it yourself.",
       "downloadedTitle": "Video downloaded",
       "downloadedDescription": "Drag it into WhatsApp Web or Telegram. The message with the link is already copied so you can paste it as text.",
-      "prepareFailed": "Couldn't prepare the video for sharing. Use the link below.",
+      "prepareFailed": "Couldn't prepare the video for sharing. Use the link instead.",
       "preparing": "Preparing video…",
       "download": "Download video for WhatsApp",
       "send": "Send video on WhatsApp",
-      "hint": "It arrives as a video that plays right in the chat: your voice over the clip's original sound, with the Movbe link as text."
+      "hint": "It arrives as a video that plays right in the chat: the voice note over the clip's original sound, with the Movbe link as text."
     },
     "scrubber": {
       "preview": "Preview",

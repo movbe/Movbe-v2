@@ -54,10 +54,12 @@ function redirectPage(params: {
   <meta name="twitter:title" content="${escapeHtml(title)}" />
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   ${metaTags}
+  <style>body{background:#fff;color:#020817}.dark body{background:#0a0a0a;color:#fafafa}</style>
+  <script>try{var m=localStorage.getItem('theme');if(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
   <meta http-equiv="refresh" content="0;url=${escapeHtml(tapUrl)}" />
 </head>
-<body style="background:#09090b;color:#fafafa;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
-  <p>${escapeHtml(openingText)} <a href="${escapeHtml(tapUrl)}" style="color:#22d3ee;">${escapeHtml(continueText)}</a></p>
+<body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+  <p>${escapeHtml(openingText)} <a href="${escapeHtml(tapUrl)}" style="color:inherit;">${escapeHtml(continueText)}</a></p>
   <script>window.location.replace(${JSON.stringify(tapUrl).replace(/</g, '\\u003c')});</script>
 </body>
 </html>`
