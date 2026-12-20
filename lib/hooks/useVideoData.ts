@@ -3,7 +3,7 @@
  * Estos hooks encapsulan la lógica de cache, loading states y actualizaciones
  */
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect } from 'react'
 
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -146,6 +146,9 @@ export const useVideo = (videoId: string) => {
   }
 }
 
+/** In-flight comment requests by video id, shared by every useVideoComments instance */
+const commentRequests = new Map<string, Promise<void>>()
+
 /**
  * Hook para manejar comentarios de video
  */
@@ -154,34 +157,27 @@ export const useVideoComments = (videoId: string) => {
   const { user } = useAuth()
   const comments = useAppSelector(state => selectVideoComments(state, videoId))
   const loading = useAppSelector(state => selectIsCommentsLoading(state, videoId))
+  // True until this video's comments were fetched (also when there are none), or once stale
   const shouldRefresh = useAppSelector(state => selectShouldRefreshComments(state, videoId))
-  const initialLoadDoneRef = useRef(new Set<string>())
 
-  const fetchComments = useCallback(
-    async (force = false) => {
-      if (!videoId) return
+  const fetchComments = useCallback((): Promise<void> => {
+    if (!videoId) return Promise.resolve()
+    // The watch page and VideoInteractions both use this hook: share one request
+    const pending = commentRequests.get(videoId)
+    if (pending) return pending
 
-      // Skip if already loaded and not forced
-      if (!force && initialLoadDoneRef.current.has(videoId) && !shouldRefresh) return
-
-      // Skip if currently loading for this video
-      if (loading && !force) return
-
-      try {
-        dispatch(setCommentsLoading({ videoId, loading: true }))
-        const commentService = new CommentService()
-        const videoComments = await commentService.getVideoComments(videoId)
+    dispatch(setCommentsLoading({ videoId, loading: true }))
+    const request = new CommentService()
+      .getVideoComments(videoId)
+      .catch(() => [])
+      .then(videoComments => {
+        // Records the fetch time even for no comments, so an empty list is not refetched
         dispatch(setVideoComments({ videoId, comments: videoComments }))
-        initialLoadDoneRef.current.add(videoId)
-      } catch {
-        dispatch(setVideoComments({ videoId, comments: [] }))
-        initialLoadDoneRef.current.add(videoId)
-      } finally {
-        dispatch(setCommentsLoading({ videoId, loading: false }))
-      }
-    },
-    [dispatch, videoId, shouldRefresh, loading]
-  )
+      })
+      .finally(() => commentRequests.delete(videoId))
+    commentRequests.set(videoId, request)
+    return request
+  }, [dispatch, videoId])
 
   const addNewComment = useCallback(
     async (text: string) => {
@@ -199,18 +195,18 @@ export const useVideoComments = (videoId: string) => {
     [dispatch, videoId, user]
   )
 
+  // Fetch once per video (and again only when the cache is stale). It used to refetch while
+  // the list was empty, so a video without comments looped forever: thousands of requests
+  // and a tab that grew past a gigabyte.
   useEffect(() => {
-    // Always try to fetch comments if we don't have any or should refresh
-    if (videoId && (comments.length === 0 || shouldRefresh)) {
-      fetchComments(true) // Force load
-    }
-  }, [videoId, comments.length, shouldRefresh, fetchComments])
+    if (videoId && shouldRefresh) void fetchComments()
+  }, [videoId, shouldRefresh, fetchComments])
 
   return {
     comments,
     loading,
     addComment: addNewComment,
-    refetch: () => fetchComments(true),
+    refetch: fetchComments,
   }
 }
 

@@ -11,12 +11,13 @@ import {
   Play,
   Share2,
   Sparkles,
-  Volume2,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ShareClipCard } from '@/components/share/ShareClipCard'
+import { SharePageShell } from '@/components/share/SharePageShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -171,23 +172,12 @@ export function TapToRevealClient({
   )}`
 
   return (
-    <div className='min-h-screen bg-gradient-to-b from-zinc-950 via-zinc-900 to-black text-zinc-100 px-4 py-8'>
+    <SharePageShell>
       <div className='max-w-xl mx-auto space-y-5'>
-        {/* Brand Header */}
-        <div className='flex items-center justify-between gap-2'>
-          <Link href='/' className='flex items-center gap-2 font-bold text-lg tracking-tight'>
-            <span className='inline-flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-400'>
-              <Volume2 className='h-4 w-4' />
-            </span>
-            Movbe
-          </Link>
-          <Badge variant='secondary' className='bg-cyan-500/15 text-cyan-300 border-cyan-500/30'>
-            {t('share.viewer.voiceNoteBadge')}
-          </Badge>
-        </div>
+        <Badge variant='secondary'>{t('share.viewer.voiceNoteBadge')}</Badge>
 
         {isPrivate && (
-          <div className='flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-xs text-amber-200'>
+          <div className='flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs'>
             <Lock className='h-3.5 w-3.5 mt-0.5 shrink-0' />
             <span>
               {share.expiresAt
@@ -204,17 +194,14 @@ export function TapToRevealClient({
         {(recipientLabel || reshareLabel) && (
           <div className='flex flex-wrap gap-2'>
             {recipientLabel && (
-              <Badge className='bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'>
+              <Badge variant='outline'>
                 {t('share.viewer.forRecipient', { name: recipientLabel })}
               </Badge>
             )}
             {reshareLabel && (
               <Badge
-                className={
-                  reshareCount >= 5
-                    ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
-                    : 'bg-zinc-800 text-zinc-300 border border-zinc-700'
-                }
+                variant='secondary'
+                className={reshareCount >= 5 ? 'border-amber-500/40 bg-amber-500/10' : ''}
               >
                 {reshareLabel}
               </Badge>
@@ -223,30 +210,30 @@ export function TapToRevealClient({
         )}
 
         {/* Layer 1: Preview + Sharer Voice Note */}
-        <Card className='border-zinc-800 bg-zinc-900/80 backdrop-blur'>
+        <Card>
           <CardHeader className='pb-3'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <Badge variant='outline' className='border-zinc-700 text-zinc-300'>
+              <Badge variant='outline'>
                 {t('share.viewer.fragment', {
                   start: formatSec(share.segmentStart),
                   end: formatSec(share.segmentEnd),
                 })}
               </Badge>
               {share.audioDurationSec ? (
-                <span className='text-xs text-zinc-400'>
+                <span className='text-xs text-muted-foreground'>
                   {t('share.viewer.voiceNoteDuration', {
                     seconds: Math.round(share.audioDurationSec),
                   })}
                 </span>
               ) : null}
             </div>
-            <CardTitle className='text-xl text-white pt-1'>{share.title}</CardTitle>
+            <CardTitle className='text-xl pt-1'>{share.title}</CardTitle>
           </CardHeader>
 
           <CardContent className='space-y-4'>
             {share.assets.mp4 || share.assets.jpgWaveform || share.sourceThumbnailUrl ? (
               <div
-                className={`relative overflow-hidden rounded-xl border border-zinc-800 bg-black aspect-square max-h-80 mx-auto ${
+                className={`relative overflow-hidden rounded-xl border bg-black aspect-square max-h-80 mx-auto ${
                   isPrivate ? 'select-none' : ''
                 }`}
                 {...protectMedia}
@@ -290,7 +277,7 @@ export function TapToRevealClient({
                   </div>
                 )}
                 {concealed && (
-                  <div className='absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-zinc-200'>
+                  <div className='absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white'>
                     <Lock className='h-4 w-4 mr-2' />
                     {t('share.viewer.privateContent')}
                   </div>
@@ -299,21 +286,19 @@ export function TapToRevealClient({
             ) : null}
 
             {share.audioUrl && (
-              <div className='flex items-center gap-3 rounded-xl border border-cyan-500/30 bg-cyan-950/30 p-3'>
+              <div className='flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3'>
                 <Button
                   type='button'
                   size='icon'
                   onClick={toggleAudio}
-                  className='h-11 w-11 rounded-full bg-cyan-500 hover:bg-cyan-400 text-zinc-950 shrink-0'
+                  className='h-11 w-11 rounded-full shrink-0'
                   aria-label={isPlaying ? t('share.viewer.pause') : t('share.viewer.play')}
                 >
                   {isPlaying ? <Pause className='h-5 w-5' /> : <Play className='h-5 w-5 ml-0.5' />}
                 </Button>
                 <div className='flex-1 min-w-0'>
-                  <p className='text-sm font-medium text-cyan-200'>
-                    {t('share.viewer.listenSharer')}
-                  </p>
-                  <p className='text-xs text-zinc-400 truncate'>{description}</p>
+                  <p className='text-sm font-medium'>{t('share.viewer.listenSharer')}</p>
+                  <p className='text-xs text-muted-foreground truncate'>{description}</p>
                 </div>
                 <audio
                   ref={audioRef}
@@ -325,7 +310,7 @@ export function TapToRevealClient({
             )}
 
             {/* Primary Destination CTA */}
-            <Button asChild className='w-full bg-white text-zinc-950 hover:bg-zinc-200' size='lg'>
+            <Button asChild className='w-full' size='lg'>
               <a href={safeOriginalUrl} target='_blank' rel='noopener noreferrer'>
                 <ExternalLink className='h-4 w-4 mr-2' />
                 {t('share.viewer.openFullVideo')}
@@ -334,20 +319,31 @@ export function TapToRevealClient({
           </CardContent>
         </Card>
 
+        {/* Private previews ask not to be forwarded, so they get no share controls */}
+        {!isPrivate && (
+          <ShareClipCard
+            shortId={share.shortId}
+            title={share.title}
+            hasVideo={Boolean(share.assets.shareVideo)}
+            recipientToken={recipientToken}
+            onShared={() => trackEvent('reshare')}
+          />
+        )}
+
         {/* Voice chain (C6 / P6): every re-share adds a voice */}
         {hasChain && (
-          <Card className='border-zinc-800 bg-zinc-900/60'>
+          <Card>
             <CardHeader className='pb-2'>
               <div className='flex flex-wrap items-center justify-between gap-2'>
-                <CardTitle className='text-sm font-medium text-zinc-200 flex items-center gap-2'>
-                  <Mic className='h-4 w-4 text-cyan-400' />
+                <CardTitle className='text-sm font-medium flex items-center gap-2'>
+                  <Mic className='h-4 w-4 text-primary' />
                   {t('share.viewer.voiceChain', { count: voiceChain.length })}
                 </CardTitle>
                 <Button
                   type='button'
                   size='sm'
                   variant='outline'
-                  className='border-zinc-700 text-zinc-200 h-8'
+                  className='h-8'
                   onClick={() => {
                     if (playAllChain && chainIndex !== null) {
                       chainAudioRef.current?.pause()
@@ -377,16 +373,14 @@ export function TapToRevealClient({
                         type='button'
                         onClick={() => playChainHop(index, false)}
                         className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
-                          active
-                            ? 'border-cyan-500/50 bg-cyan-950/40'
-                            : 'border-zinc-800 hover:border-zinc-700'
+                          active ? 'border-primary/40 bg-primary/5' : 'hover:bg-accent'
                         }`}
                       >
-                        <span className='inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-xs text-zinc-300'>
+                        <span className='inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground'>
                           {active ? <Pause className='h-3.5 w-3.5' /> : index + 1}
                         </span>
                         <span className='flex-1 min-w-0'>
-                          <span className='block text-sm text-zinc-200 truncate'>
+                          <span className='block text-sm truncate'>
                             {hop.sharerName ||
                               (index === 0
                                 ? t('share.viewer.firstSharer')
@@ -395,7 +389,7 @@ export function TapToRevealClient({
                           </span>
                         </span>
                         {hop.audioDurationSec ? (
-                          <span className='text-xs text-zinc-500 shrink-0'>
+                          <span className='text-xs text-muted-foreground shrink-0'>
                             {Math.round(hop.audioDurationSec)}s
                           </span>
                         ) : null}
@@ -410,27 +404,25 @@ export function TapToRevealClient({
         )}
 
         {/* Layer 2: Context & Transcript (Tap-to-Reveal P5) */}
-        <Card className='border-zinc-800 bg-zinc-900/60'>
+        <Card>
           <button
             type='button'
             onClick={() => setShowLayer2(v => !v)}
             className='w-full flex items-center justify-between px-5 py-3.5 text-left'
           >
-            <span className='text-sm font-medium text-zinc-200'>
-              {t('share.viewer.contextTitle')}
-            </span>
+            <span className='text-sm font-medium'>{t('share.viewer.contextTitle')}</span>
             {showLayer2 ? (
-              <ChevronUp className='h-4 w-4 text-zinc-400' />
+              <ChevronUp className='h-4 w-4 text-muted-foreground' />
             ) : (
-              <ChevronDown className='h-4 w-4 text-zinc-400' />
+              <ChevronDown className='h-4 w-4 text-muted-foreground' />
             )}
           </button>
           {showLayer2 && (
-            <CardContent className='pt-0 pb-4 text-sm text-zinc-300 space-y-2'>
+            <CardContent className='pt-0 pb-4 text-sm space-y-2'>
               <p>{description}</p>
               {share.transcript && (
                 <p
-                  className={`text-xs text-zinc-400 italic ${isPrivate ? 'select-none' : ''} ${
+                  className={`text-xs text-muted-foreground italic ${isPrivate ? 'select-none' : ''} ${
                     concealed ? 'blur-sm' : ''
                   }`}
                 >
@@ -442,19 +434,17 @@ export function TapToRevealClient({
         </Card>
 
         {/* Layer 3: Quick Replies & Vertical CTAs (P5 + P8 + P6 Reshare) */}
-        <Card className='border-zinc-800 bg-zinc-900/60'>
+        <Card>
           <button
             type='button'
             onClick={() => setShowLayer3(v => !v)}
             className='w-full flex items-center justify-between px-5 py-3.5 text-left'
           >
-            <span className='text-sm font-medium text-zinc-200'>
-              {t('share.viewer.quickActions')}
-            </span>
+            <span className='text-sm font-medium'>{t('share.viewer.quickActions')}</span>
             {showLayer3 ? (
-              <ChevronUp className='h-4 w-4 text-zinc-400' />
+              <ChevronUp className='h-4 w-4 text-muted-foreground' />
             ) : (
-              <ChevronDown className='h-4 w-4 text-zinc-400' />
+              <ChevronDown className='h-4 w-4 text-muted-foreground' />
             )}
           </button>
           {showLayer3 && (
@@ -462,7 +452,7 @@ export function TapToRevealClient({
               {safeCtaUrl && share.options?.ctaLabel && (
                 <Button
                   asChild
-                  className='sm:col-span-2 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-semibold'
+                  className='sm:col-span-2 font-semibold'
                   onClick={() => trackEvent('cta_click')}
                 >
                   <a href={safeCtaUrl} target='_blank' rel='noopener noreferrer'>
@@ -472,23 +462,18 @@ export function TapToRevealClient({
                 </Button>
               )}
 
-              <Button asChild variant='outline' className='border-zinc-700 text-zinc-200'>
+              <Button asChild variant='outline'>
                 <a href={whatsappReplyUrl} target='_blank' rel='noopener noreferrer'>
-                  <MessageCircle className='h-4 w-4 mr-2 text-emerald-400' />
+                  <MessageCircle className='h-4 w-4 mr-2' />
                   {t('share.viewer.replyWhatsapp')}
                 </a>
               </Button>
 
-              <Button
-                asChild
-                variant='outline'
-                className='border-zinc-700 text-zinc-200'
-                onClick={() => trackEvent('reshare')}
-              >
+              <Button asChild variant='outline' onClick={() => trackEvent('reshare')}>
                 <Link
                   href={`/share?url=${encodeURIComponent(share.originalUrl)}&parent=${share.id}`}
                 >
-                  <Share2 className='h-4 w-4 mr-2 text-cyan-400' />
+                  <Share2 className='h-4 w-4 mr-2' />
                   {t('share.viewer.reshareWithVoice')}
                 </Link>
               </Button>
@@ -501,7 +486,7 @@ export function TapToRevealClient({
           <div className='text-center pt-2'>
             <Link
               href='/share'
-              className='inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-cyan-300 transition-colors'
+              className='inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors'
             >
               <Mic className='h-3.5 w-3.5' />
               {t('share.viewer.footer')}
@@ -509,6 +494,6 @@ export function TapToRevealClient({
           </div>
         )}
       </div>
-    </div>
+    </SharePageShell>
   )
 }

@@ -108,16 +108,25 @@
       "itemStats": "{{views}} views · {{taps}} taps",
       "open": "Abrir"
     },
+    "clip": {
+      "title": "Compartir este fragmento",
+      "description": "Envía este mismo fragmento, con la misma nota de voz. No tienes que grabar de nuevo.",
+      "whatsapp": "Enviar por WhatsApp",
+      "copyLink": "Copiar link",
+      "more": "Más formas de compartir",
+      "copyFailed": "No se pudo copiar el link"
+    },
     "videoButton": {
+      "prepare": "Compartir como video",
       "shareFailedTitle": "No se pudo compartir",
       "shareFailedDescription": "Descarga el video y envíalo manualmente.",
       "downloadedTitle": "Video descargado",
       "downloadedDescription": "Arrástralo a WhatsApp Web o Telegram. El mensaje con el link ya está copiado para pegarlo como texto.",
-      "prepareFailed": "No se pudo preparar el video para compartir. Usa el link de abajo.",
+      "prepareFailed": "No se pudo preparar el video para compartir. Usa el link en su lugar.",
       "preparing": "Preparando video…",
       "download": "Descargar video para WhatsApp",
       "send": "Enviar video por WhatsApp",
-      "hint": "Llega como un video que se reproduce dentro del chat: tu voz sobre el sonido original del fragmento, con el link de Movbe como texto."
+      "hint": "Llega como un video que se reproduce dentro del chat: la nota de voz sobre el sonido original del fragmento, con el link de Movbe como texto."
     },
     "scrubber": {
       "preview": "Preview",

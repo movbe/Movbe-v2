@@ -1,6 +1,6 @@
 'use client'
 
-import { Download, Loader2, Send } from 'lucide-react'
+import { Download, Loader2, Send, Video } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,9 +10,12 @@ import { useToast } from '@/lib/hooks/use-toast'
 interface ShareVideoButtonProps {
   shortId: string
   /** Text sent with the video (becomes the WhatsApp caption): message + Movbe link */
-  caption: string
+  caption: string | (() => string)
   /** P3 per-recipient variant token */
   recipientToken?: string
+  /** Public pages: only download the video once the visitor asks for it */
+  prepareOnClick?: boolean
+  onShared?: () => void
 }
 
 /**
@@ -20,15 +23,24 @@ interface ShareVideoButtonProps {
  * plays inline in WhatsApp/Telegram instead of arriving as a link card.
  *
  * The file is fetched up front: navigator.share() must run directly inside the click,
- * and browsers drop that permission if we await a download first.
+ * and browsers drop that permission if we await a download first. With `prepareOnClick`
+ * the first click downloads the file and the second one sends it.
  */
-export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVideoButtonProps) {
+export function ShareVideoButton({
+  shortId,
+  caption,
+  recipientToken,
+  prepareOnClick = false,
+  onShared,
+}: ShareVideoButtonProps) {
   const { t } = useTranslation()
   const { toast } = useToast()
   const [file, setFile] = useState<File | null>(null)
   const [failed, setFailed] = useState(false)
+  const [requested, setRequested] = useState(!prepareOnClick)
 
   useEffect(() => {
+    if (!requested) return
     let cancelled = false
     setFile(null)
     setFailed(false)
@@ -46,7 +58,7 @@ export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVide
     return () => {
       cancelled = true
     }
-  }, [shortId, recipientToken])
+  }, [shortId, recipientToken, requested])
 
   const canShareFiles =
     file !== null &&
@@ -55,10 +67,15 @@ export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVide
     navigator.canShare({ files: [file] })
 
   const share = async () => {
-    if (!file) return
+    if (!file) {
+      setRequested(true)
+      return
+    }
+    const text = typeof caption === 'function' ? caption() : caption
     if (canShareFiles) {
       try {
-        await navigator.share({ files: [file], text: caption })
+        await navigator.share({ files: [file], text })
+        onShared?.()
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           toast({
@@ -78,7 +95,8 @@ export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVide
     a.download = file.name
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    await navigator.clipboard?.writeText(caption).catch(() => {})
+    await navigator.clipboard?.writeText(text).catch(() => {})
+    onShared?.()
     toast({
       title: t('share.videoButton.downloadedTitle'),
       description: t('share.videoButton.downloadedDescription'),
@@ -92,8 +110,20 @@ export function ShareVideoButton({ shortId, caption, recipientToken }: ShareVide
   const desktopFallback = file !== null && !canShareFiles
   return (
     <div className='space-y-1.5'>
-      <Button type='button' onClick={share} disabled={!file} className='w-full gap-2' size='lg'>
-        {!file ? (
+      <Button
+        type='button'
+        onClick={share}
+        disabled={requested && !file}
+        className='w-full gap-2'
+        size='lg'
+        variant={prepareOnClick ? 'secondary' : 'default'}
+      >
+        {!requested ? (
+          <>
+            <Video className='h-4 w-4' />
+            <span>{t('share.videoButton.prepare')}</span>
+          </>
+        ) : !file ? (
           <>
             <Loader2 className='h-4 w-4 animate-spin' />
             <span>{t('share.videoButton.preparing')}</span>
