@@ -52,6 +52,10 @@ export interface ShareAssets {
   jpgWaveform?: string
   /** Real fragment + original sound + sharer voice, sent as a file (Movbe-hosted videos) */
   shareVideo?: string
+  /** Round face picture (photo or first camera frame), PNG with transparency */
+  avatar?: string
+  /** The sharer's camera recording (square, silent MP4), played in the preview page bubble */
+  cameraVideo?: string
 }
 
 export interface ShareRecord {

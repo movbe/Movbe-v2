@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
+import { MAX_FRAGMENT_SEC, MIN_FRAGMENT_SEC } from '@/lib/shares/validation'
 
 interface VideoScrubberProps {
   title: string
@@ -36,13 +37,13 @@ export function VideoScrubber({
   const handleRangeChange = (values: number[]) => {
     if (values.length !== 2) return
     const [nextStart, nextEnd] = values
-    // Enforce 3-15s preview fragment window
-    if (nextEnd - nextStart < 3) {
-      onChange({ start: nextStart, end: Math.min(maxDuration, nextStart + 3) })
+    // Keep the clip between 3 and 30 seconds
+    if (nextEnd - nextStart < MIN_FRAGMENT_SEC) {
+      onChange({ start: nextStart, end: Math.min(maxDuration, nextStart + MIN_FRAGMENT_SEC) })
       return
     }
-    if (nextEnd - nextStart > 15) {
-      onChange({ start: nextStart, end: nextStart + 15 })
+    if (nextEnd - nextStart > MAX_FRAGMENT_SEC) {
+      onChange({ start: nextStart, end: nextStart + MAX_FRAGMENT_SEC })
       return
     }
     onChange({ start: nextStart, end: nextEnd })

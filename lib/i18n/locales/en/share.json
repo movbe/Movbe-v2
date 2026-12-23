@@ -17,7 +17,7 @@
       "saveToLibraryFailed": "Couldn't save to Voice Library",
       "errorStatus": "Error {{status}}",
       "missingInputTitle": "Missing video or voice note",
-      "missingInputDescription": "Paste a video URL and record (or pick) your voice note.",
+      "missingInputDescription": "Paste a video URL and record your voice note or a camera video.",
       "generateError": "Couldn't create the preview",
       "readyToastTitle": "Your voice preview is ready!",
       "readyToastVideo": "Send the video on WhatsApp: your voice plays over the original video.",
@@ -56,7 +56,6 @@
       "submit": "Create Movbe voice link",
       "resultTitle": "Ready to share!",
       "resultDescription": "Send it on WhatsApp, Telegram or iMessage.",
-      "defaultCaption": "Check out this video",
       "externalVideoNote": "To send a video that plays inside WhatsApp with its original sound, use a video uploaded to Movbe. YouTube, Vimeo and other sites' videos are shared as a link.",
       "copied": "Copied",
       "copy": "Copy",
@@ -109,8 +108,7 @@
       "open": "Open"
     },
     "clip": {
-      "title": "Share this clip",
-      "description": "Send this same clip, with the same voice note. No new recording needed.",
+      "description": "This exact clip goes out with the same voice note.",
       "whatsapp": "Send on WhatsApp",
       "copyLink": "Copy link",
       "more": "More ways to share",
@@ -150,27 +148,26 @@
       "watermarkFor": "For {{name}}",
       "watermarkPrivate": "Private",
       "whatsappReply": "I just listened to your note about \"{{title}}\". Thanks for sharing!",
-      "voiceNoteBadge": "Voice note",
       "private": "Private content. Please don't screenshot or forward it.",
       "privateUntil": "Private content · available until {{date}}. Please don't screenshot or forward it.",
       "forRecipient": "For: {{name}}",
       "fragment": "Clip {{start}} – {{end}}",
-      "voiceNoteDuration": "Voice note · {{seconds}}s",
       "privateContent": "Private content",
       "play": "Play voice note",
       "pause": "Pause voice note",
-      "listenSharer": "Listen to the sender's voice",
-      "openFullVideo": "Open full video",
-      "voiceChain": "Voice chain · {{count}}",
       "playAll": "Play all",
       "firstSharer": "First person who shared it",
       "someone": "Someone",
       "sentToYou": "sent it to you",
-      "contextTitle": "About this clip",
-      "quickActions": "Quick actions",
-      "replyWhatsapp": "Reply on WhatsApp",
-      "reshareWithVoice": "Reshare with my voice",
-      "footer": "Shared with Movbe — Create your own voice preview for free"
+      "footer": "Sent with Movbe · Add your voice to any video",
+      "sentYou": "sent you a voice note",
+      "watchFull": "Watch the full video on {{site}}",
+      "watchFullPlain": "Watch the full video",
+      "reply": "Reply",
+      "share": "Share",
+      "addVoice": "Add your voice",
+      "voicesTitle": "Voices on this video",
+      "gotVoiceNote": "You got a voice note"
     },
     "og": {
       "opening": "Opening voice preview...",
@@ -201,11 +198,36 @@
       "aiMovbeOnly": "AI suggestions are only available for public videos uploaded to Movbe.",
       "suggestFailed": "Couldn't generate suggestions.",
       "templateRequired": "Enter a title and record the audio.",
-      "saveTemplateFailed": "Couldn't save to Voice Library."
+      "saveTemplateFailed": "Couldn't save to Voice Library.",
+      "cameraTooLarge": "The camera recording is over the 4 MB limit. Record a shorter one.",
+      "cameraUnreadable": "Couldn't read the camera recording. Record it again.",
+      "photoTooLarge": "The photo is over the 2 MB limit.",
+      "photoUnreadable": "That file isn't a photo."
     },
     "oembed": {
       "movbeVideo": "Movbe video",
       "sharedVideo": "Video shared with Movbe"
+    },
+    "face": {
+      "modeLabel": "How you appear in the video",
+      "voiceOnly": "Voice only",
+      "withPhoto": "Voice + photo",
+      "withCamera": "Camera",
+      "photoHint": "Your photo appears in a circle in the corner of the video.",
+      "photoError": "Couldn't open that photo. Try another one.",
+      "choosePhoto": "Choose photo",
+      "changePhoto": "Change photo",
+      "removePhoto": "Remove",
+      "cameraTitle": "Record yourself talking",
+      "cameraHint": "Your face appears in a circle in the corner of the video while you talk, like Loom.",
+      "cameraOn": "Turn on camera",
+      "cameraRecord": "Start recording",
+      "cameraRedo": "Record again",
+      "cameraError": "Couldn't access the camera. Check your browser permissions.",
+      "cameraTooLarge": "The recording is too big. Record a shorter one."
+    },
+    "caption": {
+      "seeFullVideo": "See the full video"
     }
   }
 }

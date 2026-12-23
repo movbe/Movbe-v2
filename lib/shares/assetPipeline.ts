@@ -3,6 +3,7 @@ import { customAlphabet } from 'nanoid'
 import {
   composeCanonicalPreviews,
   trimAudio,
+  type BubbleSource,
   type SourceVideoClip,
 } from '@/lib/shares/previewComposer'
 import type { ShareAssets } from '@/lib/shares/shareStore'
@@ -53,6 +54,8 @@ export async function buildPreviewAssets(params: {
   maxAudioSeconds: number
   /** Build the playable video file (off for expiring/view-limited shares: a file never expires) */
   shareVideo?: boolean
+  /** Photo or camera recording shown in a round bubble */
+  bubble?: BubbleSource | null
 }): Promise<BuiltPreviewAssets> {
   const key = `${params.keyPrefix}-${assetSuffix()}`
   const audioBuffer = await trimAudio(params.audioBuffer, params.audioExt, params.maxAudioSeconds)
@@ -70,11 +73,12 @@ export async function buildPreviewAssets(params: {
       durationSec: Math.min(params.durationSec, params.maxAudioSeconds),
       sourceVideo: params.sourceVideo,
       shareVideo: params.shareVideo ?? true,
+      bubble: params.bubble ?? null,
     }),
     transcribeAudioNote(audioBuffer, params.audioExt),
   ])
 
-  const [webp, mp4, gif, jpgWaveform, shareVideo] = await Promise.all([
+  const [webp, mp4, gif, jpgWaveform, shareVideo, avatar, cameraVideo] = await Promise.all([
     composed.webp
       ? uploadPreviewAsset(`previews/${key}.webp`, composed.webp, 'image/webp')
       : Promise.resolve(undefined),
@@ -90,11 +94,25 @@ export async function buildPreviewAssets(params: {
     composed.shareVideo
       ? uploadPreviewAsset(`previews/${key}_share.mp4`, composed.shareVideo, 'video/mp4')
       : Promise.resolve(undefined),
+    composed.avatar
+      ? uploadPreviewAsset(`previews/${key}_face.png`, composed.avatar, 'image/png')
+      : Promise.resolve(undefined),
+    composed.cameraVideo
+      ? uploadPreviewAsset(`previews/${key}_face.mp4`, composed.cameraVideo, 'video/mp4')
+      : Promise.resolve(undefined),
   ])
 
   return {
     audioUrl,
-    assets: { webp, mp4, gif, jpgWaveform, ...(shareVideo ? { shareVideo } : {}) },
+    assets: {
+      webp,
+      mp4,
+      gif,
+      jpgWaveform,
+      ...(shareVideo ? { shareVideo } : {}),
+      ...(avatar ? { avatar } : {}),
+      ...(cameraVideo ? { cameraVideo } : {}),
+    },
     sizes: composed.sizes,
     usedFfmpeg: composed.usedFfmpeg,
     usedSourceClip: composed.usedSourceClip,

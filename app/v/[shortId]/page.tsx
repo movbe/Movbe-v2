@@ -91,15 +91,20 @@ export default async function TapToRevealPage({
       }
     : share
 
-  const [voiceChain, reshareCount] = await Promise.all([
-    variant ? Promise.resolve([]) : getVoiceChain(share).catch(() => []),
+  const [chain, reshareCount] = await Promise.all([
+    getVoiceChain(share).catch(() => []),
     getReshareCount(share).catch(() => 0),
   ])
+  // The chain ends with this share's own voice, which carries the sender's name
+  const sharerName = chain.at(-1)?.sharerName ?? null
+  // A recipient link plays that recipient's own note, so it shows no chain
+  const voiceChain = variant ? [] : chain
 
   return (
     <TapToRevealClient
       share={displayed}
       voiceChain={voiceChain}
+      sharerName={sharerName}
       recipientLabel={variant?.recipientLabel ?? null}
       recipientToken={variant?.token ?? null}
       reshareCount={reshareCount}

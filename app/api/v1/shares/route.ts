@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getRequestUser } from '@/lib/auth/requestUser'
 import { getServerT } from '@/lib/i18n/server'
 import { audioExtFromMime, buildPreviewAssets } from '@/lib/shares/assetPipeline'
+import { extractCameraAudio, type BubbleSource } from '@/lib/shares/previewComposer'
 import { fetchVideoOEmbed } from '@/lib/shares/oembed'
 import { MAX_EXPIRY_HOURS, MAX_VIEW_LIMIT } from '@/lib/shares/quotas'
 import {
@@ -18,6 +19,9 @@ import {
 import {
   isAllowedExistingAudioUrl,
   MAX_AUDIO_UPLOAD_BYTES,
+  MAX_CAMERA_UPLOAD_BYTES,
+  MAX_FRAGMENT_SEC,
+  MAX_PHOTO_UPLOAD_BYTES,
   parseSafeHttpUrl,
 } from '@/lib/shares/validation'
 import {
@@ -145,14 +149,48 @@ export async function POST(request: NextRequest) {
 
     let audioBuffer: Buffer | null = null
     let audioExt = 'webm'
+    let bubble: BubbleSource | null = null
 
-    if (audioFile instanceof File && audioFile.size > 0) {
+    // Face bubble: a photo, or a camera recording whose sound becomes the voice note
+    const photoFile = formData.get('photo')
+    const cameraFile = formData.get('camera')
+
+    if (cameraFile instanceof File && cameraFile.size > 0) {
+      if (cameraFile.size > MAX_CAMERA_UPLOAD_BYTES) {
+        return NextResponse.json({ error: t('share.api.cameraTooLarge') }, { status: 413 })
+      }
+      if (!cameraFile.type.startsWith('video/')) {
+        return NextResponse.json({ error: t('share.api.cameraUnreadable') }, { status: 400 })
+      }
+      const cameraBuffer = Buffer.from(await cameraFile.arrayBuffer())
+      const cameraExt = cameraFile.type.includes('mp4') ? 'mp4' : 'webm'
+      try {
+        const voice = await extractCameraAudio(cameraBuffer, cameraExt)
+        audioBuffer = voice.buffer
+        audioExt = voice.ext
+      } catch {
+        return NextResponse.json({ error: t('share.api.cameraUnreadable') }, { status: 400 })
+      }
+      bubble = { kind: 'camera', buffer: cameraBuffer, ext: cameraExt }
+    } else if (photoFile instanceof File && photoFile.size > 0) {
+      if (photoFile.size > MAX_PHOTO_UPLOAD_BYTES) {
+        return NextResponse.json({ error: t('share.api.photoTooLarge') }, { status: 413 })
+      }
+      if (!photoFile.type.startsWith('image/')) {
+        return NextResponse.json({ error: t('share.api.photoUnreadable') }, { status: 400 })
+      }
+      const photoExt = photoFile.type.includes('png') ? 'png' : 'jpg'
+      bubble = { kind: 'photo', buffer: Buffer.from(await photoFile.arrayBuffer()), ext: photoExt }
+    }
+
+    // With the camera, the voice note already came from the recording
+    if (!audioBuffer && audioFile instanceof File && audioFile.size > 0) {
       if (audioFile.size > MAX_AUDIO_UPLOAD_BYTES) {
         return NextResponse.json({ error: t('share.api.audioTooLarge') }, { status: 413 })
       }
       audioBuffer = Buffer.from(await audioFile.arrayBuffer())
       audioExt = audioExtFromMime(audioFile.type)
-    } else if (existingAudioUrl) {
+    } else if (!audioBuffer && existingAudioUrl) {
       if (!quota.features.voiceLibraryEnabled) {
         return planError(t('share.api.voiceLibraryPlan'))
       }
@@ -191,12 +229,12 @@ export async function POST(request: NextRequest) {
     const oembed = await fetchVideoOEmbed(originalUrl)
     const title = customTitle || oembed.title || t('share.api.defaultTitle')
 
-    // C2: keep the fragment within the video and within the 3–15 s preview window
+    // C2: keep the fragment within the video and within the 3–30 s window
     const videoDuration = oembed.duration && oembed.duration > 0 ? oembed.duration : null
     const fragmentStart = videoDuration
       ? Math.min(safeSegmentStart, Math.max(0, videoDuration - 1))
       : safeSegmentStart
-    let fragmentEnd = Math.min(safeSegmentEnd, fragmentStart + 15)
+    let fragmentEnd = Math.min(safeSegmentEnd, fragmentStart + MAX_FRAGMENT_SEC)
     if (videoDuration) fragmentEnd = Math.min(fragmentEnd, videoDuration)
     fragmentEnd = Math.max(fragmentEnd, fragmentStart + 1)
 
@@ -222,6 +260,7 @@ export async function POST(request: NextRequest) {
       maxAudioSeconds: quota.maxAudioSeconds,
       // A video file sent into a chat can't expire, so private previews stay link-only (P9)
       shareVideo: !expiresInHours && !maxViews,
+      bubble,
     })
 
     const record = await createShareRecord({

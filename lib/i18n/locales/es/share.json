@@ -17,7 +17,7 @@
       "saveToLibraryFailed": "No se pudo guardar en Voice Library",
       "errorStatus": "Error {{status}}",
       "missingInputTitle": "Falta video o nota de voz",
-      "missingInputDescription": "Pega un URL de video y graba (o selecciona) tu nota de voz.",
+      "missingInputDescription": "Pega el URL de un video y graba tu nota de voz o un video con la cámara.",
       "generateError": "Error generando preview",
       "readyToastTitle": "¡Preview con voz listo!",
       "readyToastVideo": "Envía el video por WhatsApp: tu voz suena sobre el video original.",
@@ -56,7 +56,6 @@
       "submit": "Generar Link Movbe con Voz",
       "resultTitle": "¡Listo para compartir!",
       "resultDescription": "Envíalo por WhatsApp, Telegram o iMessage.",
-      "defaultCaption": "Mira este video",
       "externalVideoNote": "Para enviar un video que se reproduce dentro de WhatsApp con su sonido original, usa un video subido a Movbe. Los videos de YouTube, Vimeo y otros sitios se comparten como link.",
       "copied": "Copiado",
       "copy": "Copiar",
@@ -109,8 +108,7 @@
       "open": "Abrir"
     },
     "clip": {
-      "title": "Compartir este fragmento",
-      "description": "Envía este mismo fragmento, con la misma nota de voz. No tienes que grabar de nuevo.",
+      "description": "Se envía este mismo fragmento con la misma nota de voz.",
       "whatsapp": "Enviar por WhatsApp",
       "copyLink": "Copiar link",
       "more": "Más formas de compartir",
@@ -150,27 +148,26 @@
       "watermarkFor": "Para {{name}}",
       "watermarkPrivate": "Privado",
       "whatsappReply": "Acabo de escuchar tu nota sobre \"{{title}}\". ¡Gracias por compartirlo!",
-      "voiceNoteBadge": "Nota de voz",
       "private": "Contenido privado. Por favor no lo captures ni lo reenvíes.",
       "privateUntil": "Contenido privado · disponible hasta el {{date}}. Por favor no lo captures ni lo reenvíes.",
       "forRecipient": "Para: {{name}}",
       "fragment": "Fragmento {{start}} – {{end}}",
-      "voiceNoteDuration": "Nota de voz · {{seconds}}s",
       "privateContent": "Contenido privado",
       "play": "Reproducir nota de voz",
       "pause": "Pausar nota de voz",
-      "listenSharer": "Escuchar voz de quien comparte",
-      "openFullVideo": "Abrir video completo",
-      "voiceChain": "Cadena de voces · {{count}}",
       "playAll": "Escuchar todas",
       "firstSharer": "Quien lo compartió primero",
       "someone": "Alguien",
       "sentToYou": "te lo envió",
-      "contextTitle": "Contexto del fragmento",
-      "quickActions": "Acciones rápidas",
-      "replyWhatsapp": "Responder por WhatsApp",
-      "reshareWithVoice": "Re-compartir con mi voz",
-      "footer": "Compartido con Movbe — Crea tu propio preview con voz gratis"
+      "footer": "Enviado con Movbe · Agrega tu voz a cualquier video",
+      "sentYou": "te envió una nota de voz",
+      "watchFull": "Ver el video completo en {{site}}",
+      "watchFullPlain": "Ver el video completo",
+      "reply": "Responder",
+      "share": "Compartir",
+      "addVoice": "Agrega tu voz",
+      "voicesTitle": "Voces en este video",
+      "gotVoiceNote": "Te llegó una nota de voz"
     },
     "og": {
       "opening": "Abriendo preview con voz...",
@@ -201,11 +198,36 @@
       "aiMovbeOnly": "Las sugerencias con IA solo están disponibles para videos públicos subidos a Movbe.",
       "suggestFailed": "No se pudieron generar sugerencias.",
       "templateRequired": "Escribe un título y graba el audio.",
-      "saveTemplateFailed": "No se pudo guardar en Voice Library."
+      "saveTemplateFailed": "No se pudo guardar en Voice Library.",
+      "cameraTooLarge": "La grabación de cámara supera el límite de 4 MB. Graba una más corta.",
+      "cameraUnreadable": "No se pudo leer la grabación de cámara. Grábala de nuevo.",
+      "photoTooLarge": "La foto supera el límite de 2 MB.",
+      "photoUnreadable": "Ese archivo no es una foto."
     },
     "oembed": {
       "movbeVideo": "Video en Movbe",
       "sharedVideo": "Video compartido con Movbe"
+    },
+    "face": {
+      "modeLabel": "Cómo apareces en el video",
+      "voiceOnly": "Solo voz",
+      "withPhoto": "Voz + foto",
+      "withCamera": "Cámara",
+      "photoHint": "Tu foto aparece en un círculo en la esquina del video.",
+      "photoError": "No se pudo abrir esa foto. Prueba con otra.",
+      "choosePhoto": "Elegir foto",
+      "changePhoto": "Cambiar foto",
+      "removePhoto": "Quitar",
+      "cameraTitle": "Grábate hablando",
+      "cameraHint": "Tu cara aparece en un círculo en la esquina del video mientras hablas, como en Loom.",
+      "cameraOn": "Encender cámara",
+      "cameraRecord": "Empezar a grabar",
+      "cameraRedo": "Grabar de nuevo",
+      "cameraError": "No se pudo acceder a la cámara. Revisa los permisos del navegador.",
+      "cameraTooLarge": "La grabación es muy pesada. Graba una más corta."
+    },
+    "caption": {
+      "seeFullVideo": "Ver el video completo"
     }
   }
 }
