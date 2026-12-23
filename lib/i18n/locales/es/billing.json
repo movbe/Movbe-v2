@@ -163,7 +163,9 @@
       "deleteTeam": "Eliminar equipo",
       "leaveTeamConfirm": "¿Salir del equipo? Perderás el acceso Business.",
       "leftTeam": "Saliste del equipo",
-      "leaveTeam": "Salir del equipo"
+      "leaveTeam": "Salir del equipo",
+      "lastChargeFailed": "Tu último cobro no se pudo hacer. Mercado Pago lo volverá a intentar en los próximos días: revisa la tarjeta en tu cuenta de Mercado Pago para no perder tu plan.",
+      "historyTitle": "Historial de pagos"
     },
     "return": {
       "checkingTitle": "Confirmando tu pago…",
@@ -185,6 +187,12 @@
       "signInFirst": "Inicia sesión o crea tu cuenta, y luego vuelve a abrir este link.",
       "createAccount": "Crear cuenta",
       "joinTeam": "Unirme al equipo"
+    },
+    "chargeStatus": {
+      "approved": "Pagado",
+      "pending": "En proceso",
+      "failed": "Falló",
+      "refunded": "Reembolsado"
     }
   }
 }

@@ -55,7 +55,8 @@ export async function POST(request: NextRequest) {
       if (payment.preapproval_id) {
         await applyPreapproval(
           await getPreapproval(payment.preapproval_id),
-          toApprovedPayment(payment)
+          toApprovedPayment(payment),
+          [payment]
         )
       }
     } else {

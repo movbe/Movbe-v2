@@ -163,7 +163,9 @@
       "deleteTeam": "Delete team",
       "leaveTeamConfirm": "Leave the team? You'll lose Business access.",
       "leftTeam": "You left the team",
-      "leaveTeam": "Leave team"
+      "leaveTeam": "Leave team",
+      "lastChargeFailed": "Your last charge didn't go through. Mercado Pago will retry it over the next few days: check the card in your Mercado Pago account so you keep your plan.",
+      "historyTitle": "Payment history"
     },
     "return": {
       "checkingTitle": "Confirming your payment…",
@@ -185,6 +187,12 @@
       "signInFirst": "Sign in or create your account, then open this link again.",
       "createAccount": "Create account",
       "joinTeam": "Join the team"
+    },
+    "chargeStatus": {
+      "approved": "Paid",
+      "pending": "Processing",
+      "failed": "Failed",
+      "refunded": "Refunded"
     }
   }
 }

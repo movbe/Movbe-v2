@@ -152,17 +152,54 @@ export function toApprovedPayment(p: AuthorizedPayment): ApprovedPayment | null 
   }
 }
 
-/** Most recent collected payment of a subscription, or null if nothing was charged yet. */
-export async function findLatestApprovedPayment(
-  preapprovalId: string
-): Promise<ApprovedPayment | null> {
+export type ChargeStatus = 'approved' | 'pending' | 'failed' | 'refunded'
+
+/** A charge attempt as shown in the payment history, whatever its outcome. */
+export interface Charge {
+  providerPaymentId: string
+  status: ChargeStatus
+  amount: number | null
+  chargedAt: string
+}
+
+const FAILED = ['rejected', 'cancelled']
+const REFUNDED = ['refunded', 'charged_back']
+
+/** Null for a charge Mercado Pago has only scheduled, which has not been attempted yet. */
+export function toCharge(p: AuthorizedPayment): Charge | null {
+  const paymentStatus = p.payment?.status
+  if (!paymentStatus && (p.status === 'scheduled' || !p.status)) return null
+  const date = Date.parse(p.debit_date ?? p.date_created ?? '')
+  if (Number.isNaN(date) || p.id === undefined || p.id === null) return null
+  const amount = Number(p.transaction_amount)
+  return {
+    providerPaymentId: String(p.id),
+    status:
+      paymentStatus === 'approved'
+        ? 'approved'
+        : FAILED.includes(paymentStatus ?? '')
+          ? 'failed'
+          : REFUNDED.includes(paymentStatus ?? '')
+            ? 'refunded'
+            : 'pending',
+    amount: Number.isFinite(amount) && amount > 0 ? amount : null,
+    chargedAt: new Date(Math.min(date, Date.now())).toISOString(),
+  }
+}
+
+/** Every charge of a subscription Mercado Pago reports, attempted or scheduled. */
+export async function listAuthorizedPayments(preapprovalId: string): Promise<AuthorizedPayment[]> {
   const body = await mpFetch<{ results?: AuthorizedPayment[] }>(
     `/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}`
   )
+  // Never credit another subscription's payment if the filter were ignored
+  return (body?.results ?? []).filter(item => item.preapproval_id === preapprovalId)
+}
+
+/** The most recent collected payment among these, or null. */
+export function latestApprovedPayment(items: AuthorizedPayment[]): ApprovedPayment | null {
   let latest: ApprovedPayment | null = null
-  for (const item of body?.results ?? []) {
-    // Never credit another subscription's payment if the filter were ignored
-    if (item.preapproval_id !== preapprovalId) continue
+  for (const item of items) {
     const payment = toApprovedPayment(item)
     if (payment && (!latest || payment.paidAt > latest.paidAt)) latest = payment
   }

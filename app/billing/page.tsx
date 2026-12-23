@@ -1,6 +1,17 @@
 'use client'
 
-import { Check, Copy, Link2, Loader2, LogOut, Trash2, UserMinus, Users } from 'lucide-react'
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Link2,
+  Loader2,
+  LogOut,
+  Receipt,
+  Trash2,
+  UserMinus,
+  Users,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
@@ -14,7 +25,7 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/AuthContext'
 import { authFetch } from '@/lib/auth/authFetch'
 import { useToast } from '@/lib/hooks/use-toast'
-import type { SubscriptionRecord, TeamView } from '@/lib/billing/store'
+import type { PaymentRecord, SubscriptionRecord, TeamView } from '@/lib/billing/store'
 
 interface Overview {
   plan: {
@@ -24,7 +35,15 @@ interface Overview {
   }
   subscription: (SubscriptionRecord & { active: boolean }) | null
   team: TeamView | null
+  payments: PaymentRecord[]
   isTeamOwner: boolean
+}
+
+const CHARGE_BADGE: Record<string, 'secondary' | 'outline' | 'destructive'> = {
+  approved: 'secondary',
+  pending: 'outline',
+  failed: 'destructive',
+  refunded: 'outline',
 }
 
 const PLAN_NAMES: Record<string, string> = {
@@ -161,6 +180,12 @@ export default function BillingPage() {
   const team = data.team
   const isOwner = data.isTeamOwner
   const awaitingPayment = sub?.status === 'authorized' && !sub.active
+  const payments = data.payments ?? []
+  // Mercado Pago is still retrying a renewal that failed: the customer can fix the card now
+  const lastChargeFailed =
+    sub?.status === 'authorized' &&
+    payments[0]?.status === 'failed' &&
+    payments[0].subscriptionId === sub.id
   const seatsUsed = team ? team.members.length + (team.invites?.length ?? 0) : 0
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
 
@@ -230,6 +255,12 @@ export default function BillingPage() {
                   <p className='font-medium'>{fmtDate(sub.lastPaymentAt)}</p>
                 </div>
               </div>
+              {lastChargeFailed && (
+                <p className='flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400'>
+                  <AlertTriangle className='h-4 w-4 shrink-0' />
+                  <span>{t('billing.page.lastChargeFailed')}</span>
+                </p>
+              )}
               {sub.nextPlanTier && sub.status === 'authorized' && (
                 <p className='rounded-lg border px-3 py-2 text-xs text-muted-foreground'>
                   {t('billing.page.nextPlanChange', {
@@ -283,6 +314,40 @@ export default function BillingPage() {
           )}
         </CardContent>
       </Card>
+
+      {payments.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className='text-lg flex items-center gap-2'>
+              <Receipt className='h-5 w-5' />
+              {t('billing.page.historyTitle')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className='text-sm'>
+            <ul className='divide-y rounded-lg border'>
+              {payments.map(p => (
+                <li key={p.id} className='flex items-center justify-between gap-3 px-3 py-2'>
+                  <div className='min-w-0'>
+                    <p className='font-medium'>{fmtDate(p.chargedAt)}</p>
+                    <p className='text-xs text-muted-foreground truncate'>
+                      {p.planTier ? PLAN_NAMES[p.planTier] : '—'}
+                      {p.planTier === 'business' ? ` · ${seatCount(p.seats)}` : ''}
+                    </p>
+                  </div>
+                  <div className='flex items-center gap-2 shrink-0'>
+                    <span className='tabular-nums'>
+                      {p.amount !== null ? formatMoney(p.amount, p.currency, i18n.language) : '—'}
+                    </span>
+                    <Badge variant={CHARGE_BADGE[p.status] ?? 'outline'}>
+                      {t(`billing.chargeStatus.${p.status}`)}
+                    </Badge>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       {team && (
         <Card>

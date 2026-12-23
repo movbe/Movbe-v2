@@ -1,10 +1,14 @@
 import {
   createPreapproval,
-  findLatestApprovedPayment,
   getPreapproval,
+  latestApprovedPayment,
+  listAuthorizedPayments,
   MercadoPagoError,
+  toCharge,
   updatePreapproval,
   type ApprovedPayment,
+  type AuthorizedPayment,
+  type Charge,
   type Preapproval,
 } from '@/lib/billing/mercadopago'
 import {
@@ -23,6 +27,8 @@ import {
   ensureTeamForOwner,
   hasAccess,
   listLiveSubscriptions,
+  listSubscriptionsToReconcile,
+  recordCharges,
   recordPayment,
   schedulePlanChange,
   selectCurrentSubscription,
@@ -62,15 +68,19 @@ async function cancelSubscription(sub: SubscriptionRecord): Promise<Subscription
 
 /**
  * Applies Mercado Pago's view of a subscription plus, when there is one, a confirmed payment.
+ * `charges` are saved to the payment history, failed ones included.
  * Safe to repeat: webhooks are retried and can arrive out of order.
  */
 export async function applyPreapproval(
   pre: Preapproval,
-  payment: ApprovedPayment | null = null
+  payment: ApprovedPayment | null = null,
+  charges: AuthorizedPayment[] = []
 ): Promise<SubscriptionRecord | null> {
   const synced = await syncSubscriptionFromPreapproval(pre)
   if (!synced) return null
   const sub = payment ? await recordPayment(synced, payment) : synced
+  const history = charges.map(toCharge).filter((c): c is Charge => c !== null)
+  if (history.length) await recordCharges(sub, history)
   if (sub.status !== 'authorized' || !hasAccess(sub)) return sub
 
   // One paid subscription per user: the newest paid one wins, so nobody is billed twice
@@ -93,8 +103,35 @@ export async function applyPreapproval(
 
 /** Applies a subscription together with its latest collected payment. */
 export async function refreshPreapproval(pre: Preapproval): Promise<SubscriptionRecord | null> {
-  const payment = pre.status === 'pending' ? null : await findLatestApprovedPayment(pre.id)
-  return applyPreapproval(pre, payment)
+  const charges = pre.status === 'pending' ? [] : await listAuthorizedPayments(pre.id)
+  return applyPreapproval(pre, latestApprovedPayment(charges), charges)
+}
+
+export interface ReconcileResult {
+  checked: number
+  failed: number
+}
+
+/**
+ * Daily safety net for missed webhooks: re-reads every subscription whose renewal is due,
+ * so a renewal Mercado Pago collected is never lost just because its notification was.
+ */
+export async function reconcileSubscriptions(
+  options: { deadline?: number } = {}
+): Promise<ReconcileResult> {
+  const result: ReconcileResult = { checked: 0, failed: 0 }
+  for (const sub of await listSubscriptionsToReconcile()) {
+    if (options.deadline && Date.now() > options.deadline) break
+    result.checked++
+    try {
+      await refreshPreapproval(await getPreapproval(sub.providerSubscriptionId!))
+    } catch (err) {
+      result.failed++
+      // eslint-disable-next-line no-console
+      console.error('[movbe] Could not reconcile subscription', sub.id, err)
+    }
+  }
+  return result
 }
 
 /** Picks up payments whose webhook was missed. Provider errors don't break the billing page. */
