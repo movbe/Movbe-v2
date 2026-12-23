@@ -1,4 +1,11 @@
 export const MAX_AUDIO_UPLOAD_BYTES = 5 * 1024 * 1024 // 5 MB
+/** Photo for the face bubble (the page shrinks it before upload; this is a safety net) */
+export const MAX_PHOTO_UPLOAD_BYTES = 2 * 1024 * 1024
+/** Camera recording: the whole request must stay under Vercel's 4.5 MB body limit */
+export const MAX_CAMERA_UPLOAD_BYTES = 4 * 1024 * 1024
+/** Shortest and longest clip the sharer can pick from the video */
+export const MIN_FRAGMENT_SEC = 3
+export const MAX_FRAGMENT_SEC = 30
 
 const SHORT_ID_REGEX = /^[A-Za-z0-9_-]{4,32}$/
 const ALLOWED_EVENT_TYPES = new Set(['preview_view', 'tap', 'reshare', 'cta_click'])

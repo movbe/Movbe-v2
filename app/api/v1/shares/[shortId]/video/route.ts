@@ -15,10 +15,17 @@ import {
 
 export const runtime = 'nodejs'
 
+/** Vercel refuses function responses over 4.5 MB, so bigger files can't be proxied */
+const MAX_PROXY_BYTES = 4.4 * 1024 * 1024
+
 /**
- * Serves a share's playable video file (real fragment + original sound + sharer voice)
- * from our own origin, so the browser can attach it to the native share sheet
- * (navigator.share({ files })) without needing CORS on the storage bucket.
+ * Gives the browser a share's playable video file (real fragment + original sound + sharer
+ * voice) to attach to the native share sheet (navigator.share({ files })).
+ *
+ * Normally redirects to the file in R2, so phones download it straight from storage (no
+ * size limit, no function time). That needs CORS on the bucket (scripts/r2-cors.mjs).
+ * `?proxy=1` streams it through this function instead, for files up to 4.4 MB: the
+ * fallback when the direct download is blocked.
  * `?r=<token>` selects a P3 per-recipient variant.
  */
 export async function GET(request: NextRequest, context: { params: { shortId: string } }) {
@@ -54,9 +61,15 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
   if (videoUrl.startsWith('/previews/')) {
     return NextResponse.redirect(new URL(videoUrl, request.url))
   }
-  // Only ever proxy our own bucket (stored URLs are ours, but never fetch arbitrary hosts)
+  // Only ever hand out or proxy our own bucket (never arbitrary hosts)
   if (!isAllowedExistingAudioUrl(videoUrl)) {
     return NextResponse.json({ error: 'Video unavailable' }, { status: 404 })
+  }
+
+  if (request.nextUrl.searchParams.get('proxy') !== '1') {
+    const redirect = NextResponse.redirect(videoUrl, 302)
+    redirect.headers.set('cache-control', 'private, max-age=300')
+    return redirect
   }
 
   const upstream = await fetch(videoUrl, { signal: AbortSignal.timeout(15_000) }).catch(() => null)
@@ -70,6 +83,10 @@ export async function GET(request: NextRequest, context: { params: { shortId: st
     'cache-control': 'private, max-age=300',
   }
   const length = upstream.headers.get('content-length')
+  if (length && Number(length) > MAX_PROXY_BYTES) {
+    await upstream.body.cancel().catch(() => {})
+    return NextResponse.json({ error: 'Video too large to proxy' }, { status: 413 })
+  }
   if (length) headers['content-length'] = length
 
   return new NextResponse(upstream.body, { status: 200, headers })

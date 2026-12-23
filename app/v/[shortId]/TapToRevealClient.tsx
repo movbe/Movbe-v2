@@ -1,26 +1,13 @@
 'use client'
 
-import {
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  Lock,
-  MessageCircle,
-  Mic,
-  Pause,
-  Play,
-  Share2,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowUpRight, Lock, MessageCircle, Mic, Pause, Play, Share2, Sparkles } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ShareClipCard } from '@/components/share/ShareClipCard'
+import { ShareClipPanel } from '@/components/share/ShareClipPanel'
 import { SharePageShell } from '@/components/share/SharePageShell'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { reshareBadge } from '@/lib/shares/reshareBadge'
 import type { ShareRecord, VoiceChainHop } from '@/lib/shares/shareStore'
 import { parseSafeHttpUrl } from '@/lib/shares/validation'
@@ -34,6 +21,8 @@ interface TapToRevealClientProps {
   recipientToken?: string | null
   /** P10: re-shares descending from this share (modifies the badge, never gates) */
   reshareCount?: number
+  /** Display name of the person who sent it, when their profile has one */
+  sharerName?: string | null
 }
 
 function formatSec(sec: number): string {
@@ -42,18 +31,44 @@ function formatSec(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
+const SITE_NAMES: Array<[RegExp, string]> = [
+  [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'],
+  [/(^|\.)vimeo\.com$/, 'Vimeo'],
+  [/(^|\.)loom\.com$/, 'Loom'],
+  [/(^|\.)tiktok\.com$/, 'TikTok'],
+  [/(^|\.)instagram\.com$/, 'Instagram'],
+  [/(^|\.)movbe\.com$/, 'Movbe'],
+]
+
+/** "YouTube", "Vimeo"... or the bare domain, for "Watch the full video on …" */
+function siteName(url: string): string {
+  const host = parseSafeHttpUrl(url)?.hostname.replace(/^www\./, '') ?? ''
+  return SITE_NAMES.find(([re]) => re.test(host))?.[1] ?? host
+}
+
 export function TapToRevealClient({
   share,
   voiceChain = [],
   recipientLabel = null,
   recipientToken = null,
   reshareCount = 0,
+  sharerName = null,
 }: TapToRevealClientProps) {
   const { t, i18n } = useTranslation()
-  // Shown when the sharer left the description empty
-  const description = share.description || t('share.viewer.defaultDescription')
+  // Only what the sharer actually wrote: no filler text when they left it empty
+  const note = share.description.trim()
   const reshareLabel = reshareBadge(reshareCount, t)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  // The sharer's camera recording: silent, played along with the voice note
+  const cameraRef = useRef<HTMLVideoElement | null>(null)
+  const faceVideo = share.assets.cameraVideo
+  const faceImage = share.assets.avatar
+  // The link-preview picture already has the face in it; with a bubble on the page, prefer
+  // the plain thumbnail so the face doesn't show twice
+  const stillImage =
+    (faceImage
+      ? share.sourceThumbnailUrl || share.assets.jpgWaveform
+      : share.assets.jpgWaveform || share.sourceThumbnailUrl) || null
   const [isPlaying, setIsPlaying] = useState(false)
   const chainAudioRef = useRef<HTMLAudioElement | null>(null)
   // Index of the chain hop currently playing, or null when stopped
@@ -70,6 +85,7 @@ export function TapToRevealClient({
 
   const playChainHop = (index: number, playAll: boolean) => {
     audioRef.current?.pause()
+    cameraRef.current?.pause()
     setIsPlaying(false)
     setPlayAllChain(playAll)
     if (chainIndex === index && !playAll) {
@@ -134,23 +150,54 @@ export function TapToRevealClient({
       }
     : {}
 
-  const [showLayer2, setShowLayer2] = useState(true)
-  const [showLayer3, setShowLayer3] = useState(true)
+  const [shareOpen, setShareOpen] = useState(false)
 
   // The "tap" (open) event is recorded server-side by the page, so P9 view limits hold.
 
   const toggleAudio = () => {
     const el = audioRef.current
     if (!el) return
+    const camera = cameraRef.current
     if (isPlaying) {
       el.pause()
+      camera?.pause()
       setIsPlaying(false)
     } else {
       chainAudioRef.current?.pause()
       setChainIndex(null)
+      if (camera) {
+        camera.currentTime = el.currentTime
+        camera.play().catch(() => {})
+      }
       el.play()
         .then(() => setIsPlaying(true))
-        .catch(() => {})
+        .catch(() => camera?.pause())
+    }
+  }
+
+  // Voice note progress. Browser recordings often report no duration, so fall back to the
+  // length measured when it was recorded.
+  const [position, setPosition] = useState(0)
+  const [voiceLength, setVoiceLength] = useState(share.audioDurationSec ?? 0)
+  const onVoiceMetadata = () => {
+    const d = audioRef.current?.duration
+    if (d && Number.isFinite(d)) setVoiceLength(d)
+  }
+  const seekVoice = (e: MouseEvent<HTMLDivElement>) => {
+    const el = audioRef.current
+    if (!el || !voiceLength) return
+    const box = e.currentTarget.getBoundingClientRect()
+    el.currentTime = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * voiceLength
+    setPosition(el.currentTime)
+    if (cameraRef.current) cameraRef.current.currentTime = el.currentTime
+  }
+
+  const onVoiceEnded = () => {
+    setIsPlaying(false)
+    setPosition(0)
+    if (cameraRef.current) {
+      cameraRef.current.pause()
+      cameraRef.current.currentTime = 0
     }
   }
 
@@ -170,15 +217,58 @@ export function TapToRevealClient({
   const whatsappReplyUrl = `https://wa.me/?text=${encodeURIComponent(
     t('share.viewer.whatsappReply', { title: share.title })
   )}`
+  // Movbe-hosted clips have the finished video: the clip with its own sound, the voice
+  // over it and the face bubble. That is the message, so the page plays it as is.
+  const finishedClip = share.assets.shareVideo || null
+  const site = siteName(share.originalUrl)
+  const progress = voiceLength ? Math.min(1, position / voiceLength) : 0
+  const hasMedia = Boolean(finishedClip || share.assets.mp4 || stillImage)
+  // Video thumbnails are wide; the generated preview picture is square
+  const stillShape =
+    stillImage && stillImage === share.sourceThumbnailUrl ? 'aspect-video' : 'aspect-square'
+  const actionClass =
+    'flex h-[3.75rem] flex-col items-center justify-center gap-1 rounded-xl border bg-card text-[13px] font-medium transition-colors hover:bg-accent'
 
   return (
     <SharePageShell>
-      <div className='max-w-xl mx-auto space-y-5'>
-        <Badge variant='secondary'>{t('share.viewer.voiceNoteBadge')}</Badge>
+      <article className='mx-auto w-full max-w-[34rem] pb-6 sm:pt-2'>
+        {/* Who sent it */}
+        <header className='flex items-center gap-3'>
+          {faceImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={faceImage} alt='' className='h-11 w-11 shrink-0' />
+          ) : (
+            <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-primary-foreground'>
+              {sharerName ? sharerName.trim().charAt(0).toUpperCase() : <Mic className='h-5 w-5' />}
+            </span>
+          )}
+          <div className='min-w-0 leading-snug'>
+            {sharerName ? (
+              <>
+                <p className='truncate text-[15px] font-semibold'>{sharerName}</p>
+                <p className='truncate text-[13px] text-muted-foreground'>
+                  {t('share.viewer.sentYou')}
+                </p>
+              </>
+            ) : (
+              <p className='truncate text-[15px] font-semibold'>{t('share.viewer.gotVoiceNote')}</p>
+            )}
+            {recipientLabel && (
+              <p className='truncate text-[13px] text-muted-foreground'>
+                {t('share.viewer.forRecipient', { name: recipientLabel })}
+              </p>
+            )}
+          </div>
+        </header>
+
+        <h1 className='mt-5 text-[1.625rem] font-semibold leading-[1.15] tracking-tight sm:text-[2rem]'>
+          {share.title}
+        </h1>
+        {note && <p className='mt-2 text-[15px] leading-relaxed text-muted-foreground'>{note}</p>}
 
         {isPrivate && (
-          <div className='flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs'>
-            <Lock className='h-3.5 w-3.5 mt-0.5 shrink-0' />
+          <p className='mt-4 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-[13px] leading-snug'>
+            <Lock className='mt-0.5 h-3.5 w-3.5 shrink-0' />
             <span>
               {share.expiresAt
                 ? t('share.viewer.privateUntil', {
@@ -188,312 +278,319 @@ export function TapToRevealClient({
                   })
                 : t('share.viewer.private')}
             </span>
-          </div>
+          </p>
         )}
 
-        {(recipientLabel || reshareLabel) && (
-          <div className='flex flex-wrap gap-2'>
-            {recipientLabel && (
-              <Badge variant='outline'>
-                {t('share.viewer.forRecipient', { name: recipientLabel })}
-              </Badge>
+        {hasMedia && (
+          <div
+            className={`relative mt-5 overflow-hidden rounded-2xl bg-black ${isPrivate ? 'select-none' : ''}`}
+            {...protectMedia}
+          >
+            {finishedClip ? (
+              <video
+                src={finishedClip}
+                poster={stillImage || undefined}
+                controls
+                playsInline
+                preload='metadata'
+                className='block max-h-[70vh] w-full object-contain'
+              />
+            ) : share.assets.mp4 ? (
+              <video
+                src={share.assets.mp4}
+                poster={stillImage || undefined}
+                controls
+                playsInline
+                {...(isPrivate
+                  ? { controlsList: 'nodownload noremoteplayback', disablePictureInPicture: true }
+                  : {})}
+                className={`block aspect-square w-full object-cover transition ${concealed ? 'blur-2xl' : ''}`}
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={stillImage || ''}
+                alt={share.title}
+                draggable={!isPrivate}
+                className={`block ${stillShape} w-full object-cover transition ${concealed ? 'blur-2xl' : ''}`}
+              />
             )}
-            {reshareLabel && (
-              <Badge
-                variant='secondary'
-                className={reshareCount >= 5 ? 'border-amber-500/40 bg-amber-500/10' : ''}
-              >
-                {reshareLabel}
-              </Badge>
-            )}
-          </div>
-        )}
 
-        {/* Layer 1: Preview + Sharer Voice Note */}
-        <Card>
-          <CardHeader className='pb-3'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <Badge variant='outline'>
-                {t('share.viewer.fragment', {
-                  start: formatSec(share.segmentStart),
-                  end: formatSec(share.segmentEnd),
-                })}
-              </Badge>
-              {share.audioDurationSec ? (
-                <span className='text-xs text-muted-foreground'>
-                  {t('share.viewer.voiceNoteDuration', {
-                    seconds: Math.round(share.audioDurationSec),
-                  })}
-                </span>
-              ) : null}
-            </div>
-            <CardTitle className='text-xl pt-1'>{share.title}</CardTitle>
-          </CardHeader>
-
-          <CardContent className='space-y-4'>
-            {share.assets.mp4 || share.assets.jpgWaveform || share.sourceThumbnailUrl ? (
-              <div
-                className={`relative overflow-hidden rounded-xl border bg-black aspect-square max-h-80 mx-auto ${
-                  isPrivate ? 'select-none' : ''
+            {!finishedClip && (faceVideo || faceImage) && share.audioUrl && (
+              <button
+                type='button'
+                onClick={toggleAudio}
+                aria-label={isPlaying ? t('share.viewer.pause') : t('share.viewer.play')}
+                className={`absolute bottom-3 left-3 h-24 w-24 transition sm:h-28 sm:w-28 ${
+                  concealed ? 'blur-2xl' : ''
                 }`}
-                {...protectMedia}
               >
-                {share.assets.mp4 ? (
+                {faceVideo ? (
                   <video
-                    src={share.assets.mp4}
-                    poster={share.assets.jpgWaveform || share.sourceThumbnailUrl || undefined}
-                    controls
+                    ref={cameraRef}
+                    src={faceVideo}
+                    poster={faceImage}
+                    muted
                     playsInline
-                    {...(isPrivate
-                      ? {
-                          controlsList: 'nodownload noremoteplayback',
-                          disablePictureInPicture: true,
-                        }
-                      : {})}
-                    className={`w-full h-full object-cover transition ${concealed ? 'blur-2xl' : ''}`}
+                    preload='metadata'
+                    {...(isPrivate ? { disablePictureInPicture: true } : {})}
+                    className='h-full w-full rounded-full border-4 border-white object-cover shadow-lg'
                   />
                 ) : (
+                  // The picture is already round, with its white ring
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={share.assets.jpgWaveform || share.sourceThumbnailUrl || ''}
-                    alt={share.title}
-                    draggable={!isPrivate}
-                    className={`w-full h-full object-cover transition ${concealed ? 'blur-2xl' : ''}`}
+                    src={faceImage}
+                    alt=''
+                    draggable={false}
+                    className='h-full w-full drop-shadow-lg'
                   />
                 )}
-                {isPrivate && (
-                  <div
-                    aria-hidden
-                    className='pointer-events-none absolute inset-0 flex flex-col justify-around overflow-hidden'
-                  >
-                    {[0, 1, 2, 3].map(row => (
-                      <p
-                        key={row}
-                        className='whitespace-nowrap -rotate-12 text-[11px] font-semibold tracking-wide text-white/25'
-                      >
-                        {`${watermark}   ${watermark}   ${watermark}`}
-                      </p>
-                    ))}
-                  </div>
-                )}
-                {concealed && (
-                  <div className='absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white'>
-                    <Lock className='h-4 w-4 mr-2' />
-                    {t('share.viewer.privateContent')}
-                  </div>
-                )}
-              </div>
-            ) : null}
-
-            {share.audioUrl && (
-              <div className='flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3'>
-                <Button
-                  type='button'
-                  size='icon'
-                  onClick={toggleAudio}
-                  className='h-11 w-11 rounded-full shrink-0'
-                  aria-label={isPlaying ? t('share.viewer.pause') : t('share.viewer.play')}
-                >
-                  {isPlaying ? <Pause className='h-5 w-5' /> : <Play className='h-5 w-5 ml-0.5' />}
-                </Button>
-                <div className='flex-1 min-w-0'>
-                  <p className='text-sm font-medium'>{t('share.viewer.listenSharer')}</p>
-                  <p className='text-xs text-muted-foreground truncate'>{description}</p>
-                </div>
-                <audio
-                  ref={audioRef}
-                  src={share.audioUrl}
-                  onEnded={() => setIsPlaying(false)}
-                  className='hidden'
-                />
-              </div>
+              </button>
             )}
 
-            {/* Primary Destination CTA */}
-            <Button asChild className='w-full' size='lg'>
-              <a href={safeOriginalUrl} target='_blank' rel='noopener noreferrer'>
-                <ExternalLink className='h-4 w-4 mr-2' />
-                {t('share.viewer.openFullVideo')}
-              </a>
-            </Button>
-          </CardContent>
-        </Card>
+            {isPrivate && (
+              <div
+                aria-hidden
+                className='pointer-events-none absolute inset-0 flex flex-col justify-around overflow-hidden'
+              >
+                {[0, 1, 2, 3].map(row => (
+                  <p
+                    key={row}
+                    className='whitespace-nowrap -rotate-12 text-[11px] font-semibold tracking-wide text-white/25'
+                  >
+                    {`${watermark}   ${watermark}   ${watermark}`}
+                  </p>
+                ))}
+              </div>
+            )}
+            {concealed && (
+              <div className='absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-white'>
+                <Lock className='mr-2 h-4 w-4' />
+                {t('share.viewer.privateContent')}
+              </div>
+            )}
+          </div>
+        )}
 
-        {/* Private previews ask not to be forwarded, so they get no share controls */}
-        {!isPrivate && (
-          <ShareClipCard
-            shortId={share.shortId}
-            title={share.title}
-            hasVideo={Boolean(share.assets.shareVideo)}
-            recipientToken={recipientToken}
-            onShared={() => trackEvent('reshare')}
-          />
+        <p className='mt-2.5 flex flex-wrap gap-x-2 text-[13px] text-muted-foreground'>
+          <span>
+            {t('share.viewer.fragment', {
+              start: formatSec(share.segmentStart),
+              end: formatSec(share.segmentEnd),
+            })}
+          </span>
+          {reshareLabel && (
+            <>
+              <span aria-hidden>·</span>
+              <span className={reshareCount >= 5 ? 'font-medium text-foreground' : ''}>
+                {reshareLabel}
+              </span>
+            </>
+          )}
+        </p>
+
+        {/* The voice note on its own, when it isn't already inside the finished clip */}
+        {!finishedClip && share.audioUrl && (
+          <div className='mt-4 flex items-center gap-3 rounded-2xl border bg-card p-3'>
+            <button
+              type='button'
+              onClick={toggleAudio}
+              aria-label={isPlaying ? t('share.viewer.pause') : t('share.viewer.play')}
+              className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90'
+            >
+              {isPlaying ? <Pause className='h-5 w-5' /> : <Play className='ml-0.5 h-5 w-5' />}
+            </button>
+            <div className='min-w-0 flex-1'>
+              <div
+                aria-hidden
+                onClick={seekVoice}
+                className='relative h-1.5 cursor-pointer rounded-full bg-muted'
+              >
+                <div
+                  className='absolute inset-y-0 left-0 rounded-full bg-primary'
+                  style={{ width: `${progress * 100}%` }}
+                />
+              </div>
+              <div className='mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground'>
+                <span>{formatSec(position)}</span>
+                <span>{formatSec(voiceLength)}</span>
+              </div>
+            </div>
+            <audio
+              ref={audioRef}
+              src={share.audioUrl}
+              preload='metadata'
+              onLoadedMetadata={onVoiceMetadata}
+              onTimeUpdate={() => setPosition(audioRef.current?.currentTime ?? 0)}
+              onEnded={onVoiceEnded}
+              className='hidden'
+            />
+          </div>
+        )}
+
+        {share.transcript && (
+          <p
+            className={`mt-3 text-sm italic leading-relaxed text-muted-foreground ${
+              isPrivate ? 'select-none' : ''
+            } ${concealed ? 'blur-sm' : ''}`}
+          >
+            “{share.transcript}”
+          </p>
+        )}
+
+        <Button asChild size='lg' className='mt-5 h-12 w-full text-[15px]'>
+          <a href={safeOriginalUrl} target='_blank' rel='noopener noreferrer'>
+            {site ? t('share.viewer.watchFull', { site }) : t('share.viewer.watchFullPlain')}
+            <ArrowUpRight className='ml-1.5 h-4 w-4' />
+          </a>
+        </Button>
+
+        {safeCtaUrl && share.options?.ctaLabel && (
+          <Button
+            asChild
+            variant='secondary'
+            size='lg'
+            className='mt-2 h-12 w-full text-[15px]'
+            onClick={() => trackEvent('cta_click')}
+          >
+            <a href={safeCtaUrl} target='_blank' rel='noopener noreferrer'>
+              <Sparkles className='mr-2 h-4 w-4' />
+              {share.options.ctaLabel}
+            </a>
+          </Button>
+        )}
+
+        <div className={`mt-3 grid gap-2 ${isPrivate ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          <a
+            href={whatsappReplyUrl}
+            target='_blank'
+            rel='noopener noreferrer'
+            className={actionClass}
+          >
+            <MessageCircle className='h-[18px] w-[18px]' />
+            {t('share.viewer.reply')}
+          </a>
+          {/* Private previews ask not to be forwarded, so they can't be shared on */}
+          {!isPrivate && (
+            <button
+              type='button'
+              aria-expanded={shareOpen}
+              onClick={() => setShareOpen(open => !open)}
+              className={`${actionClass} ${shareOpen ? 'border-foreground/30 bg-accent' : ''}`}
+            >
+              <Share2 className='h-[18px] w-[18px]' />
+              {t('share.viewer.share')}
+            </button>
+          )}
+          <Link
+            href={`/share?url=${encodeURIComponent(share.originalUrl)}&parent=${share.id}`}
+            onClick={() => trackEvent('reshare')}
+            className={actionClass}
+          >
+            <Mic className='h-[18px] w-[18px]' />
+            {t('share.viewer.addVoice')}
+          </Link>
+        </div>
+
+        {shareOpen && !isPrivate && (
+          <div className='mt-2'>
+            <ShareClipPanel
+              shortId={share.shortId}
+              title={share.title}
+              hasVideo={Boolean(share.assets.shareVideo)}
+              recipientToken={recipientToken}
+              onShared={() => trackEvent('reshare')}
+            />
+          </div>
         )}
 
         {/* Voice chain (C6 / P6): every re-share adds a voice */}
         {hasChain && (
-          <Card>
-            <CardHeader className='pb-2'>
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <CardTitle className='text-sm font-medium flex items-center gap-2'>
-                  <Mic className='h-4 w-4 text-primary' />
-                  {t('share.viewer.voiceChain', { count: voiceChain.length })}
-                </CardTitle>
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  className='h-8'
-                  onClick={() => {
-                    if (playAllChain && chainIndex !== null) {
-                      chainAudioRef.current?.pause()
-                      setChainIndex(null)
-                    } else {
-                      playChainHop(0, true)
-                    }
-                  }}
-                >
-                  {playAllChain && chainIndex !== null ? (
-                    <Pause className='h-3.5 w-3.5 mr-1.5' />
-                  ) : (
-                    <Play className='h-3.5 w-3.5 mr-1.5' />
-                  )}
-                  {t('share.viewer.playAll')}
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className='pt-0 pb-4'>
-              <ol className='space-y-1.5'>
-                {voiceChain.map((hop, index) => {
-                  const active = chainIndex === index
-                  const isCurrent = index === voiceChain.length - 1
-                  return (
-                    <li key={hop.shortId}>
-                      <button
-                        type='button'
-                        onClick={() => playChainHop(index, false)}
-                        className={`w-full flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
-                          active ? 'border-primary/40 bg-primary/5' : 'hover:bg-accent'
+          <section className='mt-9'>
+            <div className='flex items-baseline justify-between gap-3'>
+              <h2 className='text-[15px] font-semibold'>
+                {t('share.viewer.voicesTitle')}{' '}
+                <span className='font-normal text-muted-foreground'>{voiceChain.length}</span>
+              </h2>
+              <button
+                type='button'
+                className='inline-flex items-center gap-1.5 text-sm font-medium hover:underline'
+                onClick={() => {
+                  if (playAllChain && chainIndex !== null) {
+                    chainAudioRef.current?.pause()
+                    setChainIndex(null)
+                  } else {
+                    playChainHop(0, true)
+                  }
+                }}
+              >
+                {playAllChain && chainIndex !== null ? (
+                  <Pause className='h-3.5 w-3.5' />
+                ) : (
+                  <Play className='h-3.5 w-3.5' />
+                )}
+                {t('share.viewer.playAll')}
+              </button>
+            </div>
+            <ol className='mt-3 divide-y overflow-hidden rounded-2xl border bg-card'>
+              {voiceChain.map((hop, index) => {
+                const active = chainIndex === index
+                const isCurrent = index === voiceChain.length - 1
+                return (
+                  <li key={hop.shortId}>
+                    <button
+                      type='button'
+                      onClick={() => playChainHop(index, false)}
+                      className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-accent ${
+                        active ? 'bg-accent' : ''
+                      }`}
+                    >
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                          active
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted text-muted-foreground'
                         }`}
                       >
-                        <span className='inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground'>
-                          {active ? <Pause className='h-3.5 w-3.5' /> : index + 1}
-                        </span>
-                        <span className='flex-1 min-w-0'>
-                          <span className='block text-sm truncate'>
-                            {hop.sharerName ||
-                              (index === 0
-                                ? t('share.viewer.firstSharer')
-                                : t('share.viewer.someone'))}
-                            {isCurrent ? ` · ${t('share.viewer.sentToYou')}` : ''}
+                        {active ? <Pause className='h-3.5 w-3.5' /> : index + 1}
+                      </span>
+                      <span className='min-w-0 flex-1 truncate text-sm'>
+                        {hop.sharerName ||
+                          (index === 0 ? t('share.viewer.firstSharer') : t('share.viewer.someone'))}
+                        {isCurrent && (
+                          <span className='text-muted-foreground'>
+                            {' '}
+                            · {t('share.viewer.sentToYou')}
                           </span>
+                        )}
+                      </span>
+                      {hop.audioDurationSec ? (
+                        <span className='shrink-0 text-xs tabular-nums text-muted-foreground'>
+                          {formatSec(hop.audioDurationSec)}
                         </span>
-                        {hop.audioDurationSec ? (
-                          <span className='text-xs text-muted-foreground shrink-0'>
-                            {Math.round(hop.audioDurationSec)}s
-                          </span>
-                        ) : null}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ol>
-              <audio ref={chainAudioRef} onEnded={onChainHopEnded} className='hidden' />
-            </CardContent>
-          </Card>
+                      ) : null}
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+            <audio ref={chainAudioRef} onEnded={onChainHopEnded} className='hidden' />
+          </section>
         )}
 
-        {/* Layer 2: Context & Transcript (Tap-to-Reveal P5) */}
-        <Card>
-          <button
-            type='button'
-            onClick={() => setShowLayer2(v => !v)}
-            className='w-full flex items-center justify-between px-5 py-3.5 text-left'
-          >
-            <span className='text-sm font-medium'>{t('share.viewer.contextTitle')}</span>
-            {showLayer2 ? (
-              <ChevronUp className='h-4 w-4 text-muted-foreground' />
-            ) : (
-              <ChevronDown className='h-4 w-4 text-muted-foreground' />
-            )}
-          </button>
-          {showLayer2 && (
-            <CardContent className='pt-0 pb-4 text-sm space-y-2'>
-              <p>{description}</p>
-              {share.transcript && (
-                <p
-                  className={`text-xs text-muted-foreground italic ${isPrivate ? 'select-none' : ''} ${
-                    concealed ? 'blur-sm' : ''
-                  }`}
-                >
-                  “{share.transcript}”
-                </p>
-              )}
-            </CardContent>
-          )}
-        </Card>
-
-        {/* Layer 3: Quick Replies & Vertical CTAs (P5 + P8 + P6 Reshare) */}
-        <Card>
-          <button
-            type='button'
-            onClick={() => setShowLayer3(v => !v)}
-            className='w-full flex items-center justify-between px-5 py-3.5 text-left'
-          >
-            <span className='text-sm font-medium'>{t('share.viewer.quickActions')}</span>
-            {showLayer3 ? (
-              <ChevronUp className='h-4 w-4 text-muted-foreground' />
-            ) : (
-              <ChevronDown className='h-4 w-4 text-muted-foreground' />
-            )}
-          </button>
-          {showLayer3 && (
-            <CardContent className='pt-0 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5'>
-              {safeCtaUrl && share.options?.ctaLabel && (
-                <Button
-                  asChild
-                  className='sm:col-span-2 font-semibold'
-                  onClick={() => trackEvent('cta_click')}
-                >
-                  <a href={safeCtaUrl} target='_blank' rel='noopener noreferrer'>
-                    <Sparkles className='h-4 w-4 mr-2' />
-                    {share.options.ctaLabel}
-                  </a>
-                </Button>
-              )}
-
-              <Button asChild variant='outline'>
-                <a href={whatsappReplyUrl} target='_blank' rel='noopener noreferrer'>
-                  <MessageCircle className='h-4 w-4 mr-2' />
-                  {t('share.viewer.replyWhatsapp')}
-                </a>
-              </Button>
-
-              <Button asChild variant='outline' onClick={() => trackEvent('reshare')}>
-                <Link
-                  href={`/share?url=${encodeURIComponent(share.originalUrl)}&parent=${share.id}`}
-                >
-                  <Share2 className='h-4 w-4 mr-2' />
-                  {t('share.viewer.reshareWithVoice')}
-                </Link>
-              </Button>
-            </CardContent>
-          )}
-        </Card>
-
-        {/* PLG Viral Footer — Free plan branding (hidden on paid plans) */}
+        {/* Free-plan branding (hidden on paid plans) */}
         {!share.options?.hideBranding && (
-          <div className='text-center pt-2'>
+          <footer className='mt-10 border-t pt-4 text-center'>
             <Link
               href='/share'
-              className='inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors'
+              className='text-[13px] text-muted-foreground transition-colors hover:text-foreground'
             >
-              <Mic className='h-3.5 w-3.5' />
               {t('share.viewer.footer')}
             </Link>
-          </div>
+          </footer>
         )}
-      </div>
+      </article>
     </SharePageShell>
   )
 }

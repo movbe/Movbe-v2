@@ -13,7 +13,10 @@ const BASE_SIZE = 480
 const BASE_FPS = 12
 const POSTER_ANIMATION_SEC = 6
 const MIN_CLIP_SEC = 3
+/** Link previews (GIF/WebP/MP4 under 300 KB) stay short whatever clip length is picked */
 const MAX_CLIP_SEC = 15
+/** Size of the round face bubble images (mask, ring, avatar) */
+const BUBBLE_PX = 360
 
 export interface ComposedAssetsBuffers {
   webp: Buffer | null
@@ -25,6 +28,10 @@ export interface ComposedAssetsBuffers {
    * its original sound, ducked under the sharer's voice. Only for Movbe-hosted videos.
    */
   shareVideo: Buffer | null
+  /** Round face image (PNG with transparency) from the photo or the camera's first frame */
+  avatar: Buffer | null
+  /** The sharer's camera recording, square and silent, for the preview page bubble */
+  cameraVideo: Buffer | null
   sizes: {
     webp: number
     mp4: number
@@ -35,6 +42,26 @@ export interface ComposedAssetsBuffers {
   usedFfmpeg: boolean
   /** True when the preview was cut from the real video fragment (C2), not the thumbnail */
   usedSourceClip: boolean
+}
+
+/** What appears in the round bubble over the clip */
+export type BubbleKind = 'photo' | 'camera'
+
+export interface BubbleSource {
+  kind: BubbleKind
+  buffer: Buffer
+  /** File extension of `buffer` (jpg, png, webm, mp4...) */
+  ext: string
+}
+
+interface BubbleFiles {
+  kind: BubbleKind
+  /** Camera recording (camera) */
+  cameraPath: string | null
+  /** Round PNG of the face (both kinds) */
+  avatarPath: string
+  maskPath: string
+  ringPath: string
 }
 
 export interface SourceVideoClip {
@@ -149,8 +176,11 @@ async function extractSourceClip(clip: SourceVideoClip, outPath: string): Promis
   return length
 }
 
-/** Upper bound for the shareable clip; also keeps it under the 4.5 MB function response limit. */
-export const MAX_SHARE_VIDEO_BYTES = 4 * 1024 * 1024
+/**
+ * Upper bound for the shareable clip. Phones download it straight from storage (R2), so the
+ * 4.5 MB function response limit doesn't apply; 16 MB is WhatsApp's limit for a video.
+ */
+export const MAX_SHARE_VIDEO_BYTES = 16 * 1024 * 1024
 const MAX_SHARE_VIDEO_SEC = 30
 /** Original sound level while the sharer is talking (1 = unchanged). */
 const ORIGINAL_DUCK_LEVEL = 0.25
@@ -192,21 +222,211 @@ export function buildShareAudioMix(voiceSec: number, lengthSec: number): string 
   ].join(';')
 }
 
+/** Scales the source video to at most `long` px on its long side, keeping its shape */
+function scaleSource(long: number): string {
+  return `scale='if(gte(iw,ih),min(${long},iw),-2)':'if(gte(iw,ih),-2,min(${long},ih))',setsar=1,fps=30,format=yuv420p`
+}
+
+/** Square crop of the middle of a picture or video, for the round bubble */
+const BUBBLE_CROP = `scale=${BUBBLE_PX}:${BUBBLE_PX}:force_original_aspect_ratio=increase,crop=${BUBBLE_PX}:${BUBBLE_PX}`
+
+/**
+ * ffmpeg video filtergraph for the shareable clip, ending in [vout]. Input 0 is the source
+ * video. With a bubble, the face goes in the bottom-left corner at 30% of the short side:
+ * - photo: input 2 is the round PNG, shown for the whole clip
+ * - camera: input 2 is the recording, cut round with the mask (3) and ring (4); it shows
+ *   while the sharer speaks and disappears when the recording ends
+ * Uses only filters available in ffmpeg 4.1 (the bundled binary).
+ */
+export function buildShareVideoGraph(long: number, bubble: BubbleKind | null): string {
+  const base = `[0:v]${scaleSource(long)}`
+  if (!bubble) return `${base}[vout]`
+  const face =
+    bubble === 'photo'
+      ? '[2:v]format=rgba[bub0]'
+      : `[2:v]setpts=PTS-STARTPTS,fps=30,${BUBBLE_CROP},format=yuva420p[cam];` +
+        '[3:v]format=gray[mask];[cam][mask]alphamerge,format=rgba[round];' +
+        '[round][4:v]overlay=shortest=1[bub0]'
+  const size = "'trunc(min(main_w,main_h)*0.3/2)*2'"
+  return [
+    `${base}[base]`,
+    face,
+    `[bub0][base]scale2ref=w=${size}:h=${size}[bub][base2]`,
+    "[base2][bub]overlay=x='trunc(min(W,H)*0.04)':y='H-h-trunc(min(W,H)*0.04)':eof_action=pass,format=yuv420p[vout]",
+  ].join(';')
+}
+
+/** ffmpeg input arguments for the bubble (inputs 2+ of the share video) */
+function bubbleInputs(bubble: BubbleFiles | null): string[] {
+  if (!bubble) return []
+  if (bubble.kind === 'photo') return ['-loop', '1', '-framerate', '30', '-i', bubble.avatarPath]
+  return [
+    '-i',
+    bubble.cameraPath!,
+    '-loop',
+    '1',
+    '-i',
+    bubble.maskPath,
+    '-loop',
+    '1',
+    '-i',
+    bubble.ringPath,
+  ]
+}
+
+/** Builds the round mask and the white ring once per share */
+async function makeBubbleMasks(workDir: string): Promise<{ maskPath: string; ringPath: string }> {
+  const maskPath = path.join(workDir, 'bubble_mask.png')
+  const ringPath = path.join(workDir, 'bubble_ring.png')
+  const dist = 'hypot(X-W/2,Y-H/2)'
+  const size = `s=${BUBBLE_PX}x${BUBBLE_PX}`
+  await Promise.all([
+    runFfmpeg([
+      '-f',
+      'lavfi',
+      '-i',
+      `color=c=black:${size},format=gray,geq=lum='if(gt(${dist},W/2-1),0,255)'`,
+      '-frames:v',
+      '1',
+      maskPath,
+    ]),
+    runFfmpeg([
+      '-f',
+      'lavfi',
+      '-i',
+      `color=c=white:${size},format=rgba,geq=r=255:g=255:b=255:a='if(gt(${dist},W/2-1),0,if(gt(${dist},W/2-W/28),255,0))'`,
+      '-frames:v',
+      '1',
+      ringPath,
+    ]),
+  ])
+  return { maskPath, ringPath }
+}
+
+/**
+ * Prepares the bubble: the round face PNG (from the photo, or the camera's first frame)
+ * and, for the camera, a small silent MP4 every browser can play (iPhones record MP4,
+ * others WebM).
+ */
+async function prepareBubble(
+  source: BubbleSource,
+  workDir: string
+): Promise<{ files: BubbleFiles; cameraVideo: Buffer | null }> {
+  const inPath = path.join(workDir, `bubble_in.${source.ext}`)
+  await fs.writeFile(inPath, source.buffer)
+  const { maskPath, ringPath } = await makeBubbleMasks(workDir)
+  const avatarPath = path.join(workDir, 'bubble_avatar.png')
+  const cameraMp4Path = path.join(workDir, 'bubble_camera.mp4')
+
+  await Promise.all([
+    runFfmpeg([
+      '-i',
+      inPath,
+      '-i',
+      maskPath,
+      '-i',
+      ringPath,
+      '-filter_complex',
+      `[0:v]${BUBBLE_CROP},format=yuva420p[c];[1:v]format=gray[m];[c][m]alphamerge,format=rgba[r];[r][2:v]overlay`,
+      '-frames:v',
+      '1',
+      avatarPath,
+    ]),
+    source.kind === 'camera'
+      ? runFfmpeg(
+          [
+            '-i',
+            inPath,
+            '-an',
+            '-vf',
+            `${BUBBLE_CROP},fps=24,format=yuv420p`,
+            '-c:v',
+            'libx264',
+            '-preset',
+            'veryfast',
+            '-crf',
+            '30',
+            '-movflags',
+            '+faststart',
+            cameraMp4Path,
+          ],
+          45_000
+        )
+      : Promise.resolve(),
+  ])
+
+  return {
+    files: {
+      kind: source.kind,
+      cameraPath: source.kind === 'camera' ? inPath : null,
+      avatarPath,
+      maskPath,
+      ringPath,
+    },
+    cameraVideo: source.kind === 'camera' ? await readNonEmpty(cameraMp4Path) : null,
+  }
+}
+
+/** Puts the round face over the link preview picture, above the waveform bar */
+async function addBubbleToPoster(posterPath: string, avatarPath: string, outPath: string) {
+  await runFfmpeg([
+    '-i',
+    posterPath,
+    '-i',
+    avatarPath,
+    '-filter_complex',
+    '[1:v]scale=150:150[a];[0:v][a]overlay=20:296',
+    '-frames:v',
+    '1',
+    '-q:v',
+    '4',
+    outPath,
+  ])
+  return outPath
+}
+
+/**
+ * Takes the sound out of the sharer's camera recording, to use as the voice note.
+ * Copies the audio as it is when possible; otherwise re-encodes it.
+ */
+export async function extractCameraAudio(
+  video: Buffer,
+  videoExt: string
+): Promise<{ buffer: Buffer; ext: string }> {
+  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'movbe-cam-'))
+  try {
+    const inPath = path.join(workDir, `in.${videoExt}`)
+    await fs.writeFile(inPath, video)
+    // WebM recordings carry Opus, MP4 ones (iPhone) carry AAC
+    const ext = videoExt === 'mp4' ? 'm4a' : 'webm'
+    const outPath = path.join(workDir, `voice.${ext}`)
+    try {
+      await runFfmpeg(['-i', inPath, '-vn', '-c:a', 'copy', outPath])
+      return { buffer: await readNonEmpty(outPath), ext }
+    } catch {
+      const m4aPath = path.join(workDir, 'voice_aac.m4a')
+      await runFfmpeg(['-i', inPath, '-vn', '-c:a', 'aac', '-b:a', '96k', m4aPath])
+      return { buffer: await readNonEmpty(m4aPath), ext: 'm4a' }
+    }
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
 /**
  * Cuts the selected fragment of a Movbe-hosted video with its original sound and mixes the
  * sharer's voice over it. Keeps the source aspect ratio (long side <= 720 px). Falls back
- * to voice-only audio when the source has no sound track.
+ * to voice-only audio when the source has no sound track. Adds the face bubble if given.
  */
 async function generateShareVideo(
   clip: SourceVideoClip,
   audioPath: string,
   voiceSec: number,
-  outPath: string
+  outPath: string,
+  bubble: BubbleFiles | null
 ): Promise<Buffer> {
   const start = Math.max(0, clip.start)
   const length = shareVideoLength(clip, voiceSec)
-  const scale = (long: number) =>
-    `scale='if(gte(iw,ih),min(${long},iw),-2)':'if(gte(iw,ih),-2,min(${long},ih))',setsar=1,fps=30,format=yuv420p`
 
   const input = [
     '-rw_timeout',
@@ -219,6 +439,7 @@ async function generateShareVideo(
     clip.url,
     '-i',
     audioPath,
+    ...bubbleInputs(bubble),
   ]
   const encode = (crf: string) => [
     '-t',
@@ -239,7 +460,7 @@ async function generateShareVideo(
   const withOriginal = (long: number, crf: string) => [
     ...input,
     '-filter_complex',
-    `[0:v]${scale(long)}[vout];${buildShareAudioMix(voiceSec, length)}`,
+    `${buildShareVideoGraph(long, bubble?.kind ?? null)};${buildShareAudioMix(voiceSec, length)}`,
     '-map',
     '[vout]',
     '-map',
@@ -249,7 +470,7 @@ async function generateShareVideo(
   const voiceOnly = (long: number, crf: string) => [
     ...input,
     '-filter_complex',
-    `[0:v]${scale(long)}[vout]`,
+    buildShareVideoGraph(long, bubble?.kind ?? null),
     '-map',
     '[vout]',
     '-map',
@@ -468,6 +689,8 @@ export async function composeCanonicalPreviews(params: {
   sourceVideo?: SourceVideoClip | null
   /** Also build the playable share video (default true when a source clip is available) */
   shareVideo?: boolean
+  /** The sharer's photo or camera recording, shown in a round bubble */
+  bubble?: BubbleSource | null
 }): Promise<ComposedAssetsBuffers> {
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'movbe-c3-'))
   const audioExt = params.audioExt || 'webm'
@@ -509,18 +732,36 @@ export async function composeCanonicalPreviews(params: {
       baseLenSec = await animatePoster(posterPath, basePath)
     }
 
+    // A broken photo or recording shouldn't sink the whole share: go on without the bubble
+    const bubble = params.bubble
+      ? await prepareBubble(params.bubble, workDir).catch(err => {
+          // eslint-disable-next-line no-console
+          console.warn('[movbe] Face bubble failed, continuing without it:', err)
+          return null
+        })
+      : null
+    const avatar = bubble ? await fs.readFile(bubble.files.avatarPath) : null
+    const wavePoster = bubble
+      ? await addBubbleToPoster(
+          posterPath,
+          bubble.files.avatarPath,
+          path.join(workDir, 'poster_face.jpg')
+        ).catch(() => posterPath)
+      : posterPath
+
     const sourceVideo = usedSourceClip && params.shareVideo !== false ? params.sourceVideo : null
     const [webp, mp4, gif, jpgWaveform, shareVideo] = await Promise.all([
       generateWebp(basePath, baseLenSec, path.join(workDir, 'preview.webp')),
       generateMp4(basePath, audioPath, durationSec, path.join(workDir, 'preview.mp4')),
       generateGif(basePath, baseLenSec, path.join(workDir, 'preview.gif')),
-      generateJpgWithWaveform(posterPath, audioPath, path.join(workDir, 'preview_waveform.jpg')),
+      generateJpgWithWaveform(wavePoster, audioPath, path.join(workDir, 'preview_waveform.jpg')),
       sourceVideo
         ? generateShareVideo(
             sourceVideo,
             audioPath,
             durationSec,
-            path.join(workDir, 'share.mp4')
+            path.join(workDir, 'share.mp4'),
+            bubble?.files ?? null
           ).catch(err => {
             // eslint-disable-next-line no-console
             console.warn('[movbe] Share video generation failed:', err)
@@ -535,6 +776,8 @@ export async function composeCanonicalPreviews(params: {
       gif,
       jpgWaveform,
       shareVideo,
+      avatar,
+      cameraVideo: bubble?.cameraVideo ?? null,
       sizes: {
         webp: webp.length,
         mp4: mp4.length,
@@ -567,6 +810,8 @@ export async function composeCanonicalPreviews(params: {
       gif: null,
       jpgWaveform: thumbBuf,
       shareVideo: null,
+      avatar: null,
+      cameraVideo: null,
       sizes: {
         webp: 0,
         mp4: 0,

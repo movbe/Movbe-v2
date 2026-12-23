@@ -44,9 +44,13 @@ export function ShareVideoButton({
     let cancelled = false
     setFile(null)
     setFailed(false)
-    const query = recipientToken ? `?r=${encodeURIComponent(recipientToken)}` : ''
-    fetch(`/api/v1/shares/${shortId}/video${query}`)
-      .then(res => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
+    const base = `/api/v1/shares/${shortId}/video`
+    const token = recipientToken ? `r=${encodeURIComponent(recipientToken)}` : ''
+    const download = (url: string) =>
+      fetch(url).then(res => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
+    // Straight from storage first; through our server if storage blocks the download (CORS)
+    download(token ? `${base}?${token}` : base)
+      .catch(() => download(`${base}?proxy=1${token ? `&${token}` : ''}`))
       .then(blob => {
         if (!cancelled) {
           setFile(new File([blob], `movbe-${shortId}.mp4`, { type: 'video/mp4' }))

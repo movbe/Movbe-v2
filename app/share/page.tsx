@@ -1,6 +1,17 @@
 'use client'
 
-import { Check, Copy, ExternalLink, Library, Loader2, Share2, Sparkles } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  ImagePlus,
+  Library,
+  Loader2,
+  Mic,
+  Share2,
+  Sparkles,
+  Video,
+} from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
@@ -9,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import HeaderDynamic from '@/components/HeaderDynamic'
 import Sidebar from '@/components/Sidebar'
 import { AudioRecorder } from '@/components/share/AudioRecorder'
+import { CameraRecorder, PhotoPicker } from '@/components/share/FaceBubblePicker'
 import { FragmentSuggestions } from '@/components/share/FragmentSuggestions'
 import { RecipientVariantsPanel } from '@/components/share/RecipientVariantsPanel'
 import { ShareVideoButton } from '@/components/share/ShareVideoButton'
@@ -23,6 +35,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/AuthContext'
 import { authFetch } from '@/lib/auth/authFetch'
 import { useToast } from '@/lib/hooks/use-toast'
+import { buildShareCaption } from '@/lib/shares/caption'
 import type { VideoOEmbedMetadata } from '@/lib/shares/oembed'
 import type { AudioTemplateRecord, ShareQuotaStatus } from '@/lib/shares/shareStore'
 import { useAppDispatch } from '@/lib/store/hooks'
@@ -65,6 +78,15 @@ const VIEW_LIMIT_OPTIONS = [
   { value: '10', labelKey: 'share.page.viewLimit.ten' },
 ]
 
+/** How the sharer appears: voice only, voice + photo bubble, or camera bubble (Loom-style) */
+type FaceMode = 'voice' | 'photo' | 'camera'
+
+const FACE_MODES: Array<{ value: FaceMode; labelKey: string; icon: typeof Mic }> = [
+  { value: 'voice', labelKey: 'share.face.voiceOnly', icon: Mic },
+  { value: 'photo', labelKey: 'share.face.withPhoto', icon: ImagePlus },
+  { value: 'camera', labelKey: 'share.face.withCamera', icon: Video },
+]
+
 const selectClass =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
@@ -90,6 +112,10 @@ function SharePageInner() {
   const [audioDurationSec, setAudioDurationSec] = useState(0)
   const [selectedTemplateUrl, setSelectedTemplateUrl] = useState<string | null>(null)
   const [templates, setTemplates] = useState<AudioTemplateRecord[]>([])
+  const [faceMode, setFaceMode] = useState<FaceMode>('voice')
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null)
+  const [cameraBlob, setCameraBlob] = useState<Blob | null>(null)
+  const [cameraDurationSec, setCameraDurationSec] = useState(0)
 
   const [expiresInHours, setExpiresInHours] = useState('')
   const [maxViews, setMaxViews] = useState('')
@@ -163,7 +189,9 @@ function SharePageInner() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!videoUrl.trim() || (!audioBlob && !selectedTemplateUrl)) {
+    const hasVoice =
+      faceMode === 'camera' ? Boolean(cameraBlob) : Boolean(audioBlob || selectedTemplateUrl)
+    if (!videoUrl.trim() || !hasVoice) {
       toast({
         title: t('share.page.missingInputTitle'),
         description: t('share.page.missingInputDescription'),
@@ -181,7 +209,10 @@ function SharePageInner() {
       fd.append('segmentEnd', String(segment.end))
       fd.append('title', title.trim())
       fd.append('description', description.trim())
-      fd.append('audioDurationSec', String(audioDurationSec || 8))
+      fd.append(
+        'audioDurationSec',
+        String((faceMode === 'camera' ? cameraDurationSec : audioDurationSec) || 8)
+      )
       if (features?.verticalCtaEnabled) {
         if (ctaLabel.trim()) fd.append('ctaLabel', ctaLabel.trim())
         if (ctaUrl.trim()) fd.append('ctaUrl', ctaUrl.trim())
@@ -192,10 +223,17 @@ function SharePageInner() {
       }
       if (parentShareId) fd.append('parentShareId', parentShareId)
 
-      if (audioBlob) {
-        fd.append('audio', audioBlob, 'commentary.webm')
-      } else if (selectedTemplateUrl) {
-        fd.append('existingAudioUrl', selectedTemplateUrl)
+      if (faceMode === 'camera' && cameraBlob) {
+        // The recording's sound becomes the voice note
+        const ext = cameraBlob.type.includes('mp4') ? 'mp4' : 'webm'
+        fd.append('camera', cameraBlob, `camera.${ext}`)
+      } else {
+        if (audioBlob) {
+          fd.append('audio', audioBlob, 'commentary.webm')
+        } else if (selectedTemplateUrl) {
+          fd.append('existingAudioUrl', selectedTemplateUrl)
+        }
+        if (faceMode === 'photo' && photoBlob) fd.append('photo', photoBlob, 'photo.jpg')
       }
 
       const res = await authFetch('/api/v1/shares', { method: 'POST', body: fd })
@@ -339,55 +377,102 @@ function SharePageInner() {
                 <CardDescription>{t('share.page.step2Description')}</CardDescription>
               </CardHeader>
               <CardContent className='space-y-4'>
-                <AudioRecorder
-                  key={maxAudioSeconds}
-                  maxSeconds={maxAudioSeconds}
-                  onAudioReady={(blob, dur) => {
-                    setAudioBlob(blob)
-                    setAudioDurationSec(dur)
-                    if (blob) setSelectedTemplateUrl(null)
-                  }}
-                  onSaveToLibrary={features?.voiceLibraryEnabled ? handleSaveToLibrary : undefined}
-                />
+                <div
+                  role='radiogroup'
+                  aria-label={t('share.face.modeLabel')}
+                  className='grid grid-cols-3 gap-1 rounded-lg bg-muted p-1'
+                >
+                  {FACE_MODES.map(mode => {
+                    const Icon = mode.icon
+                    const active = faceMode === mode.value
+                    return (
+                      <button
+                        key={mode.value}
+                        type='button'
+                        role='radio'
+                        aria-checked={active}
+                        onClick={() => setFaceMode(mode.value)}
+                        className={`flex flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-medium transition-colors sm:flex-row sm:text-sm ${
+                          active
+                            ? 'bg-background text-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <Icon className='h-4 w-4 shrink-0' />
+                        <span>{t(mode.labelKey)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
 
-                {features && !features.voiceLibraryEnabled && (
-                  <p className='text-xs text-muted-foreground'>
-                    {t('share.page.voiceLibraryUpsell')}{' '}
-                    <Link href='/pricing' className='underline'>
-                      Pro
-                    </Link>
-                    .
-                  </p>
-                )}
-
-                {features?.voiceLibraryEnabled && templates.length > 0 && (
-                  <div className='space-y-2'>
-                    <Label className='flex items-center gap-1.5 text-xs text-muted-foreground'>
-                      <Library className='h-3.5 w-3.5' />
-                      {t('share.page.pickFromLibrary')}
-                    </Label>
-                    <div className='flex flex-wrap gap-2'>
-                      {templates.map(tpl => {
-                        const active = selectedTemplateUrl === tpl.audioUrl && !audioBlob
-                        return (
-                          <Button
-                            key={tpl.id}
-                            type='button'
-                            size='sm'
-                            variant={active ? 'default' : 'outline'}
-                            onClick={() => {
-                              setSelectedTemplateUrl(tpl.audioUrl)
-                              setAudioDurationSec(tpl.durationSec)
-                              setAudioBlob(null)
-                            }}
-                          >
-                            {tpl.title} ({Math.round(tpl.durationSec)}s)
-                          </Button>
-                        )
-                      })}
-                    </div>
+                {/* Hidden rather than removed, so switching back keeps what was recorded */}
+                <div className={faceMode === 'camera' ? '' : 'hidden'}>
+                  <CameraRecorder
+                    key={maxAudioSeconds}
+                    maxSeconds={maxAudioSeconds}
+                    active={faceMode === 'camera'}
+                    onRecorded={(blob, dur) => {
+                      setCameraBlob(blob)
+                      setCameraDurationSec(dur)
+                    }}
+                  />
+                </div>
+                <div className={faceMode === 'camera' ? 'hidden' : 'space-y-4'}>
+                  <div className={faceMode === 'photo' ? '' : 'hidden'}>
+                    <PhotoPicker onChange={setPhotoBlob} />
                   </div>
-                )}
+                  <AudioRecorder
+                    key={maxAudioSeconds}
+                    maxSeconds={maxAudioSeconds}
+                    onAudioReady={(blob, dur) => {
+                      setAudioBlob(blob)
+                      setAudioDurationSec(dur)
+                      if (blob) setSelectedTemplateUrl(null)
+                    }}
+                    onSaveToLibrary={
+                      features?.voiceLibraryEnabled ? handleSaveToLibrary : undefined
+                    }
+                  />
+
+                  {features && !features.voiceLibraryEnabled && (
+                    <p className='text-xs text-muted-foreground'>
+                      {t('share.page.voiceLibraryUpsell')}{' '}
+                      <Link href='/pricing' className='underline'>
+                        Pro
+                      </Link>
+                      .
+                    </p>
+                  )}
+
+                  {features?.voiceLibraryEnabled && templates.length > 0 && (
+                    <div className='space-y-2'>
+                      <Label className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+                        <Library className='h-3.5 w-3.5' />
+                        {t('share.page.pickFromLibrary')}
+                      </Label>
+                      <div className='flex flex-wrap gap-2'>
+                        {templates.map(tpl => {
+                          const active = selectedTemplateUrl === tpl.audioUrl && !audioBlob
+                          return (
+                            <Button
+                              key={tpl.id}
+                              type='button'
+                              size='sm'
+                              variant={active ? 'default' : 'outline'}
+                              onClick={() => {
+                                setSelectedTemplateUrl(tpl.audioUrl)
+                                setAudioDurationSec(tpl.durationSec)
+                                setAudioBlob(null)
+                              }}
+                            >
+                              {tpl.title} ({Math.round(tpl.durationSec)}s)
+                            </Button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
 
@@ -529,8 +614,11 @@ function SharePageInner() {
                 {result.assets.shareVideo ? (
                   <ShareVideoButton
                     shortId={result.shortId}
-                    caption={`${description.trim() || title.trim() || oembed?.title || t('share.page.defaultCaption')}
-${result.shareUrl}`}
+                    caption={buildShareCaption(
+                      t,
+                      description.trim() || title.trim() || oembed?.title || '',
+                      result.shareUrl
+                    )}
                   />
                 ) : (
                   <p className='text-xs text-muted-foreground'>
