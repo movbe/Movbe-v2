@@ -9,6 +9,7 @@ import {
   applyPreapproval,
   cancelAllSubscriptions,
   changePlan,
+  reconcileSubscriptions,
   refreshPreapproval,
   startCheckout,
 } from '@/lib/billing/service'
@@ -18,6 +19,7 @@ import {
   getCurrentSubscription,
   getEffectivePlanTier,
   leaveTeam,
+  listPayments,
 } from '@/lib/billing/store'
 import { getPreapproval, type AuthorizedPayment, type Preapproval } from '@/lib/billing/mercadopago'
 import type { PaidPlanTier } from '@/lib/billing/plans'
@@ -300,5 +302,57 @@ describe('teams', () => {
     await leaveTeam('ana')
     expect(db.rows('teams')).toHaveLength(0)
     expect(db.rows('team_members')).toHaveLength(0)
+  })
+})
+
+describe('payment history', () => {
+  it('records every charge attempt, failed ones too, once each', async () => {
+    const id = await buy('pro')
+    later(31)
+    await charge(id, 'rejected')
+    await refreshPreapproval(await getPreapproval(id))
+    const history = await listPayments('ana')
+    expect(history.map(p => p.status)).toEqual(['failed', 'approved'])
+    expect(history[1]).toMatchObject({ planTier: 'pro', amount: 76000, currency: 'COP' })
+  })
+
+  it('updates a retried charge in place when it finally goes through', async () => {
+    const id = await buy('pro')
+    later(31)
+    await charge(id, 'rejected')
+    mp.payments.at(-1)!.payment = { status: 'approved' }
+    await refreshPreapproval(await getPreapproval(id))
+    expect((await listPayments('ana')).map(p => p.status)).toEqual(['approved', 'approved'])
+  })
+
+  it('keeps each user to their own history', async () => {
+    await buy('pro')
+    expect(await listPayments('leo')).toEqual([])
+  })
+})
+
+describe('daily reconciliation', () => {
+  it('picks up a renewal whose webhook never arrived', async () => {
+    const id = await buy('pro')
+    later(31)
+    // Mercado Pago collects the renewal but the notification is lost
+    mp.payments.push({
+      id: mp.payments.length + 1,
+      preapproval_id: id,
+      status: 'processed',
+      payment: { status: 'approved' },
+      transaction_amount: 76000,
+      debit_date: new Date().toISOString(),
+    })
+    later(11)
+    expect(await getEffectivePlanTier('ana')).toBe('free')
+    expect(await reconcileSubscriptions()).toEqual({ checked: 1, failed: 0 })
+    expect(await getEffectivePlanTier('ana')).toBe('pro')
+    expect((await listPayments('ana')).length).toBe(2)
+  })
+
+  it('leaves subscriptions that are paid up well ahead alone', async () => {
+    await buy('pro')
+    expect(await reconcileSubscriptions()).toEqual({ checked: 0, failed: 0 })
   })
 })

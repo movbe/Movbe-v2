@@ -83,6 +83,7 @@ export class FakeSupabase {
       in: (c: string, v: any[]) => (filters.push(r => v.includes(r[c])), q),
       is: (c: string, v: any) => (filters.push(r => (r[c] ?? null) === v), q),
       gt: (c: string, v: any) => (filters.push(r => r[c] != null && r[c] > v), q),
+      lt: (c: string, v: any) => (filters.push(r => r[c] != null && r[c] < v), q),
       order: (col: string, o: { ascending: boolean }) => ((order = { col, asc: o.ascending }), q),
       limit: (n: number) => ((max = n), q),
       insert: (row: Row) => {

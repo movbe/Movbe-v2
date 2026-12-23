@@ -126,7 +126,10 @@ describe('POST /api/v1/billing/webhook', () => {
       })
     )
     expect(res.status).toBe(200)
-    expect(apply).toHaveBeenCalledWith({ id: 'pre9', status: 'authorized' }, expected)
+    // The charge goes to the history either way; only an approved one grants access
+    expect(apply).toHaveBeenCalledWith({ id: 'pre9', status: 'authorized' }, expected, [
+      expect.objectContaining({ id: 77, payment: { status } }),
+    ])
   })
 
   it('ignores unrelated notification types', async () => {

@@ -11,7 +11,7 @@ import {
   type SubscriptionAccess,
   type SubscriptionStatus,
 } from '@/lib/billing/plans'
-import type { ApprovedPayment, Preapproval } from '@/lib/billing/mercadopago'
+import type { ApprovedPayment, Charge, ChargeStatus, Preapproval } from '@/lib/billing/mercadopago'
 import type { PlanTier } from '@/lib/shares/quotas'
 import { getSupabaseAdminClient } from '@/lib/supabase/server'
 
@@ -305,6 +305,114 @@ export async function recordPayment(
         }
       : {}),
   })
+}
+
+// ---------------------------------------------------------------------------
+// Payment history
+// ---------------------------------------------------------------------------
+
+export interface PaymentRecord {
+  id: string
+  subscriptionId: string | null
+  status: ChargeStatus
+  amount: number | null
+  currency: string
+  planTier: PaidPlanTier | null
+  seats: number | null
+  chargedAt: string
+}
+
+/**
+ * Saves charge attempts for the history. Safe to repeat: a retried charge updates its row.
+ * The plan stays the one first recorded, so a later plan change doesn't rewrite the past.
+ */
+export async function recordCharges(sub: SubscriptionRecord, charges: Charge[]): Promise<void> {
+  const client = db()
+  for (const charge of charges) {
+    const { data: existing, error: findError } = await client
+      .from('payments')
+      .select('id, user_id')
+      .eq('provider_payment_id', charge.providerPaymentId)
+      .maybeSingle()
+    assertOk(findError)
+    const now = new Date().toISOString()
+    if (existing) {
+      // Never let one user's notification touch another user's record
+      if (existing.user_id !== sub.userId) continue
+      const { error } = await client
+        .from('payments')
+        .update({
+          status: charge.status,
+          ...(charge.amount !== null ? { amount: charge.amount } : {}),
+          charged_at: charge.chargedAt,
+          updated_at: now,
+        })
+        .eq('id', existing.id)
+      assertOk(error)
+      continue
+    }
+    const { error } = await client.from('payments').insert({
+      user_id: sub.userId,
+      subscription_id: sub.id,
+      provider_payment_id: charge.providerPaymentId,
+      status: charge.status,
+      amount: charge.amount,
+      currency: sub.currency,
+      plan_tier: sub.planTier,
+      seats: sub.seats,
+      charged_at: charge.chargedAt,
+    })
+    // Two notifications for the same charge can race: the loser just skips
+    if (error && !/duplicate|unique/i.test(error.message)) assertOk(error)
+  }
+}
+
+export async function listPayments(userId: string, limit = 24): Promise<PaymentRecord[]> {
+  const { data, error } = await db()
+    .from('payments')
+    .select('*')
+    .eq('user_id', userId)
+    .order('charged_at', { ascending: false })
+    .limit(limit)
+  assertOk(error)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((row: any) => ({
+    id: row.id,
+    subscriptionId: row.subscription_id,
+    status: row.status,
+    amount: row.amount === null ? null : Number(row.amount),
+    currency: row.currency,
+    planTier: row.plan_tier,
+    seats: row.seats,
+    chargedAt: row.charged_at,
+  }))
+}
+
+/**
+ * Subscriptions whose renewal is due or overdue (or never confirmed), for the daily
+ * reconciliation that catches webhooks Mercado Pago never delivered.
+ */
+export async function listSubscriptionsToReconcile(
+  now = new Date(),
+  limit = 200
+): Promise<SubscriptionRecord[]> {
+  const soon = new Date(now.getTime() + 2 * 86_400_000).toISOString()
+  const base = () =>
+    db()
+      .from('subscriptions')
+      .select('*')
+      .in('status', ['authorized', 'paused'])
+      .order('updated_at', { ascending: true })
+      .limit(limit)
+  const [due, unpaid] = await Promise.all([
+    base().lt('access_until', soon),
+    base().is('access_until', null),
+  ])
+  assertOk(due.error ?? unpaid.error)
+  return [...(due.data ?? []), ...(unpaid.data ?? [])]
+    .map(mapSubscription)
+    .filter(sub => sub.providerSubscriptionId)
+    .slice(0, limit)
 }
 
 // ---------------------------------------------------------------------------

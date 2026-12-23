@@ -48,6 +48,7 @@ describe('migrations', () => {
   it('can be repeated', async () => {
     await run('005_billing_and_teams.sql')
     await run('006_platform_on_supabase.sql')
+    await run('008_payments.sql')
     await run('007_profile_locale.sql')
   })
 
